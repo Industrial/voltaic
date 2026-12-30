@@ -52,14 +52,14 @@ pub(crate) data Tally
 pub(crate) parse_gen_args : &[String] -> Result GenArgs String
 parse_gen_args args =
   paths : Vec PathBuf = Vec.new!
-  mut workspace       = false
-  mut check           = false
-  mut rustfmt         = false
-  mut plain           = false
-  mut json            = false
-  mut it = args.into_iter ()
+  workspace = false
+  check = false
+  rustfmt = false
+  plain = false
+  json = false
+  it = args.into_iter!
   loop
-    Some arg = it.next () else break
+    Some arg = it.next! else break
     | arg.as_str! is "--workspace"                 =
       workspace = true
     | arg.as_str! is "--check"                     =
@@ -74,15 +74,13 @@ parse_gen_args args =
       help = usage!
       return Err $ format "error: unknown flag `{flag}`\n\n{help}"
     | arg.as_str! is path                          = paths.push (PathBuf.from path)
-  | workspace =
-    | not paths.is_empty! =
-      return Err $ "error: `gen --workspace` takes no paths; it finds the workspace above the current directory".to_string!
-    return Ok (GenArgs dirs: None workspace: workspace check: check rustfmt: rustfmt plain: plain json: json)
-
+  | workspace       =
+    | not paths.is_empty! = Err $ "error: `gen --workspace` takes no paths; it finds the workspace above the current directory".to_string!
+    | _                   = Ok (GenArgs dirs: None workspace: workspace check: check rustfmt: rustfmt plain: plain json: json)
   | paths.len! != 2 =
     help = usage!
-    return Err $ format "error: gen needs a source directory and an output directory, or --workspace\n\n{help}"
-  Ok (GenArgs
+    Err $ format "error: gen needs a source directory and an output directory, or --workspace\n\n{help}"
+  | _               = Ok (GenArgs
     dirs: Some (paths[0].clone!, paths[1].clone!)
     workspace: workspace
     check: check
@@ -103,31 +101,31 @@ gen_command args =
   planned = jobs $ &parsed
   tally   = Tally.default!
 
-  mut it = (&planned).into_iter ()
+  it = (&planned).into_iter!
   loop
-    Some job = it.next () else break
-    mut it1 = (voltaic_driver.vlt_tree $ &job.src).into_iter ()
+    Some job = it.next! else break
+    it1 = (voltaic_driver.vlt_tree $ &job.src).into_iter!
     loop
-      Some rel = it1.next () else break
+      Some rel = it1.next! else break
       source  = job.src.join rel
       sidecar = built $ &source
       text    = voltaic_driver.interface_text (&sidecar) (&source)
       settle (&sidecar_path (&source)) (&text) parsed.check $ &mut tally
-    mut it1 = (voltaic_driver.orphan_sidecars $ &job.src).into_iter ()
+    it1 = (voltaic_driver.orphan_sidecars $ &job.src).into_iter!
     loop
-      Some stale = it1.next () else break
+      Some stale = it1.next! else break
       sweep (&job.src) (&stale) parsed.check $ &mut tally
 
   mut diagnostics = Vec.new!
   mut warnings = Vec.new!
   first        = planned.first!.map_or_else PathBuf.new (j -> j.out.clone!)
   cache        = voltaic_driver.GenCache.for_output $ &first
-  mut it = (&planned).into_iter ()
+  it = (&planned).into_iter!
   loop
-    Some job = it.next () else break
-    mut it1 = (voltaic_driver.vlt_tree $ &job.src).into_iter ()
+    Some job = it.next! else break
+    it1 = (voltaic_driver.vlt_tree $ &job.src).into_iter!
     loop
-      Some rel = it1.next () else break
+      Some rel = it1.next! else break
       source = job.src.join (&rel)
       target = job.out.join (voltaic_driver.replace_suffix (&rel) "rs")
       | job.src == job.out and target.is_file! and not (map_beside $ &target).is_file! =
@@ -147,28 +145,27 @@ gen_command args =
   | parsed.json and not diagnostics.is_empty! =
     mut everything = warnings.clone!
     everything.extend diagnostics.clone!
-    return Err $ crate.diagnostics_json.refuse (&everything) parsed.plain true
+    Err $ crate.diagnostics_json.refuse (&everything) parsed.plain true
+  | _                                         =
+    | not warnings.is_empty! and not parsed.json =
+      rendered = voltaic_diag.render (&warnings) parsed.plain
+      eprint "{rendered}"
 
-  | not warnings.is_empty! and not parsed.json =
-    rendered = voltaic_diag.render (&warnings) parsed.plain
-    eprint "{rendered}"
+    | not diagnostics.is_empty! = Err $ voltaic_diag.render (&diagnostics) parsed.plain
+    | _                         =
+      each = (&planned).into_iter!
+      loop
+        Some job = each.next! else break
+        it1 = (voltaic_driver.orphans (&job.src) (&job.out)).into_iter!
+        loop
+          Some stale = it1.next! else break
+          sweep (&job.out) (&stale) parsed.check $ &mut tally
 
-  | not diagnostics.is_empty! =
-    return Err $ voltaic_diag.render (&diagnostics) parsed.plain
-
-  mut it = (&planned).into_iter ()
-  loop
-    Some job = it.next () else break
-    mut it1 = (voltaic_driver.orphans (&job.src) (&job.out)).into_iter ()
-    loop
-      Some stale = it1.next () else break
-      sweep (&job.out) (&stale) parsed.check $ &mut tally
-
-  | parsed.json =
-    crate.diagnostics_json.show $ &crate.diagnostics_json.document_with (&warnings) "out_of_date" tally.drift.clone!
-    | parsed.check and not tally.drift.is_empty! = return Err $ String.new!
-    return Ok ()
-  ~summary tally parsed.check
+      | parsed.json =
+        crate.diagnostics_json.show $ &crate.diagnostics_json.document_with (&warnings) "out_of_date" tally.drift.clone!
+        | parsed.check and not tally.drift.is_empty! = Err $ String.new!
+        | _                                          = Ok ()
+      | _           = ~summary tally parsed.check
 ```
 
 `summary` prints the tally, and fails under `--check` with the list of paths that are out
@@ -177,17 +174,17 @@ of date.
 ```voltaic
 summary : Tally -> bool -> Result () String
 summary tally check =
-  | not check =
+  | not check             =
     print "gen: {tally.written} written, {tally.removed} removed, {tally.unchanged} unchanged"
-    return Ok ()
-
+    Ok ()
   | tally.drift.is_empty! =
     print "gen: up to date, {tally.unchanged} checked"
-    return Ok ()
-  count = tally.drift.len!
-  indented : Vec String = (tally.drift.iter!.map (p -> format "  {p}")).collect!
-  listed = indented.join "\n"
-  Err $ format "error: {count} generated path(s) out of date:\n{listed}\nrun `voltaic gen` without --check to update them"
+    Ok ()
+  | _                     =
+    count = tally.drift.len!
+    indented : Vec String = (tally.drift.iter!.map (p -> format "  {p}")).collect!
+    listed = indented.join "\n"
+    Err $ format "error: {count} generated path(s) out of date:\n{listed}\nrun `voltaic gen` without --check to update them"
 ```
 
 `jobs` is the one pair of directories given, or the workspace's jobs. `workspace_jobs`
@@ -196,11 +193,11 @@ lists a job for each crate under `crates/` that has a `vlt/` or a `tests/`.
 ```voltaic
 pub(crate) jobs : &GenArgs -> Result (Vec Job) String
 jobs parsed =
-  | parsed.dirs.clone! is Some pair =
-    return Ok $ vec (Job src: pair.0 out: pair.1 base: None)
-  here = std.env.current_dir ().map_err (e -> format "error: cannot read the current directory: {e}")
-  root = (voltaic_driver.workspace_above $ &here).ok_or_else (-> "error: --workspace found no directory holding both crates/ and Cargo.toml above this one".to_string!)
-  ~workspace_jobs $ &root
+  | parsed.dirs.clone! is Some pair = Ok $ vec (Job src: pair.0 out: pair.1 base: None)
+  | _                               =
+    here = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
+    root = (voltaic_driver.workspace_above $ &here).ok_or_else (-> "error: --workspace found no directory holding both crates/ and Cargo.toml above this one".to_string!)
+    ~workspace_jobs $ &root
 
 pub(crate) workspace_jobs : &Path -> Result (Vec Job) String
 workspace_jobs root =
@@ -210,9 +207,9 @@ workspace_jobs root =
   crates : Vec PathBuf = ((entries.flatten!.map (e -> e.path!)).filter (p -> p.is_dir!)).collect!
   crates.sort!
   mut planned = Vec.new!
-  mut it = crates.into_iter ()
+  it = crates.into_iter!
   loop
-    Some dir = it.next () else break
+    Some dir = it.next! else break
     vlt = dir.join "vlt"
     | vlt.is_dir! = planned.push (Job src: vlt out: (dir.join "src") base: (Some $ root.to_path_buf!))
     tests = dir.join "tests"
@@ -227,47 +224,50 @@ changed, or records it under `--check`, and `sweep` removes an orphaned output.
 ```voltaic
 shown_under : &Path -> Option (&Path) -> String
 shown_under source base =
-  | base is Some root and source.strip_prefix root is Ok rel =
-    return rel.display!.to_string!
-  source.display!.to_string!
+  | base is Some root and source.strip_prefix root is Ok rel = rel.display!.to_string!
+  | _                                                        = source.display!.to_string!
 
 write_pair : &Path -> &Emitted -> bool -> bool -> &mut Tally -> Result () String
 write_pair target emitted rustfmt check tally =
   | not rustfmt =
     (settle target (&emitted.r#rust) check tally)?
-    return ~settle (&map_beside target) (&emitted.map) check tally
-  pretty = formatted target $ &emitted.r#rust
-  shown  = target.display!.to_string!
-  map    = (voltaic_driver.realign (&emitted.r#rust) (&pretty) (&emitted.map)).ok_or_else (-> format "error: the map emitted for {shown} does not parse")
-  (settle target (&pretty) check tally)?
-  ~settle (&map_beside target) (&map) check tally
+    ~settle (&map_beside target) (&emitted.map) check tally
+  | _           =
+    pretty = formatted target $ &emitted.r#rust
+    shown  = target.display!.to_string!
+    map    = (voltaic_driver.realign (&emitted.r#rust) (&pretty) (&emitted.map)).ok_or_else (-> format "error: the map emitted for {shown} does not parse")
+    (settle target (&pretty) check tally)?
+    ~settle (&map_beside target) (&map) check tally
 
 settle : &Path -> &str -> bool -> &mut Tally -> Result () String
 settle target content check tally =
   | not voltaic_driver.differs target content =
     tally.unchanged += 1
-    return Ok ()
-  shown = target.display!.to_string!
-  | check =
-    state =
-      | target.exists! = "stale"
-      | _              = "missing"
-    tally.drift.push (format "{state}: {shown}")
-    return Ok ()
-  ((voltaic_driver.write_changed target content).map_err (e -> format "error: cannot write {shown}: {e}"))?
-  tally.written += 1
-  Ok ()
+    Ok ()
+  | _                                         =
+    shown = target.display!.to_string!
+    | check =
+      state =
+        | target.exists! = "stale"
+        | _              = "missing"
+      tally.drift.push (format "{state}: {shown}")
+      Ok ()
+    | _     =
+      ((voltaic_driver.write_changed target content).map_err (e -> format "error: cannot write {shown}: {e}"))?
+      tally.written += 1
+      Ok ()
 
 sweep : &Path -> &Path -> bool -> &mut Tally -> Result () String
 sweep root stale check tally =
   shown = stale.display!.to_string!
   | check =
     tally.drift.push (format "orphaned: {shown}")
-    return Ok ()
-  ((std.fs.remove_file stale).map_err (e -> format "error: cannot remove {shown}: {e}"))?
-  voltaic_driver.prune root stale
-  tally.removed += 1
-  Ok ()
+    Ok ()
+  | _     =
+    ((std.fs.remove_file stale).map_err (e -> format "error: cannot remove {shown}: {e}"))?
+    voltaic_driver.prune root stale
+    tally.removed += 1
+    Ok ()
 ```
 
 `formatted` pipes the Rust through `rustfmt --edition 2024` in the output's directory,
@@ -290,8 +290,8 @@ formatted target text =
   out = child.wait_with_output!.map_err (e -> format "error: rustfmt did not finish {shown}: {e}")
   | not out.status.success! =
     stderr = String.from_utf8_lossy $ &out.stderr
-    return Err $ format "error: rustfmt refused {shown}:\n{stderr}"
-  ~(String.from_utf8 out.stdout).map_err (e -> format "error: rustfmt wrote something other than UTF-8 for {shown}: {e}")
+    Err $ format "error: rustfmt refused {shown}:\n{stderr}"
+  | _                       = ~(String.from_utf8 out.stdout).map_err (e -> format "error: rustfmt wrote something other than UTF-8 for {shown}: {e}")
 
 test "gen takes a source and an output"
   args   = vec "vlt".to_string! "src".to_string!

@@ -31,13 +31,10 @@
 use std::path::{Path, PathBuf};
 
 /// The ways to reach the emitter.
-/// Both spellings of each call: a crate still in the 3.x surface writes the path
-/// with `::`, and one that has crossed to generation 4 writes it dotted.
-const EMIT_CALLS: &[&str] = &[
-  "voltaic_emit::emit_with_map",
-  "voltaic_emit.emit_with_map",
-  "voltaic_emit.emit ",
-];
+/// Dotted only: batch 9 took the last `voltaic_emit::emit_with_map` (in
+/// `voltaic-mcp`) to the 4.0 spelling, and `the_emit_patterns_still_match_something`
+/// refuses a pattern nothing matches.
+const EMIT_CALLS: &[&str] = &["voltaic_emit.emit_with_map", "voltaic_emit.emit "];
 
 /// Files that emit without annotating, and why that is right.
 const EXEMPT: &[(&str, &str)] = &[(

@@ -29,19 +29,16 @@ completion source uri at =
   cut =
     | dotted = start - 1
     | _      = start
-  analysed = (analyse source cut offset uri)?
+  analysed = analyse source cut offset uri
   program  = analysed.0
   query    = analysed.1
   | dotted =
     receiver = word_start source $ start - 1
-    | receiver == start - 1 =
-      return None
-    ty = (query.type_at receiver).map (t -> t.ty)
-    return Some $ members (&program) ty uri
-  Some $ CompletionResponse.List (CompletionList {
-    is_incomplete = false,
-    items = names (&program) (&query) start,
-  })
+    | receiver == start - 1 = None
+    | _                     =
+      ty = (query.type_at receiver).map (t -> t.ty)
+      Some $ members (&program) ty uri
+  | _      = Some $ CompletionResponse.List (CompletionList is_incomplete: false items: (names (&program) (&query) start))
 ```
 
 `analyse` parses the document and builds a `Query` over it. A document being typed in
@@ -58,9 +55,9 @@ analyse source cut offset uri =
   removed = format "{before}{after}"
   filled = format "{before}(){after}"
   attempts : Vec String = vec source.to_string! removed filled
-  mut each = attempts.into_iter ()
+  each = attempts.into_iter!
   loop
-    Some text = each.next () else break
+    Some text = each.next! else break
     | (voltaic_parser.parse_source $ &text) is Ok parsed =
       mut program = parsed
       voltaic_driver.settle_members_at (&mut program) (&path)
@@ -74,8 +71,8 @@ analyse source cut offset uri =
 ```voltaic
 pub(crate) word_start : &str -> usize -> usize
 word_start source offset =
-  bytes     = source.as_bytes!
-  mut start = offset.min bytes.len!
+  bytes = source.as_bytes!
+  start = offset.min bytes.len!
   loop
     | start == 0 =
       break
@@ -98,23 +95,23 @@ and their constructors.
 ```voltaic
 names : &Program -> &Query -> usize -> Vec CompletionItem
 names program query offset =
-  mut found : Vec CompletionItem = Vec.new!
-  mut each = (query.scope_at offset).into_iter ()
+  found : Vec CompletionItem = Vec.new!
+  each = (query.scope_at offset).into_iter!
   loop
-    Some named = each.next () else break
+    Some named = each.next! else break
     kind =
       | named.site == Site.Defined = CompletionItemKind.FUNCTION
       | _                          = CompletionItemKind.VARIABLE
     found.push (item (&named.name) kind $ named.scheme.body.to_string!)
-  mut items = program.items.iter!
+  items = program.items.iter!
   loop
-    Some declared = items.next () else break
+    Some declared = items.next! else break
     | declared is Item.Const c = found.push (item (&c.name.text) CompletionItemKind.CONSTANT $ c.ty.text.clone!)
     | declared is Item.Data d  =
       found.push (item (&d.name.text) CompletionItemKind.STRUCT $ "data".to_string!)
-      mut constructors = d.constructors.iter!
+      constructors = d.constructors.iter!
       loop
-        Some c = constructors.next () else break
+        Some c = constructors.next! else break
         | c.name.text != d.name.text = found.push (item (&c.name.text) CompletionItemKind.ENUM_MEMBER $ d.name.text.clone!)
     | _                        = ()
   dedup found
@@ -128,20 +125,14 @@ methods, marked incomplete.
 members : &Program -> Option Ty -> &Uri -> CompletionResponse
 members program ty uri =
   owner = ty.as_ref!.and_then head_of
-  mut found : Vec CompletionItem = (owner.as_ref!.map (named -> of_type program named $ &path_of uri)).unwrap_or_default!
+  found : Vec CompletionItem = (owner.as_ref!.map (named -> of_type program named $ &path_of uri)).unwrap_or_default!
   | found.is_empty! =
-    mut each = voltaic_emit.STD_METHODS.iter!
+    each = voltaic_emit.STD_METHODS.iter!
     loop
-      Some name = each.next () else break
+      Some name = each.next! else break
       found.push (item name CompletionItemKind.METHOD $ STD_DETAIL.to_string!)
-    return CompletionResponse.List (CompletionList {
-      is_incomplete = true,
-      items = dedup found,
-    })
-  CompletionResponse.List (CompletionList {
-    is_incomplete = false,
-    items = dedup found,
-  })
+    CompletionResponse.List (CompletionList is_incomplete: true items: (dedup found))
+  | _               = CompletionResponse.List (CompletionList is_incomplete: false items: (dedup found))
 ```
 
 `of_type` collects the members of a named type: the fields of a record constructor,
@@ -151,40 +142,40 @@ it implements, and the fields and methods its dependencies publish in their side
 ```voltaic
 of_type : &Program -> &str -> &Path -> Vec CompletionItem
 of_type program owner path =
-  mut found : Vec CompletionItem = Vec.new!
-  mut classes : Vec String       = Vec.new!
-  mut items = program.items.iter!
+  found : Vec CompletionItem = Vec.new!
+  classes : Vec String       = Vec.new!
+  items = program.items.iter!
   loop
-    Some declared = items.next () else break
+    Some declared = items.next! else break
     | declared is Item.Data d and d.name.text == owner                             =
-      mut constructors = d.constructors.iter!
+      constructors = d.constructors.iter!
       loop
-        Some c = constructors.next () else break
+        Some c = constructors.next! else break
         | &c.fields is ConstructorFields.Record fields =
-          mut each = fields.iter!
+          each = fields.iter!
           loop
-            Some field = each.next () else break
+            Some field = each.next! else break
             found.push (item (&field.name.text) CompletionItemKind.FIELD $ field.ty.text.clone!)
     | declared is Item.Fn f and f.owner.as_ref!.is_some_and (o -> o.text == owner) = found.push (item (&f.name.text) CompletionItemKind.METHOD $ owner.to_string!)
     | declared is Item.Instance block and block.target.head.text == owner          =
       | &block.r#class is Some implemented = classes.push implemented.head.text.clone!
-      mut each = block.members.iter!
+      each = block.members.iter!
       loop
-        Some member = each.next () else break
+        Some member = each.next! else break
         | member is ClassMember.Method f = found.push (item (&f.name.text) CompletionItemKind.METHOD $ owner.to_string!)
     | _                                                                            = ()
-  mut items = program.items.iter!
+  items = program.items.iter!
   loop
-    Some declared = items.next () else break
+    Some declared = items.next! else break
     | declared is Item.Class c and classes.contains (&c.name.text) =
-      mut each = c.members.iter!
+      each = c.members.iter!
       loop
-        Some member = each.next () else break
+        Some member = each.next! else break
         | member is ClassMember.Method f = found.push (item (&f.name.text) CompletionItemKind.METHOD $ c.name.text.clone!)
   published = voltaic_driver.upstream program path
-  mut each = published.members.iter!
+  each = published.members.iter!
   loop
-    Some m = each.next () else break
+    Some m = each.next! else break
     | m.owner != owner and not m.owner.ends_with (&format "::{owner}") = ()
     | _                                                                =
       kind =
@@ -212,18 +203,18 @@ already appear.
 item : &str -> CompletionItemKind -> String -> CompletionItem
 item label kind detail =
   base = CompletionItem.default!
-  base {
-    label = label.to_string!,
-    kind = Some kind,
-    detail = Some detail,
-  }
+  CompletionItem
+    label: label.to_string!
+    kind: Some kind
+    detail: Some detail
+    ...base
 
 dedup : Vec CompletionItem -> Vec CompletionItem
 dedup listed =
-  mut found : Vec CompletionItem = Vec.new!
-  mut each = listed.into_iter ()
+  found : Vec CompletionItem = Vec.new!
+  each = listed.into_iter!
   loop
-    Some one = each.next () else break
+    Some one = each.next! else break
     | not found.iter!.any (f -> f.label == one.label and f.kind == one.kind) = found.push one
   found
 ```

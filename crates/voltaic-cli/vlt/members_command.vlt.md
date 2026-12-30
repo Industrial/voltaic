@@ -14,9 +14,9 @@ members_command files dry_run =
   moved = 0
   changed = 0
   reasons : Vec String = Vec.new!
-  mut it = files.iter!
+  it = files.iter!
   loop
-    Some path = it.next () else break
+    Some path = it.next! else break
     shown  = path.display!.to_string!
     source = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
     | members_one path (&source) dry_run is Ok result  =
@@ -54,51 +54,50 @@ members_one : &PathBuf -> &str -> bool -> Result (usize, Vec String) String
 members_one path source dry_run =
   program = (voltaic_parser.parse_source_accepting_self source).map_err (_ -> String.from "does not parse")
   all     = voltaic_driver.members $ &program
-  | all.moved == 0     =
-    return Ok (0, all.kept)
-  | not settled source =
-    return Err $ String.from "not a formatter fixpoint before the move"
-  extra : Vec String  = Vec.new!
-  allowed : Vec usize = Vec.new!
-  | gated path source (&all) is Ok _ = allowed.extend $ all.indices.clone!
-  | _                                =
-    done : Vec String = Vec.new!
-    at = 0
-    loop
-      Some name = all.names.get at else break
-      at += 1
-      | done.contains name = ()
-      | _                  =
-        done.push $ name.clone!
-        mut group : Vec usize = Vec.new!
-        mut nth = 0
-        loop
-          Some other = all.names.get nth else break
-          | other == name = group.push $ all.indices[nth]
-          nth += 1
-        mut trial = allowed.clone!
-        trial.extend $ group.clone!
-        attempt = voltaic_driver.members_among (&program) true (&trial)
-        | gated path source (&attempt) is Ok _    = allowed.extend $ group.clone!
-        | gated path source (&attempt) is Err why =
-          mut each = 0
+  | all.moved == 0     = Ok (0, all.kept)
+  | not settled source = Err $ String.from "not a formatter fixpoint before the move"
+  | _                  =
+    extra : Vec String  = Vec.new!
+    allowed : Vec usize = Vec.new!
+    | gated path source (&all) is Ok _ = allowed.extend $ all.indices.clone!
+    | _                                =
+      done : Vec String = Vec.new!
+      at = 0
+      loop
+        Some name = all.names.get at else break
+        at += 1
+        | done.contains name = ()
+        | _                  =
+          done.push $ name.clone!
+          mut group : Vec usize = Vec.new!
+          mut nth = 0
           loop
-            | each >= group.len! =
-              break
-            extra.push $ format "moving it is refused: {why}"
-            each += 1
-  | allowed.is_empty! =
+            Some other = all.names.get nth else break
+            | other == name = group.push $ all.indices[nth]
+            nth += 1
+          mut trial = allowed.clone!
+          trial.extend $ group.clone!
+          attempt = voltaic_driver.members_among (&program) true (&trial)
+          | gated path source (&attempt) is Ok _    = allowed.extend $ group.clone!
+          | gated path source (&attempt) is Err why =
+            mut each = 0
+            loop
+              | each >= group.len! =
+                break
+              extra.push $ format "moving it is refused: {why}"
+              each += 1
+    | allowed.is_empty! =
+      mut left = all.kept.clone!
+      left.extend extra
+      return Ok (0, left)
+    found    = voltaic_driver.members_among (&program) true (&allowed)
+    migrated = (gated path source $ &found)?
+    | not dry_run =
+      (replace path (&migrated))?
+      | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
     mut left = all.kept.clone!
     left.extend extra
-    return Ok (0, left)
-  found    = voltaic_driver.members_among (&program) true (&allowed)
-  migrated = (gated path source $ &found)?
-  | not dry_run =
-    (replace path (&migrated))?
-    | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
-  mut left = all.kept.clone!
-  left.extend extra
-  Ok (found.moved, left)
+    Ok (found.moved, left)
 ```
 
 `gated` formats the rewritten program and checks it is canonical, parses, and keeps the
@@ -111,22 +110,21 @@ comparison. `impl_set` splits generated Rust that way.
 gated : &std.path.Path -> &str -> &voltaic_driver.Moved -> Result String String
 gated path source found =
   migrated = voltaic_fmt.format (&found.program) source
-  | not settled (&migrated)                                          =
-    return Err $ String.from "the rewritten source is not a formatter fixpoint"
-  | (voltaic_parser.parse_source_accepting_self $ &migrated).is_err! =
-    return Err $ String.from "the rewritten source does not parse"
-  note = (members_compared path source $ &migrated)?
-  | note.is_some! =
-    return Err $ String.from "the generated Rust differs"
-  Ok migrated
+  | not settled (&migrated)                                          = Err $ String.from "the rewritten source is not a formatter fixpoint"
+  | (voltaic_parser.parse_source_accepting_self $ &migrated).is_err! = Err $ String.from "the rewritten source does not parse"
+  | _                                                                =
+    note = (members_compared path source $ &migrated)?
+    | note.is_some! = Err $ String.from "the generated Rust differs"
+    | _             = Ok migrated
 
 pub(crate) members_compared : &std.path.Path -> &str -> &str -> Result (Option String) String
 members_compared path original migrated =
-  Ok before = voltaic_driver.transpile path original else return Ok $ Some $ String.from "the original does not compile"
-  Ok after = voltaic_driver.transpile path migrated else return Ok $ Some $ String.from "the rewritten source does not compile"
-  | impl_set (&before) == impl_set (&after) =
-    return Ok None
-  ~compared path original migrated
+  | voltaic_driver.transpile path original is Ok before =
+    | voltaic_driver.transpile path migrated is Ok after =
+      | impl_set (&before) == impl_set (&after) = Ok None
+      | _                                       = ~compared path original migrated
+    | _                                                  = Ok $ Some $ String.from "the rewritten source does not compile"
+  | _                                                   = Ok $ Some $ String.from "the original does not compile"
 
 impl_set : &str -> (Vec String, Vec String)
 impl_set text =
@@ -137,13 +135,12 @@ impl_set text =
   pad : usize = 0
   lead = String.new!
   current = String.new!
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     trimmed = line.trim_start!
     indent  = line.len! - trimmed.len!
-    | line.trim!.is_empty!                                                                         =
-      continue
+    | line.trim!.is_empty!                                                                         = ()
     | not inside and (line.starts_with "impl " or line.starts_with "impl<") and line.ends_with '{' =
       header  = line.to_string!
       inside  = true

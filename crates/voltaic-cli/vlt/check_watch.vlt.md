@@ -36,7 +36,7 @@ pub(crate) check_watch : &Path -> bool -> voltaic_driver.Skip -> Result () Strin
 check_watch input plain skip =
   target      = (Target.resolve input)?
   debounce    = Duration.from_millis $ debounce_ms!
-  channel     = mpsc.channel ()
+  channel     = mpsc.channel!
   tx          = channel.0
   rx          = channel.1
   mut watcher = (notify.recommended_watcher $ move event -> drop $ tx.send event).map_err (e -> format "error: cannot start the file watcher: {e}")
@@ -97,32 +97,41 @@ data Cycle
   advance : &mut Self -> Duration -> bool -> voltaic_driver.Skip -> ()
   advance debounce plain skip =
     | pending.is_some! and saved.elapsed! >= debounce =
-      Some pass = pending.take! else return ()
-      key =
-        | skip == voltaic_driver.Skip.Never = None
-        | _                                 = pass.skip_key true
-      | skip == voltaic_driver.Skip.Allowed and key.as_deref!.is_some_and (k -> voltaic_driver.is_recorded (&path) k) =
-        elapsed = saved.elapsed!.as_millis!
-        eprintln "rustc: clean, reused: nothing it reads has changed since its last clean run ({elapsed} ms)"
-        return ()
-      outcome = RustcPass.start_warm pass
-      | outcome is Ok started    =
-        running = Some $ started.with_key key
-      | outcome is Err complaint = eprintln "{complaint}"
-      return ()
-    Some running_local = it.running.as_mut! else return ()
-    Some verdict = running_local.poll! else return ()
-    pass    = running_local.label!.to_string!
-    running = None
-    elapsed = saved.elapsed!.as_millis!
-    | verdict is Err complaint = eprintln "{pass}: could not answer ({elapsed} ms)\n{complaint}"
-    | verdict is Ok outcome    =
-      confirmed = voltaic_driver.confirmed lattice.as_slice! (&outcome)
-      heading =
-        | outcome.failed = "failed"
-        | _              = "clean"
-      eprintln "{pass}: {heading} ({elapsed} ms)"
-      | not confirmed.is_empty! = eprint "{(voltaic_diag.render (&confirmed) plain)}"
+      | pending.take! is Some pass =
+        key =
+          | skip == voltaic_driver.Skip.Never = None
+          | _                                 = pass.skip_key true
+        | skip == voltaic_driver.Skip.Allowed and key.as_deref!.is_some_and (k -> voltaic_driver.is_recorded (&path) k) =
+          elapsed = saved.elapsed!.as_millis!
+          eprintln "rustc: clean, reused: nothing it reads has changed since its last clean run ({elapsed} ms)"
+          ()
+        | _                                                                                                                  =
+          outcome = RustcPass.start_warm pass
+          | outcome is Ok started    =
+            running = Some $ started.with_key key
+          | outcome is Err complaint = eprintln "{complaint}"
+          ()
+        ()
+      | _                               = ()
+    | _                                                         =
+      | it.running.as_mut! is Some running_local =
+        | running_local.poll! is Some verdict =
+          pass    = running_local.label!.to_string!
+          running = None
+          elapsed = saved.elapsed!.as_millis!
+          | verdict is Err complaint = eprintln "{pass}: could not answer ({elapsed} ms)\n{complaint}"
+          | verdict is Ok outcome    =
+            confirmed = voltaic_driver.confirmed lattice.as_slice! (&outcome)
+            heading =
+              | outcome.failed = "failed"
+              | _              = "clean"
+            eprintln "{pass}: {heading} ({elapsed} ms)"
+            | not confirmed.is_empty! = eprint "{(voltaic_diag.render (&confirmed) plain)}"
+          ()
+        | _                                   = ()
+        ()
+      | _                                          = ()
+      ()
 
 Cycle.begin : &Path -> bool -> Cycle
 Cycle.begin input plain =
@@ -131,20 +140,21 @@ Cycle.begin input plain =
   read  = std.fs.read_to_string input
   | read is Err e =
     eprintln "error: cannot read {shown}: {e}"
-    return Cycle path: input.to_path_buf! saved: saved lattice: Vec.new! pending: None running: None
-  source  = voltaic_driver.voltaic_text input read.unwrap_or_default!
-  pass    = voltaic_driver.provisional input (&source)
-  elapsed = saved.elapsed!.as_millis!
-  found   = pass.diagnostics.len!
-  state =
-    | pass.failed    = "failed, before rustc"
-    | pass.is_final! = "final"
-    | _              = "provisional"
-  eprintln "lattice: {found} finding(s), {state} ({elapsed} ms)"
-  | not pass.diagnostics.is_empty! = eprint "{(voltaic_diag.render (&pass.diagnostics) plain)}"
-  lattice = pass.diagnostics.clone!
-  pending =
-    | pass.is_final! = None
-    | _              = Some pass
-  Cycle path: input.to_path_buf! saved: saved lattice: lattice pending: pending running: None
+    Cycle path: input.to_path_buf! saved: saved lattice: Vec.new! pending: None running: None
+  | _             =
+    source  = voltaic_driver.voltaic_text input read.unwrap_or_default!
+    pass    = voltaic_driver.provisional input (&source)
+    elapsed = saved.elapsed!.as_millis!
+    found   = pass.diagnostics.len!
+    state =
+      | pass.failed    = "failed, before rustc"
+      | pass.is_final! = "final"
+      | _              = "provisional"
+    eprintln "lattice: {found} finding(s), {state} ({elapsed} ms)"
+    | not pass.diagnostics.is_empty! = eprint "{(voltaic_diag.render (&pass.diagnostics) plain)}"
+    lattice = pass.diagnostics.clone!
+    pending =
+      | pass.is_final! = None
+      | _              = Some pass
+    Cycle path: input.to_path_buf! saved: saved lattice: lattice pending: pending running: None
 ```

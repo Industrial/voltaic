@@ -67,7 +67,7 @@ flag params at = (params.pointer at).and_then serde_json.Value.as_bool
 
 default_command : Vec String
 default_command =
-  beside = std.env.current_exe ().ok!.and_then (exe -> exe.parent!.map (dir -> dir.join "voltaic"))
+  beside = std.env.current_exe!.ok!.and_then (exe -> exe.parent!.map (dir -> dir.join "voltaic"))
   | &beside is Some path and path.is_file! = vec $ path.display!.to_string!
   | _                                      = vec $ "voltaic".to_string!
 
@@ -141,13 +141,13 @@ pub(crate) data Evaluations
     previous       = (known.insert uri.clone! keys.clone!).unwrap_or_default!
     mut wanted     = Vec.new!
     mut held       = cache.lock!.unwrap_or_else std.sync.PoisonError.into_inner
-    mut gone = previous.iter!
+    gone = previous.iter!
     loop
-      Some key = gone.next () else break
+      Some key = gone.next! else break
       | not keys.contains key = held.remove key
-    mut each = plan.into_iter ()
+    each = plan.into_iter!
     loop
-      Some one = each.next () else break
+      Some one = each.next! else break
       | one.auto and (held.get (&one.key)).is_none_or (o -> *o == Outcome.TimedOut) = wanted.push one
     drop held
     it.submit uri source wanted
@@ -185,12 +185,12 @@ pub(crate) data Evaluations
 
   pub(crate) hints : &Self -> &str -> &Uri -> Range -> Vec InlayHint
   hints source uri within =
-    low       = offset_of source within.start
-    high      = offset_of source within.end
-    mut found = Vec.new!
-    mut it1 = (it.outcomes source uri).into_iter ()
+    low   = offset_of source within.start
+    high  = offset_of source within.end
+    found = Vec.new!
+    it1 = (it.outcomes source uri).into_iter!
     loop
-      Some pair = it1.next () else break
+      Some pair = it1.next! else break
       | pair.0.at < low or pair.0.at > high = ()
       | _                                   = found.push (InlayHint
         position: position_of source pair.0.at
@@ -207,11 +207,11 @@ pub(crate) data Evaluations
   lenses source uri =
     | jobs.is_none! =
       return Vec.new!
-    plan      = candidates source (&lock_of (&path_of uri))
-    mut found = Vec.new!
-    mut each = plan.into_iter ()
+    plan  = candidates source (&lock_of (&path_of uri))
+    found = Vec.new!
+    each = plan.into_iter!
     loop
-      Some one = each.next () else break
+      Some one = each.next! else break
       | one.auto = ()
       | _        =
         at = position_of source one.at
@@ -226,14 +226,13 @@ pub(crate) data Evaluations
 
   pub(crate) annotated : &Self -> Option Hover -> &str -> &Uri -> Position -> Option Hover
   annotated found source uri at =
-    shown     = found?
-    mut hover = shown
-    offset    = offset_of source at
-    mut each = (it.outcomes source uri).into_iter ()
+    shown  = found?
+    hover  = shown
+    offset = offset_of source at
+    each = (it.outcomes source uri).into_iter!
     loop
-      Some pair = each.next () else break
-      | offset < pair.0.item.0 or offset > pair.0.item.1   =
-        continue
+      Some pair = each.next! else break
+      | offset < pair.0.item.0 or offset > pair.0.item.1   = ()
       | &mut hover.contents is HoverContents.Markup markup = markup.value.push_str (&format "\n\n```\n{(pair.1.full!)}\n```")
     Some hover
 ```
@@ -245,26 +244,26 @@ instance, and spawns `work` unless evaluation is off.
 pub(crate) Evaluations.start : Outbox Message -> Settings -> Self
 Evaluations.start outbox settings =
   n       = NEXT.fetch_add 1 Ordering.Relaxed
-  pid     = std.process.id ()
-  root    = std.env.temp_dir ().join (format "voltaic-lsp-{pid}-{n}")
+  pid     = std.process.id!
+  root    = std.env.temp_dir!.join (format "voltaic-lsp-{pid}-{n}")
   cache   = Arc.new $ Mutex.new $ HashMap.new!
   current = Arc.new $ AtomicU64.new 0
-  | not settings.enabled =
-    return Evaluations cache: cache current: current jobs: None worker: None known: HashMap.new! root: root
-  pair   = mpsc.channel ()
-  shared = Arc.clone $ &cache
-  rounds = Arc.clone $ &current
-  chosen = settings
-  dir    = root.clone!
-  queue  = pair.1
-  handle = std.thread.spawn $ move -> work queue outbox shared rounds chosen dir
-  Evaluations
-    cache: cache
-    current: current
-    jobs: Some pair.0
-    worker: Some handle
-    known: HashMap.new!
-    root: root
+  | not settings.enabled = Evaluations cache: cache current: current jobs: None worker: None known: HashMap.new! root: root
+  | _                    =
+    pair   = mpsc.channel!
+    shared = Arc.clone $ &cache
+    rounds = Arc.clone $ &current
+    chosen = settings
+    dir    = root.clone!
+    queue  = pair.1
+    handle = std.thread.spawn $ move -> work queue outbox shared rounds chosen dir
+    Evaluations
+      cache: cache
+      current: current
+      jobs: Some pair.0
+      worker: Some handle
+      known: HashMap.new!
+      root: root
 ```
 
 Dropping `Evaluations` cancels the running round, closes the channel, joins the worker
@@ -280,7 +279,9 @@ instance Drop Evaluations
       _joined = handle.join!
     _removed = (std.fs.remove_dir_all $ &it.root).ok!
 
-pub(crate) static NEXT : AtomicUsize = AtomicUsize.new 0
+rust """
+  pub(crate) static NEXT: AtomicUsize = AtomicUsize::new(0);
+"""
 ```
 
 `work` takes each job that is still the current round, runs its batch, and, if the
@@ -290,18 +291,18 @@ when it can.
 ```voltaic
 work : mpsc.Receiver Job -> Outbox Message -> Arc (Mutex (HashMap u64 Outcome)) -> Arc AtomicU64 -> Settings -> PathBuf -> ()
 work queue outbox cache current settings root =
-  mut it = queue.into_iter ()
+  it = queue.into_iter!
   loop
-    Some job = it.next () else break
+    Some job = it.next! else break
     | current.load Ordering.SeqCst != job.round = ()
     | _                                         =
-      found = batch (&job) (&settings) (&root) $ &current
+      found = batch (&job) settings root $ &current
       | current.load Ordering.SeqCst != job.round = ()
       | _                                         =
         mut held = cache.lock!.unwrap_or_else std.sync.PoisonError.into_inner
-        mut each = found.into_iter ()
+        each = found.into_iter!
         loop
-          Some pair = each.next () else break
+          Some pair = each.next! else break
           held.insert pair.0 pair.1
         drop held
         | settings.refresh =
@@ -318,32 +319,33 @@ out without running, and a cancelled run ends the batch.
 ```voltaic
 batch : &Job -> &Settings -> &Path -> &AtomicU64 -> Vec (u64, Outcome)
 batch job settings root current =
-  deadline  = Instant.now! + settings.timeout
-  loaded    = root.join "document.vlt"
-  mut found = Vec.new!
-  written   = (std.fs.create_dir_all root).and_then (_ -> std.fs.write (&loaded) (without_main $ &job.source))
+  deadline = Instant.now! + settings.timeout
+  loaded   = root.join "document.vlt"
+  found    = Vec.new!
+  written  = (std.fs.create_dir_all root).and_then (_ -> std.fs.write (&loaded) (without_main $ &job.source))
   | written is Err e =
-    mut each = job.wanted.iter!
+    each = job.wanted.iter!
     loop
-      Some one = each.next () else break
+      Some one = each.next! else break
       found.push (one.key, Outcome.Failed $ format "cannot write the document for evaluation: {e}")
-    return found
-  mut expired = false
-  mut each = job.wanted.iter!
-  loop
-    Some one = each.next () else break
-    | expired =
-      found.push (one.key, Outcome.TimedOut)
-      ()
-    | _       =
-      ran = run job settings root (&loaded) (&one.name) deadline current
-      | ran is Ran.Finished outcome = found.push (one.key, outcome)
-      | ran is Ran.Expired          =
+    found
+  | _                =
+    expired = false
+    each = job.wanted.iter!
+    loop
+      Some one = each.next! else break
+      | expired =
         found.push (one.key, Outcome.TimedOut)
-        expired = true
-      | ran is Ran.Cancelled        =
-        return found
-  found
+        ()
+      | _       =
+        ran = run job settings root (&loaded) (&one.name) deadline current
+        | ran is Ran.Finished outcome = found.push (one.key, outcome)
+        | ran is Ran.Expired          =
+          found.push (one.key, Outcome.TimedOut)
+          expired = true
+        | ran is Ran.Cancelled        =
+          return found
+    found
 ```
 
 `run` starts `voltaic eval --session <dir> --load <document> <name>` in the document's
@@ -353,42 +355,45 @@ it exits, the round changes, or the limit passes.
 ```voltaic
 run : &Job -> &Settings -> &Path -> &Path -> &str -> Instant -> &AtomicU64 -> Ran
 run job settings root loaded name deadline current =
-  Some program = settings.command.first! else return Ran.Finished $ Outcome.Failed $ "no command to evaluate with".to_string!
-  out_path = root.join "stdout"
-  err_path = root.join "stderr"
-  Ok out = File.create $ &out_path else return Ran.Finished $ Outcome.Failed $ "cannot capture the evaluation's output".to_string!
-  Ok err = File.create $ &err_path else return Ran.Finished $ Outcome.Failed $ "cannot capture the evaluation's errors".to_string!
-  mut command = Command.new program
-  command.args (settings.command.iter!.skip 1)
-  command.args (["eval", "--session"])
-  command.arg (root.join "session")
-  command.arg "--load"
-  command.arg loaded
-  command.arg name
-  command.current_dir (&job.dir)
-  command.stdin Stdio.null!
-  command.stdout (Stdio.from out)
-  command.stderr (Stdio.from err)
-  spawned = command.spawn!
-  mut child =
-    | spawned is Ok started = started
-    | spawned is Err e      =
-      return Ran.Finished $ Outcome.Failed $ format "cannot run `{program}`: {e}"
-  loop
-    | current.load Ordering.SeqCst != job.round =
-      _ = child.kill!
-      _ = child.wait!
-      return Ran.Cancelled
-    | Instant.now! >= deadline                  =
-      _ = child.kill!
-      _ = child.wait!
-      return Ran.Expired
-    waited = child.try_wait!
-    | waited is Ok None          = std.thread.sleep $ Duration.from_millis 10
-    | waited is Ok (Some status) =
-      return Ran.Finished $ concluded status.success! (&out_path) $ &err_path
-    | waited is Err e            =
-      return Ran.Finished $ Outcome.Failed $ format "cannot wait for the evaluation: {e}"
+  | settings.command.first! is Some program =
+    out_path = root.join "stdout"
+    err_path = root.join "stderr"
+    | (File.create $ &out_path) is Ok out =
+      | (File.create $ &err_path) is Ok err =
+        mut command = Command.new program
+        command.args (settings.command.iter!.skip 1)
+        command.args (["eval", "--session"])
+        command.arg (root.join "session")
+        command.arg "--load"
+        command.arg loaded
+        command.arg name
+        command.current_dir (&job.dir)
+        command.stdin Stdio.null!
+        command.stdout (Stdio.from out)
+        command.stderr (Stdio.from err)
+        spawned = command.spawn!
+        mut child =
+          | spawned is Ok started = started
+          | spawned is Err e      =
+            return Ran.Finished $ Outcome.Failed $ format "cannot run `{program}`: {e}"
+        loop
+          | current.load Ordering.SeqCst != job.round =
+            _ = child.kill!
+            _ = child.wait!
+            return Ran.Cancelled
+          | Instant.now! >= deadline                  =
+            _ = child.kill!
+            _ = child.wait!
+            return Ran.Expired
+          waited = child.try_wait!
+          | waited is Ok None          = std.thread.sleep $ Duration.from_millis 10
+          | waited is Ok (Some status) =
+            return Ran.Finished $ concluded status.success! (&out_path) $ &err_path
+          | waited is Err e            =
+            return Ran.Finished $ Outcome.Failed $ format "cannot wait for the evaluation: {e}"
+      | _                                   = Ran.Finished $ Outcome.Failed $ "cannot capture the evaluation's errors".to_string!
+    | _                                   = Ran.Finished $ Outcome.Failed $ "cannot capture the evaluation's output".to_string!
+  | _                                       = Ran.Finished $ Outcome.Failed $ "no command to evaluate with".to_string!
 ```
 
 `concluded` reads the captured output of a run that succeeded, and the captured errors
@@ -397,8 +402,8 @@ of one that did not.
 ```voltaic
 concluded : bool -> &Path -> &Path -> Outcome
 concluded succeeded out_path err_path =
-  | succeeded =
-    return read_output $ &(std.fs.read_to_string out_path).unwrap_or_default!
-  complaint = (std.fs.read_to_string err_path).unwrap_or_default!
-  Outcome.Failed $ complaint.trim!.to_string!
+  | succeeded = read_output $ &(std.fs.read_to_string out_path).unwrap_or_default!
+  | _         =
+    complaint = (std.fs.read_to_string err_path).unwrap_or_default!
+    Outcome.Failed $ complaint.trim!.to_string!
 ```

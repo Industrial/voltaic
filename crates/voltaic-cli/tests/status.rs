@@ -133,7 +133,12 @@ fn lsp_providers(root: &Path) -> Vec<String> {
   let mut out: Vec<String> = text
     .lines()
     .filter(|line| line.starts_with("    ") && !line.starts_with("     "))
-    .filter_map(|line| line.trim().split_once(" = Some"))
+    .filter_map(|line| {
+      let line = line.trim();
+      line
+        .split_once(": Some")
+        .or_else(|| line.split_once(" = Some"))
+    })
     .filter_map(|(field, _)| field.strip_suffix("_provider"))
     .map(str::to_owned)
     .collect();

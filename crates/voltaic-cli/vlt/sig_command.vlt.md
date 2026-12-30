@@ -45,9 +45,9 @@ pub(crate) data Agreement
   absorb other =
     checked += other.checked
     agreed += other.agreed
-    mut each = other.differed.iter!
+    each = other.differed.iter!
     loop
-      Some row = each.next () else break
+      Some row = each.next! else break
       differed.push row.clone!
 
 pub(crate) Agreement.new : Self
@@ -60,16 +60,16 @@ Agreement.new = Agreement checked: 0 agreed: 0 differed: Vec.new!
 ```voltaic
 pub(crate) parse_sig_args : &[String] -> Result SigArgs String
 parse_sig_args args =
-  inputs      = Vec.new!
-  mut why     = None
-  mut verify  = false
-  mut emit    = false
-  mut check   = false
-  mut require = false
-  mut against = None
-  mut json    = false
-  deny        = Vec.new!
-  index       = 0
+  inputs  = Vec.new!
+  why     = None
+  verify  = false
+  emit    = false
+  check   = false
+  require = false
+  against = None
+  json    = false
+  deny    = Vec.new!
+  index   = 0
   loop
     | not (index < args.len!) =
       break
@@ -81,9 +81,9 @@ parse_sig_args args =
     | arg == "--deny"               =
       | index + 1 >= args.len! =
         return Err $ "error: `--deny` needs the effects to refuse, such as `io` or `io,panic`".to_string!
-      mut it = args[index + 1].split ','
+      it = args[index + 1].split ','
       loop
-        Some named = it.next () else break
+        Some named = it.next! else break
         effect = named.trim!
         | not DENIABLE.contains (&effect) =
           return Err $ format "error: `{effect}` is not an effect; `--deny` takes {(.join ", " DENIABLE)}"
@@ -119,16 +119,12 @@ parse_sig_args args =
         return Err $ format "error: unknown flag `{arg}`\n\n{help}"
       inputs.push (PathBuf.from arg)
       index += 1
-  | json and (why.is_some! or verify or emit or require or against.is_some!) =
-    return Err $ "error: `--json` lists the judgements only, and does not combine with `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
-
-  | not deny.is_empty! and (json or why.is_some! or verify or emit or require or against.is_some!) =
-    return Err $ "error: `--deny` is a gate of its own, and does not combine with `--json`, `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
-
-  | inputs.is_empty! =
+  | json and (why.is_some! or verify or emit or require or against.is_some!)                       = Err $ "error: `--json` lists the judgements only, and does not combine with `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
+  | not deny.is_empty! and (json or why.is_some! or verify or emit or require or against.is_some!) = Err $ "error: `--deny` is a gate of its own, and does not combine with `--json`, `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
+  | inputs.is_empty!                                                                               =
     help = usage!
-    return Err $ format "error: sig needs at least one .vlt\n\n{help}"
-  Ok (SigArgs
+    Err $ format "error: sig needs at least one .vlt\n\n{help}"
+  | _                                                                                              = Ok (SigArgs
     inputs: inputs
     why: why
     verify: verify
@@ -145,69 +141,61 @@ parse_sig_args args =
 ```voltaic
 pub(crate) sig_command : &[String] -> Result () String
 sig_command args =
-  | args.first!.is_some_and (a -> a == "--import") =
-    return ~crate.sig_import.sig_import (&args[1..args.len!])
-  parsed = parse_sig_args args
-  | parsed.against is Some older =
-    | parsed.inputs.len! != 1 =
-      return Err $ "error: `--semver` compares one .vlt against one sidecar".to_string!
-    return ~semver (&parsed.inputs[0]) (&older)
-
-  | not parsed.deny.is_empty! =
-    return ~deny_gate (&parsed.inputs) (&parsed.deny)
-
-  | parsed.require =
-    missing = 0
-    mut it = parsed.inputs.iter!
-    loop
-      Some input = it.next () else break
-      missing += require_one input
-    | missing == 0 =
-      print "every published definition carries a written signature"
-      return Ok ()
-    return Err $ format "error: {missing} published definition(s) have no written signature"
-
-  | parsed.emit =
-    mut it = parsed.inputs.iter!
-    loop
-      Some input = it.next () else break
-      emit_one input
-    return Ok ()
-
-  | parsed.check =
-    stale = 0
-    mut it = parsed.inputs.iter!
-    loop
-      Some input = it.next () else break
-      raw = (std.fs.read_to_string input).map_err (e -> format "error: cannot read {(.display input)}: {e}")
-      | (sidecar_disagreement input $ &voltaic_text input raw)? is Some found =
-        eprintln "{found.message}"
-        stale += 1
-    | stale == 0 =
-      return Ok ()
-    return Err $ format "error: {stale} interface file(s) disagree with their source; run `voltaic sig --emit` on each source"
-
-  | parsed.verify =
-    mut total = Agreement.new!
-    mut it = parsed.inputs.iter!
-    loop
-      Some input = it.next () else break
-      found = verify_one input
-      total.absorb (&found)
-    mut it = total.differed.iter!
-    loop
-      Some row = it.next () else break
-      print "differs: {row.0}\n  written  {row.1}\n  inferred {row.2}"
-    print "verified {total.agreed}/{total.checked} written signatures"
-    return Ok ()
-
-  | parsed.json =
-    return ~listing $ &parsed.inputs
-  mut it = parsed.inputs.iter!
-  loop
-    Some input = it.next () else break
-    report input $ parsed.why.as_deref!
-  Ok ()
+  | args.first!.is_some_and (a -> a == "--import") = ~crate.sig_import.sig_import (&args[1..args.len!])
+  | _                                              =
+    parsed = parse_sig_args args
+    | parsed.against is Some older =
+      | parsed.inputs.len! != 1 = Err $ "error: `--semver` compares one .vlt against one sidecar".to_string!
+      | _                       = ~semver (&parsed.inputs[0]) (&older)
+    | _                            =
+      | not parsed.deny.is_empty! = ~deny_gate (&parsed.inputs) (&parsed.deny)
+      | parsed.require            =
+        missing = 0
+        it = parsed.inputs.iter!
+        loop
+          Some input = it.next! else break
+          missing += require_one input
+        | missing == 0 =
+          print "every published definition carries a written signature"
+          Ok ()
+        | _            = Err $ format "error: {missing} published definition(s) have no written signature"
+      | parsed.emit               =
+        it = parsed.inputs.iter!
+        loop
+          Some input = it.next! else break
+          emit_one input
+        Ok ()
+      | parsed.check              =
+        stale = 0
+        it = parsed.inputs.iter!
+        loop
+          Some input = it.next! else break
+          raw = (std.fs.read_to_string input).map_err (e -> format "error: cannot read {(.display input)}: {e}")
+          | (sidecar_disagreement input $ &voltaic_text input raw)? is Some found =
+            eprintln "{found.message}"
+            stale += 1
+        | stale == 0 = Ok ()
+        | _          = Err $ format "error: {stale} interface file(s) disagree with their source; run `voltaic sig --emit` on each source"
+      | parsed.verify             =
+        mut total = Agreement.new!
+        it = parsed.inputs.iter!
+        loop
+          Some input = it.next! else break
+          found = verify_one input
+          total.absorb (&found)
+        it = total.differed.iter!
+        loop
+          Some row = it.next! else break
+          print "differs: {row.0}\n  written  {row.1}\n  inferred {row.2}"
+        print "verified {total.agreed}/{total.checked} written signatures"
+        Ok ()
+      | parsed.json               = ~listing $ &parsed.inputs
+      | _                         =
+        it = parsed.inputs.iter!
+        loop
+          Some input = it.next! else break
+          report input $ parsed.why.as_deref!
+        Ok ()
 ```
 
 `sidecar_path` is a source's sidecar, `<file>.sig`. `built` and the functions after it
@@ -243,10 +231,10 @@ built_with accepting at shown source =
     | accepting = (voltaic_parser.parse_source_accepting_self source).map_err (e -> format "error: {shown} does not parse: {e | ?}")
     | _         = (voltaic_driver.parse_at at source).map_err (e -> format "error: {shown} does not parse: {e | ?}")
   voltaic_driver.settle_members_at (&mut program) at
-  found       = analysed (&program) at
-  outcome     = voltaic_lattice.solve_with (&found.store) (&found.known)
-  mut sidecar = voltaic_lattice.of_report (&found) (&outcome)
-  statics     = (voltaic_driver.laziness $ &program).statics
+  found   = analysed (&program) at
+  outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
+  sidecar = voltaic_lattice.of_report (&found) (&outcome)
+  statics = (voltaic_driver.laziness $ &program).statics
   sidecar.lazies = (statics.into_iter!.filter (name -> (sidecar.find name).is_some!)).collect!
   sidecar.exports = voltaic_driver.exported_names $ &program
   voltaic_driver.complete_interface (&mut sidecar) (&program) at
@@ -269,13 +257,11 @@ sidecar_disagreement input source =
   shown  = target.display!.to_string!
   | (std.fs.read_to_string $ &target) is Ok recorded =
     expected = voltaic_driver.interface_text (&built input) input
-    | recorded == expected =
-      return Ok None
-    Ok $ Some $ stale_sidecar input source $ format "{shown} disagrees with its source"
+    | recorded == expected = Ok None
+    | _                    = Ok $ Some $ stale_sidecar input source $ format "{shown} disagrees with its source"
   | (std.fs.read_to_string $ &target) is Err _       =
-    | not publishes input =
-      return Ok None
-    Ok $ Some $ stale_sidecar input source $ format "{shown} is missing"
+    | not publishes input = Ok None
+    | _                   = Ok $ Some $ stale_sidecar input source $ format "{shown} is missing"
 
 pub(crate) publishes : &Path -> bool
 publishes input = input.parent!.is_some_and (dir -> dir.components!.any (part -> part.as_os_str! == "vlt"))
@@ -315,9 +301,9 @@ require_one input =
   found   = analysed (&program) input
   outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
   missing = voltaic_lattice.unwritten (&found) (&outcome)
-  mut it = missing.iter!
+  it = missing.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     at = voltaic_diag.line_col (&source) one.span.0
     eprintln "{shown}:{at.0}:{at.1}: `{one.name}` is published with no written signature"
     | &one.signature is Some written = eprintln "  write  {one.name} : {written}"
@@ -334,33 +320,37 @@ require_one input =
 deny_gate : &[PathBuf] -> &[String] -> Result () String
 deny_gate inputs denied =
   files = Vec.new!
-  mut it = inputs.iter!
+  it = inputs.iter!
   loop
-    Some input = it.next () else break
+    Some input = it.next! else break
     gather input $ &mut files
   files.sort!
   shown_denied = denied.join ", "
   offending    = 0
-  mut it = files.iter!
+  it = files.iter!
   loop
-    Some file = it.next () else break
+    Some file = it.next! else break
     offending += deny_one file denied
   | offending == 0 =
     print "{(.len files)} file(s): no definition carries {shown_denied}"
-    return Ok ()
-  Err $ format "error: {offending} definition(s) carry an effect `--deny {shown_denied}` refuses"
+    Ok ()
+  | _              = Err $ format "error: {offending} definition(s) carry an effect `--deny {shown_denied}` refuses"
 
 gather : &PathBuf -> &mut Vec PathBuf -> ()
 gather input found =
   | not input.is_dir! =
     found.push input.clone!
-    return ()
-  Ok entries = std.fs.read_dir input else return ()
-  mut it = entries.flatten!
-  loop
-    Some entry = it.next () else break
-    path = entry.path!
-    | path.is_dir! or voltaic_driver.is_voltaic (&path) = gather (&path) found
+    ()
+  | _                 =
+    | std.fs.read_dir input is Ok entries =
+      it = entries.flatten!
+      loop
+        Some entry = it.next! else break
+        path = entry.path!
+        | path.is_dir! or voltaic_driver.is_voltaic (&path) = gather (&path) found
+      ()
+    | _                                   = ()
+    ()
 
 deny_one : &PathBuf -> &[String] -> Result usize String
 deny_one input denied =
@@ -372,9 +362,9 @@ deny_one input denied =
   found     = analysed (&program) input
   unfounded = voltaic_lattice.witnesses_with (&program) $ found.receivers!.as_slice!
   offending = 0
-  mut it = found.definitions.iter!
+  it = found.definitions.iter!
   loop
-    Some definition = it.next () else break
+    Some definition = it.next! else break
     held  = definition.row.effects!
     named = ((held.iter!.filter (e -> denied.contains (&e.label!.to_string!))).map (e -> e.to_string!)).collect! : Vec String
     | named.is_empty! = ()
@@ -389,9 +379,9 @@ deny_one input denied =
 why_diverges : &str -> &[voltaic_lattice.Witness] -> &str -> ()
 why_diverges source unfounded name =
   told = 0
-  mut it = unfounded.iter!
+  it = unfounded.iter!
   loop
-    Some witness = it.next () else break
+    Some witness = it.next! else break
     | witness.function != name = ()
     | _                        =
       at     = voltaic_diag.line_col source witness.span.0
@@ -416,9 +406,8 @@ semver input older =
 
 self_free : &voltaic_lattice.Ty -> &voltaic_lattice.Inferred -> voltaic_lattice.Ty
 self_free written definition =
-  | definition.owner.as_deref! is Some target =
-    return voltaic_lattice.with_owner written target
-  written.clone!
+  | definition.owner.as_deref! is Some target = voltaic_lattice.with_owner written target
+  | _                                         = written.clone!
 
 verify_one : &PathBuf -> Result Agreement String
 verify_one input =
@@ -430,9 +419,9 @@ verify_one input =
   found     = analysed (&program) input
   outcome   = voltaic_lattice.solve_with (&found.store) (&found.known)
   mut tally = Agreement.new!
-  mut it = found.definitions.iter!
+  it = found.definitions.iter!
   loop
-    Some definition = it.next () else break
+    Some definition = it.next! else break
     | definition.written.as_ref! is Some written =
       tally.checked += 1
       inferred = definition.judged (&outcome)
@@ -453,58 +442,58 @@ report input why =
   source   = voltaic_text input raw
   program  = (parse_source $ &source).map_err (e -> format "error: {shown} does not parse: {e | ?}")
   provided = voltaic_driver.provide (&mut program) input.as_path!
-  | not provided.is_empty! =
-    return Err $ voltaic_diag.render (&voltaic_driver.refusals input.as_path! (&source) provided.as_slice!) true
-  voltaic_driver.settle_members $ &mut program
-  found   = analysed (&program) input
-  outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
-  lazy    = (voltaic_driver.laziness $ &program).statics
-  open    = voltaic_lattice.Undecided.of (&found.store) (&outcome)
+  | not provided.is_empty! = Err $ voltaic_diag.render (&voltaic_driver.refusals input.as_path! (&source) provided.as_slice!) true
+  | _                      =
+    voltaic_driver.settle_members $ &mut program
+    found   = analysed (&program) input
+    outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
+    lazy    = (voltaic_driver.laziness $ &program).statics
+    open    = voltaic_lattice.Undecided.of (&found.store) (&outcome)
 
-  blanks = 0
-  mut it = found.definitions.iter!
-  loop
-    Some definition = it.next () else break
-    marker =
-      | lazy.contains (&definition.name) and definition.owner.is_none! = "@lazy "
-      | _                                                              = ""
-    typed = open.judgement definition (&outcome)
-    blanks += voltaic_lattice.blanks $ &typed
-    print "{definition.name} : {marker}{(voltaic_lattice.judgement_as definition (&typed))}"
-  mut members = (voltaic_driver.module_listing $ &program).into_iter ()
-  loop
-    Some member = members.next () else break
-    print "{member.0}::{member.1} : {member.2}"
-  mut unread = (voltaic_driver.unread_listing (&program) input.as_path! (&source)).into_iter ()
-  loop
-    Some line = unread.next () else break
-    print "note: {line}"
+    blanks = 0
+    it = found.definitions.iter!
+    loop
+      Some definition = it.next! else break
+      marker =
+        | lazy.contains (&definition.name) and definition.owner.is_none! = "@lazy "
+        | _                                                              = ""
+      typed = open.judgement definition (&outcome)
+      blanks += voltaic_lattice.blanks $ &typed
+      print "{definition.name} : {marker}{(voltaic_lattice.judgement_as definition (&typed))}"
+    members = (voltaic_driver.module_listing $ &program).into_iter!
+    loop
+      Some member = members.next! else break
+      print "{member.0}::{member.1} : {member.2}"
+    unread = (voltaic_driver.unread_listing (&program) input.as_path! (&source)).into_iter!
+    loop
+      Some line = unread.next! else break
+      print "note: {line}"
 
-  | why is Some name =
-    | found.find name is Some definition =
-      print "---"
-      print "why {definition.name} : {(open.judgement definition (&outcome))}"
-      mut it = (touching definition $ &found.store).into_iter ()
-      loop
-        Some at = it.next () else break
-        print! \-> "{(voltaic_lattice.rendered at (&found.store) (&source))}"
-    | _                                  =
-      return Err $ format "error: {shown} has no definition called `{name}`"
+    | why is Some name =
+      | found.find name is Some definition =
+        print "---"
+        print "why {definition.name} : {(open.judgement definition (&outcome))}"
+        mut it = (touching definition $ &found.store).into_iter!
+        loop
+          Some at = it.next! else break
+          std.print "{(voltaic_lattice.rendered at (&found.store) (&source))}"
+      | _                                  =
+        return Err $ format "error: {shown} has no definition called `{name}`"
 
-  | blanks > 0 = eprintln "note: `_` marks {blanks} position(s) Lattice left undecided, where an obligation was not discharged; it is not an inferred type"
+    | blanks > 0 = eprintln "note: `_` marks {blanks} position(s) Lattice left undecided, where an obligation was not discharged; it is not an inferred type"
 
-  conflicting = outcome.contradictions (&found.store)
-  mut it = conflicting.iter!
-  loop
-    Some failure = it.next () else break
-    held = (found.store.at failure.at).unwrap!
-    eprintln "error: {shown}: {(voltaic_lattice.contradicted (&held.obligation) (&failure.mismatch))}"
-    | why.is_none! = eprint "{(voltaic_lattice.rendered failure.at (&found.store) (&source))}"
-  undischarged = outcome.failures.len! - conflicting.len!
-  | undischarged > 0 = eprintln "note: {undischarged} obligation(s) Lattice could not discharge; none is a conflict it can show to be {shown}'s own, so each is a gap in Lattice or a question for rustc"
+    conflicting = outcome.contradictions (&found.store)
+    it = conflicting.iter!
+    loop
+      Some failure = it.next! else break
+      held = (found.store.at failure.at).unwrap!
+      eprintln "error: {shown}: {(voltaic_lattice.contradicted (&held.obligation) (&failure.mismatch))}"
+      | why.is_none! = eprint "{(voltaic_lattice.rendered failure.at (&found.store) (&source))}"
+    undischarged = outcome.failures.len! - conflicting.len!
+    | undischarged > 0 = eprintln "note: {undischarged} obligation(s) Lattice could not discharge; none is a conflict it can show to be {shown}'s own, so each is a gap in Lattice or a question for rustc"
 
-  | conflicting.is_empty! = Ok ()
-  | _                     = Err $ format "error: {shown}: {(.len conflicting)} contradiction(s)"
+    | conflicting.is_empty! = Ok ()
+    | _                     = Err $ format "error: {shown}: {(.len conflicting)} contradiction(s)"
 ```
 
 `listing` and `listed_one` write the `--json` document: per file, each definition's
@@ -517,9 +506,9 @@ listing : &[PathBuf] -> Result () String
 listing inputs =
   mut files      = Vec.new!
   contradictions = 0
-  mut it = inputs.iter!
+  it = inputs.iter!
   loop
-    Some input = it.next () else break
+    Some input = it.next! else break
     listed = listed_one input
     files.push listed.0
     contradictions += listed.1
@@ -538,28 +527,28 @@ listed_one input =
   source   = voltaic_text input raw
   program  = (parse_source $ &source).map_err (e -> format "error: {shown} does not parse: {e | ?}")
   provided = voltaic_driver.provide (&mut program) input.as_path!
-  | not provided.is_empty! =
-    return Err $ voltaic_diag.render (&voltaic_driver.refusals input.as_path! (&source) provided.as_slice!) true
-  voltaic_driver.settle_members $ &mut program
-  found       = analysed (&program) input
-  outcome     = voltaic_lattice.solve_with (&found.store) (&found.known)
-  open        = voltaic_lattice.Undecided.of (&found.store) (&outcome)
-  definitions = (found.definitions.iter!.map (d -> judgement d (&outcome) $ &open)).collect! : Vec Value
-  conflicting = outcome.contradictions (&found.store)
-  mut it = conflicting.iter!
-  loop
-    Some failure = it.next () else break
-    held = (found.store.at failure.at).unwrap!
-    eprintln "error: {shown}: {(voltaic_lattice.contradicted (&held.obligation) (&failure.mismatch))}"
-  mut file = Map.new!
-  file.insert "file".to_string! (Value.String shown)
-  file.insert "definitions".to_string! (Value.Array definitions)
-  refinements = (found.known.refinements.iter!.map refinement).collect! : Vec Value
-  | not refinements.is_empty! = file.insert "refinements".to_string! (Value.Array refinements)
-  members = ((voltaic_driver.module_listing $ &program).iter!.map member_value).collect! : Vec Value
-  | not members.is_empty! = file.insert "members".to_string! (Value.Array members)
-  entry = Value.Object file
-  Ok (entry, conflicting.len!)
+  | not provided.is_empty! = Err $ voltaic_diag.render (&voltaic_driver.refusals input.as_path! (&source) provided.as_slice!) true
+  | _                      =
+    voltaic_driver.settle_members $ &mut program
+    found       = analysed (&program) input
+    outcome     = voltaic_lattice.solve_with (&found.store) (&found.known)
+    open        = voltaic_lattice.Undecided.of (&found.store) (&outcome)
+    definitions = (found.definitions.iter!.map (d -> judgement d (&outcome) $ &open)).collect! : Vec Value
+    conflicting = outcome.contradictions (&found.store)
+    it = conflicting.iter!
+    loop
+      Some failure = it.next! else break
+      held = (found.store.at failure.at).unwrap!
+      eprintln "error: {shown}: {(voltaic_lattice.contradicted (&held.obligation) (&failure.mismatch))}"
+    mut file = Map.new!
+    file.insert "file".to_string! (Value.String shown)
+    file.insert "definitions".to_string! (Value.Array definitions)
+    refinements = (found.known.refinements.iter!.map refinement).collect! : Vec Value
+    | not refinements.is_empty! = file.insert "refinements".to_string! (Value.Array refinements)
+    members = ((voltaic_driver.module_listing $ &program).iter!.map member_value).collect! : Vec Value
+    | not members.is_empty! = file.insert "members".to_string! (Value.Array members)
+    entry = Value.Object file
+    Ok (entry, conflicting.len!)
 
 member_value : &(String, String, String) -> Value
 member_value member =
@@ -591,9 +580,9 @@ refinement : &voltaic_lattice.Checked -> Value
 refinement checked =
   schema     = voltaic_lattice.schema_of (&checked.predicate) voltaic_lattice.SUBJECT
   mut bounds = Map.new!
-  mut it = schema.keywords.iter!
+  it = schema.keywords.iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     bounds.insert pair.0.clone! (Value.from pair.1)
   unmapped  = (schema.unmapped.iter!.map (u -> Value.String $ u.clone!)).collect! : Vec Value
   mut entry = Map.new!
@@ -615,12 +604,12 @@ touching : &voltaic_lattice.Inferred -> &voltaic_lattice.Store -> Vec usize
 touching definition store =
   wanted = definition.ty.holes!
   hits   = Vec.new!
-  mut it = store.all!.iter!.enumerate!
+  it = store.all!.iter!.enumerate!
   loop
-    Some constraint = it.next () else break
-    mut it1 = constraint.1.holes!.into_iter ()
+    Some constraint = it.next! else break
+    it1 = constraint.1.holes!.into_iter!
     loop
-      Some hole = it1.next () else break
+      Some hole = it1.next! else break
       | wanted.contains (&hole) and not hits.contains (&constraint.0) = hits.push constraint.0
   hits
 

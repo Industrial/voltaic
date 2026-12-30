@@ -34,9 +34,9 @@ simplify_command files dry_run =
   written = 0
   deleted = 0
   refused : Vec String = Vec.new!
-  mut it = files.iter!
+  it = files.iter!
   loop
-    Some path = it.next () else break
+    Some path = it.next! else break
     shown  = path.display!.to_string!
     source = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
     | simplified path (&source) is Err reason =
@@ -56,10 +56,10 @@ simplify_command files dry_run =
   print "{written} signature lines: {deleted} deleted, {load} load-bearing ({percent}%)"
   | dry_run = print "dry run: nothing was written"
 
-  | refused.is_empty! =
-    return Ok ()
-  turned_away = refused.len!
-  Err $ format "error: not simplified: {turned_away}"
+  | refused.is_empty! = Ok ()
+  | _                 =
+    turned_away = refused.len!
+    Err $ format "error: not simplified: {turned_away}"
 ```
 
 `simplified` tries each signature in turn, from the top, and keeps a deletion when
@@ -104,18 +104,17 @@ signature_at text from =
 
 is_signature : &[&str] -> usize -> bool
 is_signature lines index =
-  Some head = signature_parts lines[index] else return false
-  | lines[index].contains "Option<Option<" =
-    return false
-
-  | not head.pad.is_empty! and not in_instance lines index =
-    return false
-  Some next = lines.get (index + 1) else return false
-  expect = format "{head.pad}{head.name}"
-  | not next.starts_with expect.as_str! =
-    return false
-  rest = &next[expect.len!..next.len!]
-  rest.starts_with ' ' and not rest.starts_with " : "
+  | signature_parts lines[index] is Some head =
+    | lines[index].contains "Option<Option<" or not head.pad.is_empty! and not in_instance lines index = false
+    | _                                                                                                =
+      | lines.get (index + 1) is Some next =
+        expect = format "{head.pad}{head.name}"
+        | not next.starts_with expect.as_str! = false
+        | _                                   =
+          rest = &next[expect.len!..next.len!]
+          rest.starts_with ' ' and not rest.starts_with " : "
+      | _                                  = false
+  | _                                         = false
 
 pub(crate) signature_parts : &str -> Option Head
 signature_parts line =
@@ -123,29 +122,28 @@ signature_parts line =
   pad      = &line[0..line.len! - body.len!]
   rest     = body
   exported = ""
-  mut it = ["pub(crate) ", "pub(super) ", "pub "].into_iter ()
+  it = ["pub(crate) ", "pub(super) ", "pub "].into_iter!
   loop
-    Some prefix = it.next () else break
+    Some prefix = it.next! else break
     | rest.starts_with prefix =
       exported = prefix
       rest     = &rest[prefix.len!..rest.len!]
       break
   end = 0
-  mut it = rest.char_indices!
+  it = rest.char_indices!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | not (pair.1 == '_' or pair.1.is_alphanumeric!) =
       break
     end = pair.0 + pair.1.len_utf8!
-  | end == 0 or not rest[end..rest.len!].starts_with " : " =
-    return None
-  Some (Head pad: pad.to_string! exported: exported.to_string! name: rest[0..end].to_string!)
+  | end == 0 or not rest[end..rest.len!].starts_with " : " = None
+  | _                                                      = Some (Head pad: pad.to_string! exported: exported.to_string! name: rest[0..end].to_string!)
 
 in_instance : &[&str] -> usize -> bool
 in_instance lines index =
-  mut it = (0..index).rev!
+  it = (0..index).rev!
   loop
-    Some back = it.next () else break
+    Some back = it.next! else break
     line = lines[back]
     | line.trim!.is_empty! or line.starts_with ' ' or line.starts_with "--" or line.starts_with "#[" or line.starts_with '@' = ()
     | _                                                                                                                      =
@@ -155,22 +153,23 @@ in_instance lines index =
 pub(crate) without_signature : &str -> usize -> String
 without_signature text at =
   lines : Vec (&str) = text.lines!.collect!
-  Some head = signature_parts lines[at] else return text.to_string!
-  out = String.new!
-  mut it = lines.iter!.enumerate!
-  loop
-    Some pair = it.next () else break
-    | pair.0 == at = ()
-    | _            =
-      line = *pair.1
-      | pair.0 == at + 1 and not head.exported.is_empty! =
-        out.push_str (&head.pad)
-        out.push_str (&head.exported)
-        out.push_str (&line[head.pad.len!..line.len!])
-        out.push '\n'
-        ()
-      | _                                                =
-        out.push_str line
-        out.push '\n'
-  out
+  | signature_parts lines[at] is Some head =
+    out = String.new!
+    it = lines.iter!.enumerate!
+    loop
+      Some pair = it.next! else break
+      | pair.0 == at = ()
+      | _            =
+        line = *pair.1
+        | pair.0 == at + 1 and not head.exported.is_empty! =
+          out.push_str (&head.pad)
+          out.push_str (&head.exported)
+          out.push_str (&line[head.pad.len!..line.len!])
+          out.push '\n'
+          ()
+        | _                                                =
+          out.push_str line
+          out.push '\n'
+    out
+  | _                                      = text.to_string!
 ```

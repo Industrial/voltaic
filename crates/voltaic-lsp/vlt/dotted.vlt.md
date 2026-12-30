@@ -33,10 +33,10 @@ segments_at source offset =
     Some after = step_on source end else break
     end = after.1.1
     found.push after
-  | found.len! < 2 =
-    return None
-  index = found.iter!.position (s -> s.1.0 == at)
-  Some (found, index)
+  | found.len! < 2 = None
+  | _              =
+    index = found.iter!.position (s -> s.1.0 == at)
+    Some (found, index)
 ```
 
 `word_start` finds where the word `word_at` read begins, `step_back` the segment before a
@@ -69,10 +69,10 @@ step_back source start =
     | _                                              =
       return None
   taken : String = (rest.chars!.rev!.take_while (c -> is_word $ *c)).collect!
-  | taken.is_empty! =
-    return None
-  name : String = taken.chars!.rev!.collect!
-  Some (name.clone!, (rest.len! - name.len!, rest.len!))
+  | taken.is_empty! = None
+  | _               =
+    name : String = taken.chars!.rev!.collect!
+    Some (name.clone!, (rest.len! - name.len!, rest.len!))
 
 step_on : &str -> usize -> Option (String, (usize, usize))
 step_on source end =
@@ -83,9 +83,8 @@ step_on source end =
     | _                                                  =
       return None
   name : String = (tail[skip..tail.len!].chars!.take_while (c -> is_word $ *c)).collect!
-  | name.is_empty! or name.chars!.next!.is_some_and (c -> c.is_ascii_digit!) =
-    return None
-  Some (name.clone!, (end + skip, end + skip + name.len!))
+  | name.is_empty! or name.chars!.next!.is_some_and (c -> c.is_ascii_digit!) = None
+  | _                                                                        = Some (name.clone!, (end + skip, end + skip + name.len!))
 
 is_word : char -> bool
 is_word c = c.is_ascii_alphanumeric! or c == '_'

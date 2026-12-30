@@ -39,13 +39,13 @@ located_name place =
   wrong = format "error: `{place}` is not `crate::<module>::<name>`"
   spelled = place.replace "::" "."
   parts : Vec String = ((spelled.split '.').map (p -> p.to_string!)).collect!
-  | parts.len! < 2 or parts[0] != "crate" or parts.iter!.any (p -> p.is_empty!) =
-    return Err wrong
-  root     = crate_root!
-  segments = parts[1..parts.len! - 1].to_vec!
-  name     = parts[parts.len! - 1].clone!
-  Some file = module_file (&root) $ segments.as_slice! else return Err $ format "error: no source holds `{(module_text (segments.as_slice!))}` under {(root.display!)}"
-  Ok (Located root: root file: file segments: segments name: name)
+  | parts.len! < 2 or parts[0] != "crate" or parts.iter!.any (p -> p.is_empty!) = Err wrong
+  | _                                                                           =
+    root     = crate_root!
+    segments = parts[1..parts.len! - 1].to_vec!
+    name     = parts[parts.len! - 1].clone!
+    | (module_file root $ segments.as_slice!) is Some file = Ok (Located root: root file: file segments: segments name: name)
+    | _                                                    = Err $ format "error: no source holds `{(module_text (segments.as_slice!))}` under {(root.display!)}"
 
 crate_root : PathBuf
 crate_root =
@@ -57,12 +57,12 @@ module_file root segments =
   stems : Vec PathBuf =
     | segments.is_empty! = vec (root.join "lib") (root.join "main")
     | _                  = vec $ root.join (segments.join "/")
-  mut it = stems.iter!
+  it = stems.iter!
   loop
-    Some stem = it.next () else break
-    mut it2 = [".vlt.md", ".vlt"].into_iter ()
+    Some stem = it.next! else break
+    it2 = [".vlt.md", ".vlt"].into_iter!
     loop
-      Some suffix = it2.next () else break
+      Some suffix = it2.next! else break
       mut shown = stem.as_os_str!.to_os_string!
       shown.push suffix
       candidate = PathBuf.from shown
@@ -89,9 +89,8 @@ module_of root file =
   shown = inside.display!.to_string!
   stem = (bare $ &shown)?
   parts : Vec String = ((stem.split '/').map (p -> p.to_string!)).collect!
-  | parts.len! == 1 and (parts[0] == "lib" or parts[0] == "main") =
-    return Some $ Vec.new!
-  Some parts
+  | parts.len! == 1 and (parts[0] == "lib" or parts[0] == "main") = Some $ Vec.new!
+  | _                                                             = Some parts
 
 bare : &str -> Option String
 bare shown =
@@ -132,26 +131,27 @@ import_of line =
     | trimmed.starts_with "pub import " = "pub import "
     | trimmed.starts_with "import "     = "import "
     | _                                 = ""
-  | keyword.is_empty! =
-    return None
-  body    = ((trimmed.get (keyword.len!..trimmed.len!)).unwrap_or "").trim!
-  dotted  = not body.contains "::"
-  spelled = body.replace "::" "."
-  | spelled.find '{' is Some open =
-    head = ((spelled.get (0..open)).unwrap_or "").trim_end_matches '.'
-    inside = ((spelled.get (open + 1..spelled.len!)).unwrap_or "").trim_end_matches '}'
-    entries : Vec String = (((inside.split ',').map (e -> e.trim!.to_string!)).filter (e -> not e.is_empty!)).collect!
-    return Some (Import
-      lead: format "{indent}{keyword}"
-      path: head.replace "." "::"
-      entries: entries
-      dotted: dotted)
-  cut = (spelled.rfind '.')?
-  Some (Import
-    lead: format "{indent}{keyword}"
-    path: ((spelled.get (0..cut)).unwrap_or "").replace "." "::"
-    entries: vec $ ((spelled.get (cut + 1..spelled.len!)).unwrap_or "").to_string!
-    dotted: dotted)
+  | keyword.is_empty! = None
+  | _                 =
+    body    = ((trimmed.get (keyword.len!..trimmed.len!)).unwrap_or "").trim!
+    dotted  = not body.contains "::"
+    spelled = body.replace "::" "."
+    | spelled.find '{' is Some open =
+      head = ((spelled.get (0..open)).unwrap_or "").trim_end_matches '.'
+      inside = ((spelled.get (open + 1..spelled.len!)).unwrap_or "").trim_end_matches '}'
+      entries : Vec String = (((inside.split ',').map (e -> e.trim!.to_string!)).filter (e -> not e.is_empty!)).collect!
+      Some (Import
+        lead: format "{indent}{keyword}"
+        path: head.replace "." "::"
+        entries: entries
+        dotted: dotted)
+    | _                             =
+      cut = (spelled.rfind '.')?
+      Some (Import
+        lead: format "{indent}{keyword}"
+        path: ((spelled.get (0..cut)).unwrap_or "").replace "." "::"
+        entries: vec $ ((spelled.get (cut + 1..spelled.len!)).unwrap_or "").to_string!
+        dotted: dotted)
 
 entry_name : &str -> &str
 entry_name entry = entry.split_whitespace!.next!.unwrap_or entry
@@ -161,8 +161,8 @@ entry_local entry = entry.split_whitespace!.last!.unwrap_or entry
 
 names_from : &str -> &str -> &str -> bool
 names_from line from name =
-  Some taken = import_of line else return false
-  taken.path == from and taken.entries.iter!.any (e -> entry_name e == name)
+  | import_of line is Some taken = taken.path == from and taken.entries.iter!.any (e -> entry_name e == name)
+  | _                            = false
 
 import_line : &Import -> String
 import_line taken =
@@ -198,27 +198,28 @@ pub(crate) moved : &str -> &str -> Result (Vec Edit, Certificate) String
 moved place target_given =
   located = (located_name place)?
   target  = PathBuf.from target_given
-  | not target.is_file! =
-    return Err $ format "error: {target_given} does not exist; `refactor move` moves a definition into a file the crate already has"
-  root_full   = (located.root.canonicalize!.map_err (e -> format "error: cannot read {(located.root.display!)}: {e}"))?
-  from_full   = (located.file.canonicalize!.map_err (e -> format "error: cannot read {(located.file.display!)}: {e}"))?
-  target_full = (target.canonicalize!.map_err (e -> format "error: cannot read {target_given}: {e}"))?
-  | from_full == target_full =
-    return Err $ format "error: `{located.name}` is already in {target_given}"
-  Some to_module = module_of (&root_full) $ &target_full else return Err $ format "error: {target_given} is not a source of the crate under {(located.root.display!)}"
-  inside          = (target_full.strip_prefix (&root_full)).map_or target.clone! (p -> p.to_path_buf!)
-  target_path     = located.root.join inside
-  made            = (move_edits (&located) (&target_path) $ to_module.as_slice!)?
-  edits           = made.0
-  published       = made.1
-  old_path        = format "{(module_text (located.segments.as_slice!))}::{located.name}"
-  new_path        = format "{(module_text (to_module.as_slice!))}::{located.name}"
-  mut certificate = (certified_move (&located.root) edits.as_slice! (&old_path) $ &new_path)?
-  | published =
-    certificate.removed = vec $ old_path.clone!
-    certificate.added = vec $ new_path.clone!
-    certificate.semver = "major"
-  Ok (edits, certificate)
+  | not target.is_file! = Err $ format "error: {target_given} does not exist; `refactor move` moves a definition into a file the crate already has"
+  | _                   =
+    root_full   = (located.root.canonicalize!.map_err (e -> format "error: cannot read {(located.root.display!)}: {e}"))?
+    from_full   = (located.file.canonicalize!.map_err (e -> format "error: cannot read {(located.file.display!)}: {e}"))?
+    target_full = (target.canonicalize!.map_err (e -> format "error: cannot read {target_given}: {e}"))?
+    | from_full == target_full = Err $ format "error: `{located.name}` is already in {target_given}"
+    | _                        =
+      | (module_of (&root_full) $ &target_full) is Some to_module =
+        inside      = (target_full.strip_prefix (&root_full)).map_or target.clone! (p -> p.to_path_buf!)
+        target_path = located.root.join inside
+        made        = (move_edits located (&target_path) $ to_module.as_slice!)?
+        edits       = made.0
+        published   = made.1
+        old_path    = format "{(module_text (located.segments.as_slice!))}::{located.name}"
+        new_path    = format "{(module_text (to_module.as_slice!))}::{located.name}"
+        certificate = (certified_move (&located.root) edits.as_slice! old_path $ new_path)?
+        | published =
+          certificate.removed = vec $ old_path.clone!
+          certificate.added = vec $ new_path.clone!
+          certificate.semver = "major"
+        Ok (edits, certificate)
+      | _                                                         = Err $ format "error: {target_given} is not a source of the crate under {(located.root.display!)}"
 ```
 
 `move_edits` makes the edits and says whether the definition is published, `pub` without a
@@ -238,55 +239,55 @@ move_edits located target to_module =
   text = voltaic_driver.voltaic_text (&from_path) raw.clone!
   spans = ((voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
   held : Vec (&(String, voltaic_ast.Span)) = (spans.iter!.filter (s -> s.0 == located.name)).collect!
-  | held.len! != 1 =
-    return Err $ format "error: {shown} has no definition named `{located.name}`"
-  span = held[0].1
-  literate = voltaic_driver.is_literate $ &from_path
-  start = carried (&raw) literate $ raw_offset (&raw) (&text) span.0
-  end = raw_offset (&raw) (&text) span.1
-  piece = ((raw.get (start..end)).unwrap_or "").trim_end!.to_string!
-  used = identifiers $ &piece
-  published = is_published $ &piece
-  from_text = module_text $ located.segments.as_slice!
-  to_text = module_text to_module
-  cut_end = past_blank (&raw) end
-  head = (raw.get (0..start)).unwrap_or ""
-  tail = (raw.get (cut_end..raw.len!)).unwrap_or ""
-  left = without_empty_blocks $ &format "{head}{tail}"
-  left_text = voltaic_driver.voltaic_text (&from_path) left.clone!
-  mut source_lines : Vec String = Vec.new!
-  | (identifiers $ &left_text).contains (&located.name) = source_lines.push (import_line $ &Import
-    lead: "import ".to_string!
-    path: to_text.clone!
-    entries: vec $ located.name.clone!
-    dotted: false)
-  source_after = with_imports (&from_path) (&left) $ source_lines.as_slice!
-  mut target_lines : Vec String = Vec.new!
-  mut each = text.lines!
-  loop
-    Some line = each.next () else break
-    | import_of line is Some taken and taken.path != to_text and taken.entries.iter!.any (e -> used.iter!.any (u -> u == entry_local e)) = target_lines.push (line.trim!.to_string!)
-  siblings : Vec String = ((spans.iter!.map (s -> s.0.clone!)).filter (n -> n != &located.name and not n.contains ' ' and not n.contains '.' and used.contains n)).collect!
-  | not siblings.is_empty! = target_lines.push (import_line $ &Import lead: "import ".to_string! path: from_text.clone! entries: siblings dotted: false)
-  target_raw         = ((std.fs.read_to_string target).map_err (e -> format "error: cannot read {(target.display!)}: {e}"))?
-  target_text        = voltaic_driver.voltaic_text target target_raw.clone!
-  have : Vec String  = (target_text.lines!.map (l -> l.trim!.to_string!)).collect!
-  fresh : Vec String = (target_lines.into_iter!.filter (l -> not have.contains l)).collect!
-  dropped            = (dropping_import (&target_raw) (&target_text) (&from_text) $ &located.name).unwrap_or target_raw.clone!
-  imported           = with_imports target (&dropped) $ fresh.as_slice!
-  target_after       = appended target (&imported) $ &piece
-  mut edits          = vec (Edit path: from_path.clone! before: raw.clone! after: source_after) (Edit path: target.to_path_buf! before: target_raw.clone! after: target_after)
-  from_full          = from_path.canonicalize!.unwrap_or_else (_ -> from_path.clone!)
-  target_full        = target.canonicalize!.unwrap_or_else (_ -> target.to_path_buf!)
-  mut others = (crate.base_tree.sources_under $ &located.root).into_iter ()
-  loop
-    Some other = others.next () else break
-    full = other.canonicalize!.unwrap_or_else (_ -> other.clone!)
-    | full == from_full or full == target_full         = ()
-    | (std.fs.read_to_string $ &other) is Ok other_raw =
-      other_text = voltaic_driver.voltaic_text (&other) other_raw.clone!
-      | repointed (&other_raw) (&other_text) (&from_text) (&to_text) (&located.name) is Some after = edits.push (Edit path: other.clone! before: other_raw.clone! after: after)
-  Ok (edits, published)
+  | held.len! != 1 = Err $ format "error: {shown} has no definition named `{located.name}`"
+  | _              =
+    span = held[0].1
+    literate = voltaic_driver.is_literate $ &from_path
+    start = carried (&raw) literate $ raw_offset (&raw) (&text) span.0
+    end = raw_offset (&raw) (&text) span.1
+    piece = ((raw.get (start..end)).unwrap_or "").trim_end!.to_string!
+    used = identifiers $ &piece
+    published = is_published $ &piece
+    from_text = module_text $ located.segments.as_slice!
+    to_text = module_text to_module
+    cut_end = past_blank (&raw) end
+    head = (raw.get (0..start)).unwrap_or ""
+    tail = (raw.get (cut_end..raw.len!)).unwrap_or ""
+    left = without_empty_blocks $ &format "{head}{tail}"
+    left_text = voltaic_driver.voltaic_text (&from_path) left.clone!
+    source_lines : Vec String = Vec.new!
+    | (identifiers $ &left_text).contains (&located.name) = source_lines.push (import_line $ &Import
+      lead: "import ".to_string!
+      path: to_text.clone!
+      entries: vec $ located.name.clone!
+      dotted: false)
+    source_after = with_imports (&from_path) left $ source_lines.as_slice!
+    target_lines : Vec String = Vec.new!
+    each = text.lines!
+    loop
+      Some line = each.next! else break
+      | import_of line is Some taken and taken.path != to_text and taken.entries.iter!.any (e -> used.iter!.any (u -> u == entry_local e)) = target_lines.push (line.trim!.to_string!)
+    siblings : Vec String = ((spans.iter!.map (s -> s.0.clone!)).filter (n -> n != &located.name and not n.contains ' ' and not n.contains '.' and used.contains n)).collect!
+    | not siblings.is_empty! = target_lines.push (import_line $ &Import lead: "import ".to_string! path: from_text.clone! entries: siblings dotted: false)
+    target_raw = ((std.fs.read_to_string target).map_err (e -> format "error: cannot read {(target.display!)}: {e}"))?
+    target_text = voltaic_driver.voltaic_text target target_raw.clone!
+    have : Vec String = (target_text.lines!.map (l -> l.trim!.to_string!)).collect!
+    fresh : Vec String = (target_lines.into_iter!.filter (l -> not have.contains l)).collect!
+    dropped = (dropping_import (&target_raw) (&target_text) from_text $ &located.name).unwrap_or target_raw.clone!
+    imported = with_imports target (&dropped) $ fresh.as_slice!
+    target_after = appended target imported $ &piece
+    edits = vec (Edit path: from_path.clone! before: raw.clone! after: source_after) (Edit path: target.to_path_buf! before: target_raw.clone! after: target_after)
+    from_full = from_path.canonicalize!.unwrap_or_else (_ -> from_path.clone!)
+    target_full = target.canonicalize!.unwrap_or_else (_ -> target.to_path_buf!)
+    others = (crate.base_tree.sources_under $ &located.root).into_iter!
+    loop
+      Some other = others.next! else break
+      full = other.canonicalize!.unwrap_or_else (_ -> other.clone!)
+      | full == from_full or full == target_full         = ()
+      | (std.fs.read_to_string $ &other) is Ok other_raw =
+        other_text = voltaic_driver.voltaic_text (&other) other_raw.clone!
+        | repointed (&other_raw) (&other_text) from_text to_text (&located.name) is Some after = edits.push (Edit path: other.clone! before: other_raw.clone! after: after)
+    Ok (edits, published)
 ```
 
 `identifiers` is every identifier token of a piece of source. `is_published` is true for a
@@ -296,21 +297,22 @@ an end past the line break that ends the definition and one blank line after it.
 ```voltaic
 identifiers : &str -> Vec String
 identifiers text =
-  Ok tokens = voltaic_lexer.lex text else return Vec.new!
-  mut found : Vec String = Vec.new!
-  mut it = tokens.iter!
-  loop
-    Some token = it.next () else break
-    | &token.kind is voltaic_lexer.TokenKind.Ident name and not found.contains name = found.push name.clone!
-  found
+  | voltaic_lexer.lex text is Ok tokens =
+    found : Vec String = Vec.new!
+    it = tokens.iter!
+    loop
+      Some token = it.next! else break
+      | &token.kind is voltaic_lexer.TokenKind.Ident name and not found.contains name = found.push name.clone!
+    found
+  | _                                   = Vec.new!
 
 is_published : &str -> bool
 is_published piece = piece.lines!.any (l -> l.starts_with "pub ")
 
 past_blank : &str -> usize -> usize
 past_blank raw end =
-  mut at = end
-  rest   = (raw.get (at..raw.len!)).unwrap_or ""
+  at   = end
+  rest = (raw.get (at..raw.len!)).unwrap_or ""
   | rest.starts_with '\n' =
     at += 1
   after = (raw.get (at..raw.len!)).unwrap_or ""
@@ -335,8 +337,8 @@ at the end of a page's last code block, or at the end of a plain file.
 without_empty_blocks : &str -> String
 without_empty_blocks text =
   lines : Vec (&str) = (text.split '\n').collect!
-  mut kept : Vec (&str) = Vec.new!
-  mut i = 0
+  kept : Vec (&str) = Vec.new!
+  i = 0
   loop
     | i >= lines.len!                    =
       break
@@ -357,82 +359,84 @@ without_empty_blocks text =
 
 with_imports : &Path -> &str -> &[String] -> String
 with_imports path raw added =
-  | added.is_empty! =
-    return raw.to_string!
-  text = voltaic_driver.voltaic_text path raw.to_string!
-  lines : Vec (&str) = (raw.split '\n').collect!
-  mut last : Option usize = None
-  mut each = (text.split '\n').enumerate!
-  loop
-    Some pair = each.next () else break
-    | (import_of pair.1).is_some! =
-      last = Some pair.0
-  block = added.join "\n"
-  mut out : Vec String = Vec.new!
-  | last is Some at =
-    mut i = 0
+  | added.is_empty! = raw.to_string!
+  | _               =
+    text = voltaic_driver.voltaic_text path raw.to_string!
+    lines : Vec (&str) = (raw.split '\n').collect!
+    last : Option usize = None
+    each = (text.split '\n').enumerate!
     loop
-      | i >= lines.len! =
-        break
-      out.push lines[i].to_string!
-      | i == at = out.push block.clone!
-      i += 1
-    return out.join "\n"
-  first = first_code_line path $ lines.as_slice!
-  mut i = 0
-  loop
-    | i >= lines.len! =
-      break
-    | i == first      =
-      out.push block.clone!
-      out.push String.new!
-    out.push lines[i].to_string!
-    i += 1
-  out.join "\n"
+      Some pair = each.next! else break
+      | (import_of pair.1).is_some! =
+        last = Some pair.0
+    block            = added.join "\n"
+    out : Vec String = Vec.new!
+    | last is Some at =
+      i = 0
+      loop
+        | i >= lines.len! =
+          break
+        out.push lines[i].to_string!
+        | i == at = out.push block.clone!
+        i += 1
+      out.join "\n"
+    | _               =
+      first = first_code_line path $ lines.as_slice!
+      i     = 0
+      loop
+        | i >= lines.len! =
+          break
+        | i == first      =
+          out.push block.clone!
+          out.push String.new!
+        out.push lines[i].to_string!
+        i += 1
+      out.join "\n"
 
 first_code_line : &Path -> &[&str] -> usize
 first_code_line path lines =
-  | not voltaic_driver.is_literate path =
-    return 0
-  mut i = 0
-  loop
-    | i >= lines.len!                    =
-      break
-    | lines[i].trim_end! == "```voltaic" =
-      return i + 1
-    i += 1
-  0
+  | not voltaic_driver.is_literate path = 0
+  | _                                   =
+    i = 0
+    loop
+      | i >= lines.len!                    =
+        break
+      | lines[i].trim_end! == "```voltaic" =
+        return i + 1
+      i += 1
+    0
 
 appended : &Path -> &str -> &str -> String
 appended path raw piece =
-  | not voltaic_driver.is_literate path =
-    return format "{(raw.trim_end!)}\n\n{piece}\n"
-  lines : Vec (&str) = (raw.split '\n').collect!
-  mut inside = false
-  mut close : Option usize = None
-  mut i = 0
-  loop
-    | i >= lines.len! =
-      break
-    trimmed = lines[i].trim_end!
-    | not inside and trimmed == "```voltaic" =
-      inside = true
-    | inside and trimmed == "```"            =
-      inside = false
-      close  = Some i
-    i += 1
-  Some at = close else return format "{(raw.trim_end!)}\n\n```voltaic\n{piece}\n```\n"
-  mut out : Vec String = Vec.new!
-  mut k = 0
-  loop
-    | k >= lines.len! =
-      break
-    | k == at         =
-      | k > 0 and not lines[k - 1].trim!.is_empty! = out.push String.new!
-      out.push piece.to_string!
-    out.push lines[k].to_string!
-    k += 1
-  out.join "\n"
+  | not voltaic_driver.is_literate path = format "{(raw.trim_end!)}\n\n{piece}\n"
+  | _                                   =
+    lines : Vec (&str) = (raw.split '\n').collect!
+    inside = false
+    close : Option usize = None
+    i = 0
+    loop
+      | i >= lines.len! =
+        break
+      trimmed = lines[i].trim_end!
+      | not inside and trimmed == "```voltaic" =
+        inside = true
+      | inside and trimmed == "```"            =
+        inside = false
+        close  = Some i
+      i += 1
+    | close is Some at =
+      out : Vec String = Vec.new!
+      k = 0
+      loop
+        | k >= lines.len! =
+          break
+        | k == at         =
+          | k > 0 and not lines[k - 1].trim!.is_empty! = out.push String.new!
+          out.push piece.to_string!
+        out.push lines[k].to_string!
+        k += 1
+      out.join "\n"
+    | _                = format "{(raw.trim_end!)}\n\n```voltaic\n{piece}\n```\n"
 
 test "an emptied block goes"
   assert_eq (without_empty_blocks "a\n\n```voltaic\n\n```\n\nb\n") "a\n\nb\n"
@@ -456,13 +460,13 @@ when the file has no such import.
 ```voltaic
 dropping_import : &str -> &str -> &str -> &str -> Option String
 dropping_import raw text from name =
-  lines : Vec (&str)   = (raw.split '\n').collect!
-  mut out : Vec String = Vec.new!
-  mut changed          = false
-  mut skip             = false
-  mut each = (text.split '\n').enumerate!
+  lines : Vec (&str) = (raw.split '\n').collect!
+  out : Vec String = Vec.new!
+  changed = false
+  skip = false
+  each = (text.split '\n').enumerate!
   loop
-    Some pair = each.next () else break
+    Some pair = each.next! else break
     line     = pair.1
     original = (lines.get pair.0).map_or "" (l -> *l)
     | skip and original.trim!.is_empty! =
@@ -485,12 +489,12 @@ dropping_import raw text from name =
 
 repointed : &str -> &str -> &str -> &str -> &str -> Option String
 repointed raw text from to name =
-  lines : Vec (&str)   = (raw.split '\n').collect!
-  mut out : Vec String = Vec.new!
-  mut changed          = false
-  mut each = (text.split '\n').enumerate!
+  lines : Vec (&str) = (raw.split '\n').collect!
+  out : Vec String   = Vec.new!
+  changed            = false
+  each = (text.split '\n').enumerate!
   loop
-    Some pair = each.next () else break
+    Some pair = each.next! else break
     line     = pair.1
     original = (lines.get pair.0).map_or "" (l -> *l)
     | not (names_from line from name) =
@@ -531,14 +535,14 @@ certified_move root edits old_path new_path =
   after  = (scratch.join "after").join (&name)
   (copy_sources root $ &before)?
   (copy_sources root $ &after)?
-  mut it = edits.iter!
+  it = edits.iter!
   loop
-    Some edit = it.next () else break
+    Some edit = it.next! else break
     inside = (edit.path.strip_prefix root).map_or edit.path.clone! (p -> p.to_path_buf!)
     ((std.fs.write (after.join (&inside)) (&edit.after)).map_err (e -> format "error: cannot write the scratch copy: {e}"))?
-  mut again = edits.iter!
+  again = edits.iter!
   loop
-    Some edit = again.next () else break
+    Some edit = again.next! else break
     inside = (edit.path.strip_prefix root).map_or edit.path.clone! (p -> p.to_path_buf!)
     copied = after.join (&inside)
     | (crate.sig_command.sidecar_path $ &copied).exists! = (crate.sig_command.write_sidecar $ &copied)?
@@ -547,24 +551,23 @@ certified_move root edits old_path new_path =
   gate = voltaic_driver.item_set (&without_uses was.as_slice! "" "") $ &without_uses now.as_slice! new_path old_path
   | not gate.passed! =
     _cleared = (std.fs.remove_dir_all $ &scratch).ok!
-    return Err $ refused $ &gate.explain!
-  baseline = (rustc_verdict (&scratch.join "rust-before") $ was.as_slice!)?
-  verdict  = (rustc_verdict (&scratch.join "rust-after") $ now.as_slice!)?
-  hashes   = moved_hashes (&before) $ &after
-  _cleared = (std.fs.remove_dir_all $ &scratch).ok!
-  | &baseline is Some complaint =
-    return Err $ refused $ &format "rustc refuses the crate before the move, so the move cannot be certified: {complaint}"
-
-  | &verdict is Some complaint =
-    return Err $ refused $ &format "rustc refuses the crate after the move: {complaint}"
-  Ok (Certificate
-    identity: "identical-up-to"
-    substitution: Some (new_path.to_string!, old_path.to_string!)
-    unchanged: hashes.0
-    moved: hashes.1
-    removed: Vec.new!
-    added: Vec.new!
-    semver: "none")
+    Err $ refused $ &gate.explain!
+  | _                =
+    baseline = (rustc_verdict (&scratch.join "rust-before") $ was.as_slice!)?
+    verdict  = (rustc_verdict (&scratch.join "rust-after") $ now.as_slice!)?
+    hashes   = moved_hashes (&before) $ &after
+    _cleared = (std.fs.remove_dir_all $ &scratch).ok!
+    | &baseline is Some complaint = Err $ refused $ &format "rustc refuses the crate before the move, so the move cannot be certified: {complaint}"
+    | _                           =
+      | &verdict is Some complaint = Err $ refused $ &format "rustc refuses the crate after the move: {complaint}"
+      | _                          = Ok (Certificate
+        identity: "identical-up-to"
+        substitution: Some (new_path.to_string!, old_path.to_string!)
+        unchanged: hashes.0
+        moved: hashes.1
+        removed: Vec.new!
+        added: Vec.new!
+        semver: "none")
 ```
 
 `scratch_dir` is under the workspace's `target/voltaic/` when there is one, so a copied source
@@ -574,16 +577,16 @@ otherwise. `copy_sources` copies a crate's sources and their sidecars.
 ```voltaic
 scratch_dir : &Path -> PathBuf
 scratch_dir root =
-  pid = std.process.id ()
+  pid = std.process.id!
   | voltaic_driver.workspace_above root is Some top = top.join (format "target/voltaic/refactor-move-{pid}")
-  | _                                               = std.env.temp_dir ().join (format "voltaic-refactor-move-{pid}")
+  | _                                               = std.env.temp_dir!.join (format "voltaic-refactor-move-{pid}")
 
 copy_sources : &Path -> &Path -> Result () String
 copy_sources from to =
   ((std.fs.create_dir_all to).map_err (e -> format "error: cannot create {(to.display!)}: {e}"))?
-  mut it = (crate.base_tree.sources_under from).into_iter ()
+  it = (crate.base_tree.sources_under from).into_iter!
   loop
-    Some file = it.next () else break
+    Some file = it.next! else break
     inside = (file.strip_prefix from).map_or file.clone! (p -> p.to_path_buf!)
     copied = to.join (&inside)
     | copied.parent! is Some dir = ((std.fs.create_dir_all dir).map_err (e -> format "error: cannot create {(dir.display!)}: {e}"))?
@@ -603,10 +606,10 @@ the definitions whose hash held and names those whose hash moved.
 ```voltaic
 crate_rust : &Path -> Result (Vec (String, String)) String
 crate_rust root =
-  mut out = Vec.new!
-  mut it = (crate.base_tree.sources_under root).into_iter ()
+  out = Vec.new!
+  it = (crate.base_tree.sources_under root).into_iter!
   loop
-    Some file = it.next () else break
+    Some file = it.next! else break
     shown  = file.display!.to_string!
     raw    = ((std.fs.read_to_string $ &file).map_err (e -> format "error: cannot read {shown}: {e}"))?
     source = voltaic_driver.voltaic_text (&file) raw
@@ -618,13 +621,13 @@ crate_rust root =
 
 without_uses : &[(String, String)] -> &str -> &str -> String
 without_uses files from to =
-  mut out = String.new!
-  mut it = files.iter!
+  out = String.new!
+  it = files.iter!
   loop
-    Some file = it.next () else break
-    mut lines = file.1.lines!
+    Some file = it.next! else break
+    lines = file.1.lines!
     loop
-      Some line = lines.next () else break
+      Some line = lines.next! else break
       trimmed = line.trim_start!
       | trimmed.starts_with "use " or trimmed.starts_with "pub use " or trimmed.starts_with "pub(crate) use " = ()
       | _                                                                                                     =
@@ -636,9 +639,9 @@ without_uses files from to =
 
 rustc_verdict : &Path -> &[(String, String)] -> Result (Option String) String
 rustc_verdict dir files =
-  mut it = files.iter!
+  it = files.iter!
   loop
-    Some file = it.next () else break
+    Some file = it.next! else break
     path = dir.join (&file.0)
     | path.parent! is Some parent = ((std.fs.create_dir_all parent).map_err (e -> format "error: cannot create {(parent.display!)}: {e}"))?
 
@@ -646,26 +649,27 @@ rustc_verdict dir files =
   root_file =
     | (dir.join "lib.rs").is_file! = dir.join "lib.rs"
     | _                            = dir.join "main.rs"
-  | not root_file.is_file! =
-    return Ok $ Some $ "the crate has no `lib` or `main` source for rustc to start from".to_string!
-  Some rustc = voltaic_driver.rustc_path () else return Err $ "error: no rustc found; `refactor move` has rustc check the crate after the move".to_string!
-  out = (((((std.process.Command.new $ &rustc).args (["--edition", "2024", "--crate-type", "lib", "--crate-name", "moved", "--error-format=short", "--emit=metadata", "-o"])).arg (dir.join "moved.rmeta")).arg (&root_file)).output!.map_err (e -> format "error: cannot run rustc: {e}"))?
-  | out.status.success! =
-    return Ok None
-  said   = (String.from_utf8_lossy $ &out.stderr).to_string!
-  first  = ((said.lines!.find (l -> l.contains "error")).unwrap_or "rustc failed").to_string!
-  prefix = format "{(dir.display!)}/"
-  Ok $ Some $ first.replace prefix.as_str! ""
+  | not root_file.is_file! = Ok $ Some $ "the crate has no `lib` or `main` source for rustc to start from".to_string!
+  | _                      =
+    | voltaic_driver.rustc_path! is Some rustc =
+      out = (((((std.process.Command.new $ &rustc).args (["--edition", "2024", "--crate-type", "lib", "--crate-name", "moved", "--error-format=short", "--emit=metadata", "-o"])).arg (dir.join "moved.rmeta")).arg (&root_file)).output!.map_err (e -> format "error: cannot run rustc: {e}"))?
+      | out.status.success! = Ok None
+      | _                   =
+        said   = (String.from_utf8_lossy $ &out.stderr).to_string!
+        first  = ((said.lines!.find (l -> l.contains "error")).unwrap_or "rustc failed").to_string!
+        prefix = format "{(dir.display!)}/"
+        Ok $ Some $ first.replace prefix.as_str! ""
+    | _                                        = Err $ "error: no rustc found; `refactor move` has rustc check the crate after the move".to_string!
 
 moved_hashes : &Path -> &Path -> (usize, Vec String)
 moved_hashes before after =
   was = all_hashes before
   now = all_hashes after
-  mut unchanged = 0
-  mut moved : Vec String = Vec.new!
-  mut it = was.iter!
+  unchanged = 0
+  moved : Vec String = Vec.new!
+  it = was.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     | now.contains one =
       unchanged += 1
     | _                = moved.push one.0.clone!
@@ -674,13 +678,14 @@ moved_hashes before after =
 all_hashes : &Path -> Vec (String, String)
 all_hashes root =
   files = crate.base_tree.sources_under root
-  Ok hashed = voltaic_driver.hash_files $ files.as_slice! else return Vec.new!
-  mut out = Vec.new!
-  mut it = hashed.iter!
-  loop
-    Some pair = it.next () else break
-    out.extend (pair.1.iter!.map (h -> (h.name.clone!, h.hash.clone!)))
-  out
+  | (voltaic_driver.hash_files $ files.as_slice!) is Ok hashed =
+    out = Vec.new!
+    it = hashed.iter!
+    loop
+      Some pair = it.next! else break
+      out.extend (pair.1.iter!.map (h -> (h.name.clone!, h.hash.clone!)))
+    out
+  | _                                                          = Vec.new!
 
 test "use lines are set aside and the new path reads as the old"
   files = vec ("a.rs".to_string!, "use crate::b::f;\nfn g() {{ crate::b::f() }}\n".to_string!)

@@ -54,7 +54,7 @@ code for `SIGPIPE`, on that panic and reports any other.
 main : ExitCode
 main =
   quiet_on_broken_pipe!
-  args : Vec String = (std.env.args ().skip 1).collect!
+  args : Vec String = (std.env.args!.skip 1).collect!
   outcome           = run.run $ &args
   | outcome is Ok ()       = ExitCode.SUCCESS
   | outcome is Err message =

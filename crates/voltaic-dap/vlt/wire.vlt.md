@@ -33,12 +33,13 @@ read_message input =
       parsed : Result usize _ = rest.trim!.parse!
       size = parsed.map_err (_ -> format "the header `{trimmed}` does not give a length")
       length = Some size
-  Some size = length else return Err $ "a message arrived with no Content-Length header".to_string!
-  body : Vec u8 = (std.iter.repeat_n 0 size).collect!
-  ((input.read_exact (&mut body)).map_err (e -> format "cannot read a message body of {size} bytes: {e}"))?
-  parsed : Result Value _ = serde_json.from_slice $ &body
-  value = parsed.map_err (e -> format "a message body is not JSON: {e}")
-  Ok $ Some value
+  | length is Some size =
+    body : Vec u8 = (std.iter.repeat_n 0 size).collect!
+    ((input.read_exact (&mut body)).map_err (e -> format "cannot read a message body of {size} bytes: {e}"))?
+    parsed : Result Value _ = serde_json.from_slice $ &body
+    value = parsed.map_err (e -> format "a message body is not JSON: {e}")
+    Ok $ Some value
+  | _                   = Err $ "a message arrived with no Content-Length header".to_string!
 ```
 
 `write_message` frames a value the same way and flushes, so a message is never left

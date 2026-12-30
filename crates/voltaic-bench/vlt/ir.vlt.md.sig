@@ -13,10 +13,10 @@ body_of : &str -> &str -> String ! mut inside @ text shared, name shared
 bodies_of : &str -> String ! mut inside @ text shared
 mark_target : &str -> &str -> String @ source shared, name shared
 strip_debug : &str -> &str @ line owned
-hash vh1:9da42921127513d3520b18089d197855a650c8436224e3784f56cdef28862b2c function_ir
-hash vh1:df791da599812f8385143b52d297776574f66f45740b3dba58fdca5c0e3d43a3 module_ir
-hash vh1:6519d2b9721ef0b34a363b965e28a18f79f1203f509e6a3f5320bee9e606d589 function_asm
-hash vh1:6161ff0eb6b37b6b6f3701ddd35a9afc91c441bc376b3dee4049e48682f599df compiled
+hash vh1:df63d4feb683a5a7e45e67a544ab7bccb3fa778ed3163f8cc56127de9a1da5c7 function_ir
+hash vh1:d360f5392b88a710b159a377a036818b9377ddaaa31e640a86fb3dd5d5612559 module_ir
+hash vh1:27cca9266a018ceffabf11e886eb01745eaf61611ddb8c877b307c5d36a30083 function_asm
+hash vh1:136abb52155eeff7ee55685e8d5b323b4c4f2725e26d77ab112c8fb8b325f6d4 compiled
 hash vh1:bcbdd15dd00cdbb1ec7e86ef3ff8d256ecd2d8c9af5d76d241671ddac8705137 listing_of
 hash vh1:c691e40b2a5b6e4a4e660568a11bdbd5576495b5b9a46b767ac7947d7093d9a9 strip_asm_comment
 hash vh1:07ab888d25895b5df12dc2e60875826b993cceced1d05157ff0c72ffa6846acd labels_renamed

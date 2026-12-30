@@ -18,9 +18,9 @@ lift_block source forced block indent unit hatches =
   out : Vec String = Vec.new!
   count            = block.stmts.len!
   from             = block.brace_token.span.open!.byte_range!.end
-  mut it = block.stmts.iter!.enumerate!
+  it = block.stmts.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     stmt  = pair.1
     last  = pair.0 + 1 == count
     range = stmt.span!.byte_range!
@@ -68,53 +68,52 @@ pub statement : &str -> &Forced -> &syn.Stmt -> usize -> &mut Vec Hatch -> Resul
 statement source forced stmt indent hatches =
   pad   = " ".repeat indent
   start = stmt.span!.byte_range!.start
-  | kept_reason forced start is Some why =
-    return Err $ String.from why
-
-  | idiom_at forced start and crate.idiom.statement_idiom source stmt indent is Some lines =
-    return Ok lines
-
-  | stmt is Stmt.Local l                                     =
-    | not l.attrs.is_empty!                    =
-      return Err $ String.from "an attributed `let` has no lifted form yet"
-    | has_comment $ &spanned source stmt.span! =
-      return Err $ String.from "a comment inside a statement has nowhere to go in the lifted form"
-    target = lift_pat $ &l.pat
-    Some init = &l.init else return Err $ String.from "a `let` with no value has no lifted form"
-    | block_like $ &init.expr =
-      | init.diverge.is_some! =
-        return Err $ String.from "a `let ... else` over a block has no lifted form"
-      lines = vec $ format "{pad}{target} ="
-      lines.extend (control source forced (&init.expr) (indent + 2) hatches)
-      return Ok lines
-    value = lift_expr $ &init.expr
-    | &init.diverge is Some pair =
-      Some body = else_block $ &pair.1 else return Err $ String.from "a `let ... else` whose `else` is not a block has no lifted form"
-      lines = lift_block source forced body (indent + 2) false hatches
-      | lines.len! == 1 =
-        return Ok $ vec $ format "{pad}{target} = {value} else {(lines[0].trim!)}"
-      out = vec $ format "{pad}{target} = {value} else"
-      out.extend lines
-      return Ok out
-    Ok $ vec $ format "{pad}{target} = {value}"
-  | stmt is Stmt.Expr e _ and block_like e                   = control source forced e indent hatches
-  | has_comment $ &spanned source stmt.span!                 = Err $ String.from "a comment inside a statement has nowhere to go in the lifted form"
-  | stmt is Stmt.Expr (Expr.Assign a) _                      =
-    left  = lift_expr $ &a.left
-    right = lift_expr $ &a.right
-    Ok $ vec $ format "{pad}{left} := {right}"
-  | stmt is Stmt.Expr (Expr.Binary b) _ and compound (&b.op) =
-    left  = lift_expr $ &b.left
-    right = lift_expr $ &b.right
-    op    = b.op.to_token_stream!.to_string!
-    Ok $ vec $ format "{pad}{left} {op} {right}"
-  | stmt is Stmt.Expr e _                                    =
-    shown = lift_expr e
-    Ok $ vec $ format "{pad}{shown}"
-  | stmt is Stmt.Macro m and m.attrs.is_empty!               =
-    shown = lift_macro $ &m.mac
-    Ok $ vec $ format "{pad}{shown}"
-  | _                                                        = Err $ String.from "an item inside a function body has no lifted form yet"
+  | kept_reason forced start is Some why = Err $ String.from why
+  | _                                    =
+    | idiom_at forced start and crate.idiom.statement_idiom source stmt indent is Some lines = Ok lines
+    | stmt is Stmt.Local l                                                                   =
+      | not l.attrs.is_empty!                    = Err $ String.from "an attributed `let` has no lifted form yet"
+      | has_comment $ &spanned source stmt.span! = Err $ String.from "a comment inside a statement has nowhere to go in the lifted form"
+      | _                                        =
+        target = lift_pat $ &l.pat
+        | &l.init is Some init =
+          | block_like $ &init.expr =
+            | init.diverge.is_some! = Err $ String.from "a `let ... else` over a block has no lifted form"
+            | _                     =
+              lines = vec $ format "{pad}{target} ="
+              lines.extend (control source forced (&init.expr) (indent + 2) hatches)
+              Ok lines
+          | _                       =
+            value = lift_expr $ &init.expr
+            | &init.diverge is Some pair =
+              | (else_block $ &pair.1) is Some body =
+                lines = lift_block source forced body (indent + 2) false hatches
+                | lines.len! == 1 = Ok $ vec $ format "{pad}{target} = {value} else {(lines[0].trim!)}"
+                | _               =
+                  out = vec $ format "{pad}{target} = {value} else"
+                  out.extend lines
+                  Ok out
+              | _                                   = Err $ String.from "a `let ... else` whose `else` is not a block has no lifted form"
+            | _                          = Ok $ vec $ format "{pad}{target} = {value}"
+        | _                    = Err $ String.from "a `let` with no value has no lifted form"
+    | stmt is Stmt.Expr e _ and block_like e                                                 = control source forced e indent hatches
+    | has_comment $ &spanned source stmt.span!                                               = Err $ String.from "a comment inside a statement has nowhere to go in the lifted form"
+    | stmt is Stmt.Expr (Expr.Assign a) _                                                    =
+      left  = lift_expr $ &a.left
+      right = lift_expr $ &a.right
+      Ok $ vec $ format "{pad}{left} := {right}"
+    | stmt is Stmt.Expr (Expr.Binary b) _ and compound (&b.op)                               =
+      left  = lift_expr $ &b.left
+      right = lift_expr $ &b.right
+      op    = b.op.to_token_stream!.to_string!
+      Ok $ vec $ format "{pad}{left} {op} {right}"
+    | stmt is Stmt.Expr e _                                                                  =
+      shown = lift_expr e
+      Ok $ vec $ format "{pad}{shown}"
+    | stmt is Stmt.Macro m and m.attrs.is_empty!                                             =
+      shown = lift_macro $ &m.mac
+      Ok $ vec $ format "{pad}{shown}"
+    | _                                                                                      = Err $ String.from "an item inside a function body has no lifted form yet"
 
 compound : &syn.BinOp -> bool
 compound op =
@@ -214,9 +213,9 @@ arms source forced m indent hatches =
     | is_atomic $ &m.expr = value
     | _                   = format "({value})"
   out : Vec String = Vec.new!
-  mut it = m.arms.iter!
+  it = m.arms.iter!
   loop
-    Some arm = it.next () else break
+    Some arm = it.next! else break
     | not arm.attrs.is_empty!                     =
       return Err $ String.from "an attributed `match` arm has no lifted form yet"
     | has_comment $ &spanned source arm.pat.span! =

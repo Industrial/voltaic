@@ -15,50 +15,53 @@ import crate.ty.lift_type
 
 pub binder : &str -> &syn.Generics -> Result String String
 binder source generics =
-  | generics.params.is_empty! =
-    return Ok $ String.new!
-  Some lt = &generics.lt_token else return Err $ String.from "a generic list with no `<`"
-  Some gt = &generics.gt_token else return Err $ String.from "a generic list with no `>`"
-  text = slice source (lt.span!.byte_range!.start) (gt.span!.byte_range!.end)
-  | has_comment $ &text =
-    return Err $ String.from "a comment inside a generic list has nowhere to go in the lifted form"
-  shown = one_line $ &text
-  Ok $ format "given {shown} "
+  | generics.params.is_empty! = Ok $ String.new!
+  | _                         =
+    | &generics.lt_token is Some lt =
+      | &generics.gt_token is Some gt =
+        text = slice source (lt.span!.byte_range!.start) (gt.span!.byte_range!.end)
+        | has_comment $ &text = Err $ String.from "a comment inside a generic list has nowhere to go in the lifted form"
+        | _                   =
+          shown = one_line $ &text
+          Ok $ format "given {shown} "
+      | _                             = Err $ String.from "a generic list with no `>`"
+    | _                             = Err $ String.from "a generic list with no `<`"
 
 pub where_text : &str -> &syn.Generics -> Result String String
 where_text source generics =
-  Some clause = &generics.where_clause else return Ok $ String.new!
-  range = clause.span!.byte_range!
-  text  = slice source range.start range.end
-  | has_comment $ &text =
-    return Err $ String.from "a comment inside a `where` clause has nowhere to go in the lifted form"
-  shown   = one_line $ &text
-  trimmed = shown.trim_end_matches ','
-  Ok $ format " {trimmed}"
+  | &generics.where_clause is Some clause =
+    range = clause.span!.byte_range!
+    text  = slice source range.start range.end
+    | has_comment $ &text = Err $ String.from "a comment inside a `where` clause has nowhere to go in the lifted form"
+    | _                   =
+      shown   = one_line $ &text
+      trimmed = shown.trim_end_matches ','
+      Ok $ format " {trimmed}"
+  | _                                     = Ok $ String.new!
 
 pub type_vars : &syn.Generics -> Result (Vec (String, String)) String
 type_vars generics =
-  | generics.where_clause.is_some! =
-    return Err $ String.from "a type with a `where` clause has no lifted form yet"
-  out : Vec (String, String) = Vec.new!
-  mut it = generics.params.iter!
-  loop
-    Some param = it.next () else break
-    GenericParam.Type t = param else return Err $ String.from "a type with a lifetime or a const parameter has no lifted form yet"
-    | not t.attrs.is_empty! or t.colon_token.is_some! or t.default.is_some! =
-      return Err $ String.from "a type parameter with a bound or a default has no lifted form yet"
-    name = t.ident.to_string!
-    | not name.chars!.all (c -> c.is_ascii_uppercase!) =
-      return Err $ String.from "a type parameter that is not written in capitals has no lifted form yet"
-    out.push (name.clone!, name.to_lowercase!)
-  Ok out
+  | generics.where_clause.is_some! = Err $ String.from "a type with a `where` clause has no lifted form yet"
+  | _                              =
+    out : Vec (String, String) = Vec.new!
+    it = generics.params.iter!
+    loop
+      Some param = it.next! else break
+      GenericParam.Type t = param else return Err $ String.from "a type with a lifetime or a const parameter has no lifted form yet"
+      | not t.attrs.is_empty! or t.colon_token.is_some! or t.default.is_some! =
+        return Err $ String.from "a type parameter with a bound or a default has no lifted form yet"
+      name = t.ident.to_string!
+      | not name.chars!.all (c -> c.is_ascii_uppercase!) =
+        return Err $ String.from "a type parameter that is not written in capitals has no lifted form yet"
+      out.push (name.clone!, name.to_lowercase!)
+    Ok out
 
 pub rename_vars : &str -> &[(String, String)] -> String
 rename_vars text vars =
   out = text.to_string!
-  mut it = vars.iter!
+  it = vars.iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     out = rename_word out (&pair.0) (&pair.1)
   out
 ```
@@ -70,36 +73,37 @@ the head as text for a message.
 simple_args : &syn.PathSegment -> Result (Vec String) String
 simple_args segment =
   out : Vec String = Vec.new!
-  | segment.arguments.is_empty! =
-    return Ok out
-  PathArguments.AngleBracketed a = &segment.arguments else return Err $ String.from "an impl whose head names a function trait has no lifted form yet"
-  mut it = a.args.iter!
-  loop
-    Some arg = it.next () else break
-    | arg is GenericArgument.Lifetime l                                                             = out.push (format "'{l.ident}")
-    | arg is GenericArgument.Type (Type.Path p) and p.qself.is_none! and p.path.get_ident!.is_some! = out.push (p.path.to_token_stream!.to_string!)
-    | _                                                                                             =
-      return Err $ String.from "an impl whose head has a type argument that is not a single name has no lifted form yet"
-  Ok out
+  | segment.arguments.is_empty! = Ok out
+  | _                           =
+    | &segment.arguments is PathArguments.AngleBracketed a =
+      it = a.args.iter!
+      loop
+        Some arg = it.next! else break
+        | arg is GenericArgument.Lifetime l                                                             = out.push (format "'{l.ident}")
+        | arg is GenericArgument.Type (Type.Path p) and p.qself.is_none! and p.path.get_ident!.is_some! = out.push (p.path.to_token_stream!.to_string!)
+        | _                                                                                             =
+          return Err $ String.from "an impl whose head has a type argument that is not a single name has no lifted form yet"
+      Ok out
+    | _                                                    = Err $ String.from "an impl whose head names a function trait has no lifted form yet"
 
 head_path : &syn.Path -> Result (String, Vec String) String
 head_path path =
-  | path.leading_colon.is_some! =
-    return Err $ String.from "an impl whose head begins `::` has no lifted form yet"
-  mut name          = String.new!
-  args : Vec String = Vec.new!
-  count             = path.segments.len!
-  mut it = path.segments.iter!.enumerate!
-  loop
-    Some pair = it.next () else break
-    | pair.0 > 0 = name.push_str "::"
+  | path.leading_colon.is_some! = Err $ String.from "an impl whose head begins `::` has no lifted form yet"
+  | _                           =
+    mut name          = String.new!
+    args : Vec String = Vec.new!
+    count             = path.segments.len!
+    it = path.segments.iter!.enumerate!
+    loop
+      Some pair = it.next! else break
+      | pair.0 > 0 = name.push_str "::"
 
-    name.push_str (&pair.1.ident.to_string!)
-    | pair.0 + 1 == count            =
-      args = simple_args pair.1
-    | not pair.1.arguments.is_empty! =
-      return Err $ String.from "an impl whose head has type arguments inside its path has no lifted form yet"
-  Ok (name, args)
+      name.push_str (&pair.1.ident.to_string!)
+      | pair.0 + 1 == count            =
+        args = simple_args pair.1
+      | not pair.1.arguments.is_empty! =
+        return Err $ String.from "an impl whose head has type arguments inside its path has no lifted form yet"
+    Ok (name, args)
 
 pub impl_header : &syn.ItemImpl -> String
 impl_header i =
@@ -118,95 +122,93 @@ names the receiver `it` in a method's equation.
 ```voltaic
 pub lift_instance : &str -> &Forced -> &syn.ItemImpl -> &mut Vec Hatch -> Result (Vec String) String
 lift_instance source forced i hatches =
-  | i.modifiers.defaultness.is_some! or i.modifiers.polarity.is_some! =
-    return Err $ String.from "a `default` or negative impl has no lifted form yet"
+  | i.modifiers.defaultness.is_some! or i.modifiers.polarity.is_some! = Err $ String.from "a `default` or negative impl has no lifted form yet"
+  | i.generics.where_clause.is_some!                                  = Err $ String.from "an impl with a `where` clause has no lifted form yet"
+  | _                                                                 =
+    bound = (~binder source $ &i.generics)?
+    | i.self_ty.as_ref! is Type.Path target =
+      | target.qself.is_some! = Err $ String.from "an impl for a qualified path has no lifted form yet"
+      | _                     =
+        found  = head_path $ &target.path
+        joined = found.1.join " "
+        shown_target =
+          | found.1.is_empty! and not found.0.contains "::" = found.0.clone!
+          | found.1.is_empty!                               = format "({found.0})"
+          | _                                               = format "({found.0} {joined})"
+        named =
+          | &i.trait_ is Some pair =
+            held  = head_path $ &pair.0
+            words = held.1.join " "
+            | held.1.is_empty! = format "{held.0} "
+            | _                = format "{held.0} {words} "
+          | _                      =
+            | bound.is_empty! and i.attrs.is_empty! =
+              return Err $ String.from "an inherent impl of this shape has no lifted form yet"
+            String.new!
+        mut out = lift_attrs source (&i.attrs) 0
+        word =
+          | i.unsafety.is_some! = "unsafe instance"
+          | _                   = "instance"
+        out.push (format "{word} {bound}{named}{shown_target}")
+        from  = i.brace_token.span.open!.byte_range!.end
+        first = true
+        it = i.items.iter!
+        loop
+          Some held = it.next! else break
+          range = held.span!.byte_range!
+          | has_comment $ &slice source from range.start =
+            return Err $ String.from "a comment between members has nowhere to go in the lifted form"
+          lines =
+            | held is ImplItem.Fn f    = member_fn source forced f hatches
+            | held is ImplItem.Type t  = member_type source t
+            | held is ImplItem.Const c = member_const source c
+            | _                        =
+              return Err $ String.from "an impl holding a macro has no lifted form yet"
+          from = range.end
+          | not first = out.push String.new!
 
-  | i.generics.where_clause.is_some! =
-    return Err $ String.from "an impl with a `where` clause has no lifted form yet"
-  bound = (~binder source $ &i.generics)?
-  Type.Path target = i.self_ty.as_ref! else return Err $ String.from "an impl for a type that is not a path has no lifted form yet"
-  | target.qself.is_some! =
-    return Err $ String.from "an impl for a qualified path has no lifted form yet"
-  found  = head_path $ &target.path
-  joined = found.1.join " "
-  shown_target =
-    | found.1.is_empty! and not found.0.contains "::" = found.0.clone!
-    | found.1.is_empty!                               = format "({found.0})"
-    | _                                               = format "({found.0} {joined})"
-  named =
-    | &i.trait_ is Some pair =
-      held  = head_path $ &pair.0
-      words = held.1.join " "
-      | held.1.is_empty! = format "{held.0} "
-      | _                = format "{held.0} {words} "
-    | _                      =
-      | bound.is_empty! and i.attrs.is_empty! =
-        return Err $ String.from "an inherent impl of this shape has no lifted form yet"
-      String.new!
-  mut out = lift_attrs source (&i.attrs) 0
-  word =
-    | i.unsafety.is_some! = "unsafe instance"
-    | _                   = "instance"
-  out.push (format "{word} {bound}{named}{shown_target}")
-  from  = i.brace_token.span.open!.byte_range!.end
-  first = true
-  mut it = i.items.iter!
-  loop
-    Some held = it.next () else break
-    range = held.span!.byte_range!
-    | has_comment $ &slice source from range.start =
-      return Err $ String.from "a comment between members has nowhere to go in the lifted form"
-    lines =
-      | held is ImplItem.Fn f    = member_fn source forced f hatches
-      | held is ImplItem.Type t  = member_type source t
-      | held is ImplItem.Const c = member_const source c
-      | _                        =
-        return Err $ String.from "an impl holding a macro has no lifted form yet"
-    from = range.end
-    | not first = out.push String.new!
-
-    first = false
-    out.extend lines
-  | has_comment $ &slice source from (i.brace_token.span.close!.byte_range!.start) =
-    return Err $ String.from "a comment between members has nowhere to go in the lifted form"
-  Ok out
+          first = false
+          out.extend lines
+        | has_comment $ &slice source from (i.brace_token.span.close!.byte_range!.start) = Err $ String.from "a comment between members has nowhere to go in the lifted form"
+        | _                                                                              = Ok out
+    | _                                     = Err $ String.from "an impl for a type that is not a path has no lifted form yet"
 
 member_fn : &str -> &Forced -> &syn.ImplItemFn -> &mut Vec Hatch -> Result (Vec String) String
 member_fn source forced f hatches =
-  | f.modifiers.defaultness.is_some! =
-    return Err $ String.from "a `default` member has no lifted form yet"
-  lines = lift_fn source forced (&as_item f) f.sig.ident.to_string! 2 true hatches
-  | f.sig.receiver!.is_some! = Ok $ with_it lines
-  | _                        = Ok lines
+  | f.modifiers.defaultness.is_some! = Err $ String.from "a `default` member has no lifted form yet"
+  | _                                =
+    lines = lift_fn source forced (&as_item f) f.sig.ident.to_string! 2 true hatches
+    | f.sig.receiver!.is_some! = Ok $ with_it lines
+    | _                        = Ok lines
 
 member_type : &str -> &syn.ImplItemType -> Result (Vec String) String
 member_type source t =
-  | not t.generics.params.is_empty! or t.generics.where_clause.is_some! or t.modifiers.defaultness.is_some! =
-    return Err $ String.from "a generic or `default` associated type has no lifted form yet"
-  mut out   = lift_attrs source (&t.attrs) 2
-  shown_vis = visibility $ &t.vis
-  shown     = lift_type $ &t.ty
-  out.push (format "  {shown_vis}type {t.ident} = {shown}")
-  Ok out
+  | not t.generics.params.is_empty! or t.generics.where_clause.is_some! or t.modifiers.defaultness.is_some! = Err $ String.from "a generic or `default` associated type has no lifted form yet"
+  | _                                                                                                       =
+    mut out   = lift_attrs source (&t.attrs) 2
+    shown_vis = visibility $ &t.vis
+    shown     = lift_type $ &t.ty
+    out.push (format "  {shown_vis}type {t.ident} = {shown}")
+    Ok out
 
 member_const : &str -> &syn.ImplItemConst -> Result (Vec String) String
 member_const source c =
-  | not c.generics.params.is_empty! or c.generics.where_clause.is_some! or c.modifiers.defaultness.is_some! =
-    return Err $ String.from "a generic or `default` associated constant has no lifted form yet"
-  mut out   = lift_attrs source (&c.attrs) 2
-  shown_vis = visibility $ &c.vis
-  shown     = lift_type $ &c.ty
-  value     = lift_expr $ &c.expr
-  out.push (format "  {shown_vis}const {c.ident} : {shown} = {value}")
-  Ok out
+  | not c.generics.params.is_empty! or c.generics.where_clause.is_some! or c.modifiers.defaultness.is_some! = Err $ String.from "a generic or `default` associated constant has no lifted form yet"
+  | _                                                                                                       =
+    mut out   = lift_attrs source (&c.attrs) 2
+    shown_vis = visibility $ &c.vis
+    shown     = lift_type $ &c.ty
+    value     = lift_expr $ &c.expr
+    out.push (format "  {shown_vis}const {c.ident} : {shown} = {value}")
+    Ok out
 
 with_it : Vec String -> Vec String
 with_it lines =
   out : Vec String = Vec.new!
   seen             = 0
-  mut it = lines.into_iter ()
+  it = lines.into_iter!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     body = ((line.get (2..line.len!)).unwrap_or "").to_string!
     head = line.starts_with "  " and not body.starts_with ' ' and not body.starts_with "--" and not body.starts_with '@'
     | head =

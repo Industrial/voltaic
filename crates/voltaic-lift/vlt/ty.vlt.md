@@ -28,9 +28,9 @@ lift_type ty =
     Ok $ format "[{inner}; {size}]"
   | ty is Type.Tuple t                     =
     parts : Vec String = Vec.new!
-    mut it = t.elems.iter!
+    it = t.elems.iter!
     loop
-      Some one = it.next () else break
+      Some one = it.next! else break
       shown = lift_type one
       parts.push shown
     | parts.len! == 1 = Ok $ format "({parts[0]},)"
@@ -55,9 +55,9 @@ and `atom` add the parentheses a type needs in a signature and in argument posit
 bounds : Vec (&syn.TypeParamBound) -> Result String String
 bounds items =
   out : Vec String = Vec.new!
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     | one is TypeParamBound.Trait t and t.paren_token.is_none! and t.lifetimes.is_none! and t.maybe.is_none! =
       shown = type_path $ &t.path
       out.push shown
@@ -75,18 +75,18 @@ type_path path =
   named : Vec String = Vec.new!
   called = String.new!
   count = path.segments.len!
-  mut it = path.segments.iter!.enumerate!
+  it = path.segments.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     segment = pair.1
     | pair.0 > 0 = out.push_str "::"
 
     out.push_str (&segment.ident.to_string!)
     | &segment.arguments is PathArguments.None                                     = ()
     | &segment.arguments is PathArguments.AngleBracketed a and pair.0 + 1 == count =
-      mut each = a.args.iter!
+      each = a.args.iter!
       loop
-        Some arg = each.next () else break
+        Some arg = each.next! else break
         | arg is GenericArgument.Type t                              =
           shown = lift_type t
           args.push (atom $ &shown)
@@ -98,9 +98,9 @@ type_path path =
           return Err $ format "the type argument `{(crate.text.shorten (&arg.to_token_stream!))}` has no lifted form yet"
     | &segment.arguments is PathArguments.Parenthesized p and pair.0 + 1 == count  =
       mut inputs : Vec String = Vec.new!
-      mut each = p.inputs.iter!
+      each = p.inputs.iter!
       loop
-        Some input = each.next () else break
+        Some input = each.next! else break
         | input.name.is_some! or not input.attrs.is_empty! =
           return Err $ String.from "a named or attributed argument in a function trait has no lifted form yet"
         shown = lift_type $ &input.ty
@@ -122,9 +122,9 @@ spine text =
   depth : i32 = 0
   last        = ' '
   arrow       = false
-  mut it = text.chars!
+  it = text.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c == '(' or c == '[' or c == '<'        =
       depth += 1
     | c == ')' or c == ']'                    =

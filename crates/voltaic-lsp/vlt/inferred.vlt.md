@@ -40,31 +40,32 @@ an `@lazy ` prefix when the binding is lazy.
 ```voltaic
 pub(crate) analyse : &str -> (Vec Unsigned, Vec (Span, String))
 analyse source =
-  Ok parsed = voltaic_parser.parse_source source else return (Vec.new!, Vec.new!)
-  program = parsed
-  voltaic_driver.settle_members $ &mut program
-  query  = voltaic_lattice.Query.of $ &program
-  lazy   = (voltaic_driver.laziness $ &program).locals
-  locals = Vec.new!
-  mut it0 = query.lets!.into_iter ()
-  loop
-    Some local = it0.next () else break
-    marker =
-      | lazy.iter!.any (at -> at.0 == local.0.0) = "@lazy "
-      | _                                        = ""
-    | local.1.holes!.is_empty! = locals.push (local.0, format "{marker}{local.1}")
-  listed = Vec.new!
-  mut it = query.report.definitions.iter!
-  loop
-    Some definition = it.next () else break
-    | definition.written.is_some!                          = ()
-    | declaration (&program) definition.span is Some named = listed.push (Unsigned
-      name: definition.name.clone!
-      judgement: voltaic_lattice.judgement_of definition (&query.outcome)
-      signature: voltaic_lattice.signature_of definition (&query.outcome)
-      item: definition.span
-      named: named)
-  (listed, locals)
+  | voltaic_parser.parse_source source is Ok parsed =
+    program = parsed
+    voltaic_driver.settle_members $ &mut program
+    query  = voltaic_lattice.Query.of $ &program
+    lazy   = (voltaic_driver.laziness $ &program).locals
+    locals = Vec.new!
+    it0 = query.lets!.into_iter!
+    loop
+      Some local = it0.next! else break
+      marker =
+        | lazy.iter!.any (at -> at.0 == local.0.0) = "@lazy "
+        | _                                        = ""
+      | local.1.holes!.is_empty! = locals.push (local.0, format "{marker}{local.1}")
+    listed = Vec.new!
+    it = query.report.definitions.iter!
+    loop
+      Some definition = it.next! else break
+      | definition.written.is_some!                          = ()
+      | declaration (&program) definition.span is Some named = listed.push (Unsigned
+        name: definition.name.clone!
+        judgement: voltaic_lattice.judgement_of definition (&query.outcome)
+        signature: voltaic_lattice.signature_of definition (&query.outcome)
+        item: definition.span
+        named: named)
+    (listed, locals)
+  | _                                               = (Vec.new!, Vec.new!)
 ```
 
 `declaration` finds the name of the function, or instance method, whose item starts at
@@ -73,16 +74,16 @@ a span.
 ```voltaic
 pub(crate) declaration : &Program -> Span -> Option Span
 declaration program at =
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn decl        =
       | decl.span == at =
         return Some decl.name.span
     | item is Item.Instance block =
-      mut it1 = block.members.iter!
+      it1 = block.members.iter!
       loop
-        Some member = it1.next () else break
+        Some member = it1.next! else break
         | member is ClassMember.Method decl and decl.span == at =
           return Some decl.name.span
     | _                           = ()
@@ -110,18 +111,18 @@ hints source within =
   high = offset_of source within.end
   (definitions, locals) = analyse source
   mut labelled = Vec.new!
-  mut it = definitions.into_iter ()
+  it = definitions.into_iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     labelled.push (one.named.1, one.judgement)
-  mut it1 = locals.into_iter ()
+  it1 = locals.into_iter!
   loop
-    Some local = it1.next () else break
+    Some local = it1.next! else break
     labelled.push (local.0.1, local.1)
   found = Vec.new!
-  mut it2 = labelled.into_iter ()
+  it2 = labelled.into_iter!
   loop
-    Some hint = it2.next () else break
+    Some hint = it2.next! else break
     at = hint.0
     | at < low or at > high = ()
     | _                     = found.push (InlayHint
@@ -146,9 +147,9 @@ actions source uri within =
   low   = offset_of source within.start
   high  = offset_of source within.end
   found = Vec.new!
-  mut it = (unsigned source).into_iter ()
+  it = (unsigned source).into_iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     | high < one.item.0 or low > one.item.1 = ()
     | &one.signature is Some written        =
       at     = position_of source one.named.0

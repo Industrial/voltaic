@@ -34,9 +34,9 @@ pairs root =
   stems.sort!
 
   found = Vec.new!
-  mut it = stems.into_iter ()
+  it = stems.into_iter!
   loop
-    Some stem = it.next () else break
+    Some stem = it.next! else break
     plain = dir.join (format "{stem}.vlt")
     vlt_path =
       | plain.is_file! = plain
@@ -59,9 +59,9 @@ which is the function the pair is compared on.
 ```voltaic
 pub(crate) first_public_function : &str -> Option String
 first_public_function text =
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     rest =
       | line.trim_start!.strip_prefix "pub fn " is Some r = r
       | line.trim_start!.strip_prefix "pub fn " is None   =

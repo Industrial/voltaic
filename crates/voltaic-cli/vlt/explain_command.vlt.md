@@ -27,13 +27,13 @@ pub(crate) data ExplainArgs
 
 pub(crate) parse_explain_args : &[String] -> Result ExplainArgs String
 parse_explain_args args =
-  mut name : Option String = None
+  name : Option String = None
   inputs = Vec.new!
-  mut json = false
-  mut all = false
-  mut it = args.iter!
+  json = false
+  all = false
+  it = args.iter!
   loop
-    Some arg = it.next () else break
+    Some arg = it.next! else break
     | arg == "--json"                                   =
       json = true
     | arg == "--all"                                    =
@@ -53,11 +53,13 @@ parse_explain_args args =
     inputs.push (PathBuf.from $ name.clone!.unwrap_or_default!)
     name = Some $ String.new!
     all  = true
-  Some named = name else
+
+  | name is Some named =
+    | inputs.is_empty! = inputs.push (PathBuf.from ".")
+    Ok (ExplainArgs name: named inputs: inputs json: json all: all)
+  | _                  =
     help = usage!
-    return Err $ format "error: explain needs the name of a function\n\n{help}"
-  | inputs.is_empty! = inputs.push (PathBuf.from ".")
-  Ok (ExplainArgs name: named inputs: inputs json: json all: all)
+    Err $ format "error: explain needs the name of a function\n\n{help}"
 ```
 
 `explain_command` gathers the sources under the inputs, builds each one's skeleton, and
@@ -71,61 +73,62 @@ pub(crate) explain_command : &[String] -> Result () String
 explain_command args =
   parsed    = parse_explain_args args
   mut files = Vec.new!
-  mut it = parsed.inputs.iter!
+  it = parsed.inputs.iter!
   loop
-    Some input = it.next () else break
+    Some input = it.next! else break
     | input.is_dir! =
-      mut it1 = (voltaic_driver.vlt_tree input).into_iter ()
+      it1 = (voltaic_driver.vlt_tree input).into_iter!
       loop
-        Some rel = it1.next () else break
+        Some rel = it1.next! else break
         files.push (input.join rel)
     | _             = files.push input.clone!
   mut found          = Vec.new!
   notes : Vec String = Vec.new!
-  mut it = files.iter!
+  it = files.iter!
   loop
-    Some file = it.next () else break
+    Some file = it.next! else break
     explicit = parsed.inputs.contains file
     | (skeleton_file file explicit)? is Some skeleton and (skeleton.get "functions").and_then Value.as_array is Some functions =
       before = found.len!
-      mut it1 = functions.iter!
+      it1 = functions.iter!
       loop
-        Some function = it1.next () else break
+        Some function = it1.next! else break
         | parsed.all or named function (&parsed.name) = found.push function.clone!
       | found.len! > before = notes.extend $ unread_notes file
-  | found.is_empty! =
-    return Err $ format "error: no function called `{parsed.name}` in {(files.len!)} file(s)"
+  | found.is_empty! = Err $ format "error: no function called `{parsed.name}` in {(files.len!)} file(s)"
   | parsed.json     =
     mut document = Map.new!
     _            = document.insert "skeleton".to_string! (Value.from VERSION)
     _            = document.insert "functions".to_string! (Value.Array found)
     text         = (serde_json.to_string_pretty $ &Value.Object document).map_err (e -> format "error: cannot write the JSON: {e}")
     print "{text}"
-    return Ok ()
-  mut it = found.iter!
-  loop
-    Some function = it.next () else break
-    file = ((function.get "file").and_then Value.as_str).unwrap_or ""
-    print! \-> "{file}: {(outline function)}"
-  mut it = notes.iter!
-  loop
-    Some note = it.next () else break
-    print "note: {note}"
-  Ok ()
+    Ok ()
+  | _               =
+    each = found.iter!
+    loop
+      Some function = each.next! else break
+      file = ((function.get "file").and_then Value.as_str).unwrap_or ""
+      std.print "{file}: {(outline function)}"
+    each = notes.iter!
+    loop
+      Some note = each.next! else break
+      print "note: {note}"
+    Ok ()
 
 unread_notes : &PathBuf -> Vec String
 unread_notes file =
-  Ok raw = std.fs.read_to_string file else return Vec.new!
-  source = voltaic_driver.voltaic_text file raw
-  Ok program = voltaic_parser.parse_source $ &source else return Vec.new!
-  voltaic_driver.unread_listing (&program) file.as_path! (&source)
+  | std.fs.read_to_string file is Ok raw =
+    source = voltaic_driver.voltaic_text file raw
+    | (voltaic_parser.parse_source $ &source) is Ok program = voltaic_driver.unread_listing (&program) file.as_path! (&source)
+    | _                                                     = Vec.new!
+  | _                                    = Vec.new!
 
 named : &Value -> &str -> bool
 named function name =
-  | (function.get "name").and_then Value.as_str == Some name =
-    return true
-  Some origin = function.get "origin" else return false
-  (origin.get "template").and_then Value.as_str == Some name
+  | (function.get "name").and_then Value.as_str == Some name = true
+  | _                                                        =
+    | function.get "origin" is Some origin = (origin.get "template").and_then Value.as_str == Some name
+    | _                                    = false
 ```
 
 `skeleton_file` parses and analyses one file and returns its skeleton; a file that does
@@ -138,12 +141,12 @@ skeleton_file file explicit =
   raw    = (std.fs.read_to_string file).map_err (e -> format "error: cannot read {shown}: {e}")
   source = voltaic_driver.voltaic_text file raw
   parsed = ~voltaic_parser.parse_source $ &source
-  | parsed.is_err! and not explicit =
-    return Ok None
-  program = parsed.map_err (e -> format "error: {shown} does not parse: {e | ?}")
-  written = function_names $ &program
-  _       = voltaic_driver.analyse_with (&mut program) file false
-  Ok $ Some $ skeleton_of (&program) (&source) file shown written.as_slice!
+  | parsed.is_err! and not explicit = Ok None
+  | _                               =
+    program = parsed.map_err (e -> format "error: {shown} does not parse: {e | ?}")
+    written = function_names $ &program
+    _       = voltaic_driver.analyse_with (&mut program) file false
+    Ok $ Some $ skeleton_of (&program) (&source) file shown written.as_slice!
 ```
 
 `skeleton_path`, `write_skeleton` and `skeleton_text` write the `.skel.json` beside a
@@ -169,7 +172,7 @@ skeleton_text program source at shown written =
 
 pub(crate) data Skeletons = Skeletons
 
-  voltaic_driver::Artifact
+  voltaic_driver.Artifact
     names : &Self -> &voltaic_ast.Program -> Vec String
     names it program = function_names program
 

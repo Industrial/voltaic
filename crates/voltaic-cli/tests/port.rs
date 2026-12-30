@@ -485,6 +485,20 @@ const HATCH_ALLOWED: &[(&str, &str)] = &[
     "crates/voltaic-driver/vlt/compile_dir.vlt.md",
     "the same `static` counter, for the same reason: the test-only `NEXT`",
   ),
+  (
+    "crates/voltaic-lsp/vlt/evaluations.vlt.md",
+    "the same `static` counter, for the same reason: `NEXT`, the \
+     `AtomicUsize` that names each evaluation round's scratch directory",
+  ),
+  (
+    "crates/voltaic-cli/vlt/session.vlt.md",
+    "the same `static` counter, for the same reason: `NEXT`, the \
+     `AtomicUsize` that names each REPL session's scratch directory",
+  ),
+  (
+    "crates/voltaic-cli/vlt/watch_command.vlt.md",
+    "the same `static` counter, for the same reason: the test-only `NEXT`",
+  ),
 ];
 
 /// Criterion 7: no *undeclared* escape hatch anywhere in the port.

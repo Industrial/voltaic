@@ -53,12 +53,9 @@ parse_semver_args args =
   wanted =
     | base.is_some! = 1
     | _             = 2
-  | inputs.len! != wanted and base.is_some! =
-    return Err $ "error: `semver --base <revision>` takes one directory of sources".to_string!
-
-  | inputs.len! != wanted =
-    return Err $ "error: semver compares two directories of interface files, the old then the new".to_string!
-  Ok (SemverArgs inputs: inputs base: base declared: declared json: json)
+  | inputs.len! != wanted and base.is_some! = Err $ "error: `semver --base <revision>` takes one directory of sources".to_string!
+  | inputs.len! != wanted                   = Err $ "error: semver compares two directories of interface files, the old then the new".to_string!
+  | _                                       = Ok (SemverArgs inputs: inputs base: base declared: declared json: json)
 
 test "semver takes two directories"
   args   = vec "old".to_string! "new".to_string! "--check".to_string! "minor".to_string!
@@ -110,9 +107,9 @@ verdict; `document` is the same as the shared JSON document with `bump`, `declar
 ```voltaic
 printed : &[Finding] -> Bump -> Option Bump -> ()
 printed found answer_of declared =
-  mut it = found.iter!
+  it = found.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     word = bump_word one.bump
     print "{word | <5}  {one.rule}: {one.file}: {one.name}"
     | not one.was.is_empty! = print "  was {one.was}"
@@ -171,9 +168,9 @@ regenerated dir =
   files     = sources_under dir
   hashed    = (voltaic_driver.hash_files $ files.as_slice!)?
   mut found = Vec.new!
-  mut it = files.iter!
+  it = files.iter!
   loop
-    Some file = it.next () else break
+    Some file = it.next! else break
     sidecar = (crate.sig_command.built file)?
     text = voltaic_driver.sidecar_text (voltaic_lattice.render_sidecar $ &sidecar) file
     mut read = read_interface $ &text

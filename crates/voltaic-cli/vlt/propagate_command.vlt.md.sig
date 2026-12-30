@@ -9,5 +9,5 @@ cut : &str -> usize -> usize -> bool -> String @ text shared, start shared, end 
 spelled : &str -> usize -> usize -> bool -> String @ text shared, start shared, end shared, wrapped shared
 tried : &Path -> &str -> &str -> Option<String> ! none @ path shared, before shared, trial shared
 tried_on : &Path -> &str -> &str -> Option<String> ! none @ path shared, before shared, trial shared
-hash vh1:4a21ef9fa8290a01bece8de5b805a856e27ea420ca9cb7bf8e804af930c26b8f propagate_command
-hash vh1:30f76966dc17660702340a3e7f623ab26738b07f65054148bc71ba7c548c848b reified
+hash vh1:13845bf0562c67569936a2a7020b93263ac55768672f082af52c7008fef97eb0 propagate_command
+hash vh1:f1bd093c992fc6231439dff1af1a9a5f48853daf18969f1c10abb042bb2f8e61 reified

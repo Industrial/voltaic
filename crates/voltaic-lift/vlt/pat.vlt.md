@@ -33,18 +33,18 @@ lift_pat pat =
     head    = type_path $ &t.path
     parts   = pats $ t.elems.iter!.collect!
     mut out = head
-    mut it = parts.iter!
+    it = parts.iter!
     loop
-      Some one = it.next () else break
+      Some one = it.next! else break
       out.push ' '
       out.push_str (&atom one)
     Ok out
   | pat is Pat.Struct s and s.qself.is_none!                       =
     head = type_path $ &s.path
     fields : Vec String = Vec.new!
-    mut it = s.fields.iter!
+    it = s.fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       name = member $ &field.member
       | field.colon_token.is_none! = fields.push name
       | _                          =
@@ -81,9 +81,9 @@ lift_pat pat =
 pats : Vec (&syn.Pat) -> Result (Vec String) String
 pats items =
   out : Vec String = Vec.new!
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     shown = lift_pat one
     out.push shown
   Ok out

@@ -34,23 +34,23 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | Crate | `src` | `tests` |
 |---|---:|---:|
 | `voltaic-ast` | 3016 | 0 |
-| `voltaic-bench` | 758 | 576 |
-| `voltaic-cli` | 16955 | 35770 |
-| `voltaic-dap` | 1224 | 308 |
+| `voltaic-bench` | 760 | 576 |
+| `voltaic-cli` | 17197 | 35786 |
+| `voltaic-dap` | 1288 | 308 |
 | `voltaic-diag` | 1568 | 176 |
 | `voltaic-driver` | 53106 | 3115 |
 | `voltaic-emit` | 6715 | 4847 |
 | `voltaic-fmt` | 4762 | 3093 |
-| `voltaic-fuzz` | 108 | 468 |
+| `voltaic-fuzz` | 111 | 468 |
 | `voltaic-lattice` | 22547 | 5659 |
 | `voltaic-lexer` | 3595 | 1444 |
-| `voltaic-lift` | 3367 | 515 |
-| `voltaic-lsp` | 4902 | 3653 |
-| `voltaic-mcp` | 650 | 1337 |
+| `voltaic-lift` | 3472 | 515 |
+| `voltaic-lsp` | 4959 | 3653 |
+| `voltaic-mcp` | 653 | 1337 |
 | `voltaic-parser` | 14525 | 1252 |
-| `voltaic-seed` | 176 | 1764 |
+| `voltaic-seed` | 180 | 1764 |
 | `voltaic-ts` | 989 | 313 |
-| **total** | **138963** | **64290** |
+| **total** | **139443** | **64306** |
 
 ---
 

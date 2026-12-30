@@ -84,7 +84,7 @@ its messages to.
 ```voltaic
 pub(crate) Checks.start : Outbox Message -> Duration -> Self
 Checks.start outbox debounce =
-  pair   = mpsc.channel ()
+  pair   = mpsc.channel!
   queue  = pair.1
   handle = std.thread.spawn $ move -> work queue outbox debounce
   Checks
@@ -127,59 +127,59 @@ one that has finished.
 ```voltaic
 work : mpsc.Receiver Job -> Outbox Message -> Duration -> ()
 work queue outbox debounce =
-  mut waiting : Vec Waiting = Vec.new!
-  mut running : Vec Running = Vec.new!
+  waiting : Vec Waiting = Vec.new!
+  running : Vec Running = Vec.new!
   loop
     received = queue.recv_timeout $ Duration.from_millis 10
     | received is Ok job                              =
       waiting.retain (w -> w.uri != job.uri)
-      mut each = running.iter_mut!
+      each = running.iter_mut!
       loop
-        Some one = each.next () else break
+        Some one = each.next! else break
         | one.uri == job.uri = one.pass.cancel!
       running.retain (r -> r.uri != job.uri)
       | job.source is Some source = waiting.push (Waiting uri: job.uri source: source due: (Instant.now! + debounce))
     | received is Err (RecvTimeoutError.Timeout)      = ()
     | received is Err (RecvTimeoutError.Disconnected) =
-      mut each = running.iter_mut!
+      each = running.iter_mut!
       loop
-        Some one = each.next () else break
+        Some one = each.next! else break
         one.pass.cancel!
       return ()
     now = Instant.now!
     mut ready : Vec Waiting = Vec.new!
     mut held : Vec Waiting = Vec.new!
-    mut each = waiting.into_iter ()
+    each = waiting.into_iter!
     loop
-      Some one = each.next () else break
+      Some one = each.next! else break
       | one.due <= now = ready.push one
       | _              = held.push one
     waiting = held
-    mut starting = ready.into_iter ()
+    starting = ready.into_iter!
     loop
-      Some one = starting.next () else break
+      Some one = starting.next! else break
       pass    = voltaic_driver.provisional (&path_of (&one.uri)) (&one.source)
       lattice = pass.diagnostics.clone!
-      | pass.is_final! =
-        continue
-      key =
-        | voltaic_driver.Skip.from_env! == voltaic_driver.Skip.Never = None
-        | _                                                          = pass.skip_key true
-      | key.as_deref!.is_some_and (k -> voltaic_driver.is_recorded (&path_of (&one.uri)) k) =
-        _sent = outbox.send (published (&one.uri) (reused lattice.as_slice! $ &one.source))
-        continue
-      | RustcPass.start_warm pass is Ok started                                             = running.push (Running uri: one.uri source: one.source lattice: lattice pass: (started.with_key key))
+      | pass.is_final! = ()
+      | _              =
+        key =
+          | voltaic_driver.Skip.from_env! == voltaic_driver.Skip.Never = None
+          | _                                                          = pass.skip_key true
+        | key.as_deref!.is_some_and (k -> voltaic_driver.is_recorded (&path_of (&one.uri)) k) =
+          _sent = outbox.send (published (&one.uri) $ reused lattice.as_slice! $ &one.source)
+          ()
+        | RustcPass.start_warm pass is Ok started                                             = running.push (Running uri: one.uri source: one.source lattice: lattice pass: (started.with_key key))
     mut finished : Vec usize = Vec.new!
-    mut polled = running.iter_mut!.enumerate!
+    polled = running.iter_mut!.enumerate!
     loop
-      Some pair = polled.next () else break
+      Some pair = polled.next! else break
       | pair.1.pass.poll! is Some verdict =
         finished.push pair.0
         shown = verdict_of pair.1 verdict
         _sent = outbox.send (published (&pair.1.uri) shown)
-    mut gone = finished.into_iter!.rev!
+    gone = finished.into_iter!.rev!
     loop
-      Some at = gone.next () else break
+      Some at = gone.next! else break
       running.remove at
 ```
 
@@ -192,7 +192,7 @@ verdict_of : &Running -> Result voltaic_driver.CheckOutcome String -> Vec Diagno
 verdict_of one verdict =
   | verdict is Err _      = (one.lattice.iter!.map (d -> labelled d (&one.source) (source_of d))).collect!
   | verdict is Ok outcome =
-    mut found : Vec Diagnostic = ((voltaic_driver.standing one.lattice.as_slice! (&outcome)).iter!.map (d -> labelled d (&one.source) (source_of d))).collect!
+    found : Vec Diagnostic = ((voltaic_driver.standing one.lattice.as_slice! (&outcome)).iter!.map (d -> labelled d (&one.source) (source_of d))).collect!
     found.extend (outcome.diagnostics.iter!.map (d -> labelled d (&one.source) RUSTC))
     found
 ```
@@ -241,11 +241,15 @@ pub(crate) checked : &Notification -> &Documents -> &Checks -> &Connection -> ()
 checked notification documents checks connection =
   method  = notification.method.as_str!
   written = (notification.params.pointer "/textDocument/uri").and_then serde_json.Value.as_str
-  Some text = written else return ()
-  Ok uri = Uri.from_str text else return ()
-  | method == DidSaveTextDocument.METHOD =
-    _published = (publish connection (&uri) documents).ok!
-  wanted = method == DidOpenTextDocument.METHOD or method == DidSaveTextDocument.METHOD
-  | wanted                                                                          = checks.saved (&uri) (documents.text (&uri)).unwrap_or_default!
-  | method == DidChangeTextDocument.METHOD or method == DidCloseTextDocument.METHOD = checks.changed (&uri)
+  | written is Some text =
+    | Uri.from_str text is Ok uri =
+      | method == DidSaveTextDocument.METHOD =
+        _published = (publish connection (&uri) documents).ok!
+      wanted = method == DidOpenTextDocument.METHOD or method == DidSaveTextDocument.METHOD
+      | wanted                                                                          = checks.saved (&uri) (documents.text (&uri)).unwrap_or_default!
+      | method == DidChangeTextDocument.METHOD or method == DidCloseTextDocument.METHOD = checks.changed (&uri)
+      ()
+    | _                           = ()
+    ()
+  | _                    = ()
 ```

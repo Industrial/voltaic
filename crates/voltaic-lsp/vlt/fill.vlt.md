@@ -49,8 +49,8 @@ holes_in source = holes_in_at source $ std.path.Path.new ""
 
 pub holes_in_at : &str -> &std.path.Path -> Vec Hole
 holes_in_at source path =
-  Some query = query_of source path else return Vec.new!
-  holes_of source $ &query
+  | query_of source path is Some query = holes_of source $ &query
+  | _                                  = Vec.new!
 ```
 
 `query_of` parses a document, settles its members and builds a `Query` that sees the
@@ -59,11 +59,12 @@ signatures of the document's dependencies.
 ```voltaic
 query_of : &str -> &std.path.Path -> Option Query
 query_of source path =
-  Ok parsed = voltaic_parser.parse_source source else return None
-  program = parsed
-  voltaic_driver.settle_members_at (&mut program) path
-  imported = voltaic_driver.dependency_signatures (&program) path
-  Some $ Query.importing (&program) (&imported)
+  | voltaic_parser.parse_source source is Ok parsed =
+    program = parsed
+    voltaic_driver.settle_members_at (&mut program) path
+    imported = voltaic_driver.dependency_signatures (&program) path
+    Some $ Query.importing (&program) (&imported)
+  | _                                               = None
 ```
 
 `holes_of` scans for a `?` that starts a name and is not inside one, and keeps it when
@@ -106,9 +107,10 @@ candidates source offset = candidates_at source offset $ std.path.Path.new ""
 
 pub candidates_at : &str -> usize -> &std.path.Path -> Vec Candidate
 candidates_at source offset path =
-  Some query = query_of source path else return Vec.new!
-  Some hole = (holes_of source $ &query).into_iter!.find (h -> h.span.0 <= offset and offset <= h.span.1) else return Vec.new!
-  ranked (&query) $ &hole
+  | query_of source path is Some query =
+    | (holes_of source $ &query).into_iter!.find (h -> h.span.0 <= offset and offset <= h.span.1) is Some hole = ranked (&query) $ &hole
+    | _                                                                                                        = Vec.new!
+  | _                                  = Vec.new!
 ```
 
 `ranked` collects candidates from the names in scope at the hole, skipping other holes,
@@ -125,22 +127,20 @@ ranked query hole =
   scope = query.scope_at hole.span.0
   atoms : Vec Named = (scope.iter!.filter (n -> is_atom n hole)).cloned!.collect!
   around = (((scope.iter!.filter (n -> n.site == Site.Defined and n.span.0 < hole.span.0)).max_by_key (n -> n.span.0)).map (n -> n.span)).unwrap_or (usize.MAX, usize.MAX)
-  mut each = scope.into_iter ()
+  each = scope.into_iter!
   loop
-    Some named = each.next () else break
+    Some named = each.next! else break
     | started.elapsed!.as_millis! > BUDGET_MS                                                                          =
       break
-    | named.name.starts_with '?' or named.span == around or named.span.0 >= hole.span.0 and named.site != Site.Defined =
-      continue
+    | named.name.starts_with '?' or named.span == around or named.span.0 >= hole.span.0 and named.site != Site.Defined = ()
     | fits named hole atoms.as_slice! is Some one                                                                      = found.push one
   outside = shortest $ query.report.known.external.as_slice!
-  mut each = outside.iter!
+  each = outside.iter!
   loop
-    Some item = each.next () else break
+    Some item = each.next! else break
     | started.elapsed!.as_millis! > BUDGET_MS                                           =
       break
-    | not item.2.is_empty!                                                              =
-      continue
+    | not item.2.is_empty!                                                              = ()
     | applied (&item.0) (&item.1) DEPENDENCY usize.MAX hole atoms.as_slice! is Some one = found.push one
   found.sort_by_key (c -> (c.tier, c.holes, c.near, c.text.clone!))
   found.dedup_by (a b -> a.text == b.text)
@@ -176,19 +176,17 @@ crate definition whose type is a function is tried applied, by `applied`.
 fits : Named -> &Hole -> &[Named] -> Option Candidate
 fits named hole atoms =
   near = hole.span.0.saturating_sub named.span.0
-  | named.scheme.is_polymorphic! =
-    return None
-  body = named.scheme.body.clone!
-  | body.to_string! == hole.ty =
-    tier =
-      | named.site == Site.Parameter = 1
-      | named.site == Site.Defined   = CRATE
-      | _                            = 0
-    return Some (Candidate text: named.name.clone! tier: tier holes: 0 near: near)
-
-  | named.site != Site.Defined =
-    return None
-  applied (&named.name) (&body) CRATE near hole atoms
+  | named.scheme.is_polymorphic! = None
+  | _                            =
+    body = named.scheme.body.clone!
+    | body.to_string! == hole.ty =
+      tier =
+        | named.site == Site.Parameter = 1
+        | named.site == Site.Defined   = CRATE
+        | _                            = 0
+      Some (Candidate text: named.name.clone! tier: tier holes: 0 near: near)
+    | named.site != Site.Defined = None
+    | _                          = applied (&named.name) (&body) CRATE near hole atoms
 ```
 
 `applied` walks a function type's arrows. Each argument becomes `()` for a unit, the
@@ -199,25 +197,24 @@ hole's type.
 ```voltaic
 applied : &str -> &Ty -> usize -> usize -> &Hole -> &[Named] -> Option Candidate
 applied name body tier near hole atoms =
-  | body.to_string! == hole.ty =
-    return Some (Candidate text: name.to_string! tier: tier holes: 0 near: near)
-  count    = 0
-  holes    = 0
-  mut text = name.to_string!
-  rest     = body.clone!
-  loop
-    Some pair = arrow_parts $ &rest else break
-    count += 1
-    wanted = pair.0.to_string!
-    | wanted == "()"                       = text.push_str " ()"
-    | nearest atoms (&wanted) is Some atom = text.push_str (&format " {atom}")
-    | _                                    =
-      holes += 1
-      text.push_str (&format " {hole.name}{count}")
-    rest = pair.1
-  | count == 0 or rest.to_string! != hole.ty =
-    return None
-  Some (Candidate text: (format "({text})") tier: tier holes: holes near: near)
+  | body.to_string! == hole.ty = Some (Candidate text: name.to_string! tier: tier holes: 0 near: near)
+  | _                          =
+    count    = 0
+    holes    = 0
+    mut text = name.to_string!
+    rest     = body.clone!
+    loop
+      Some pair = arrow_parts $ &rest else break
+      count += 1
+      wanted = pair.0.to_string!
+      | wanted == "()"                       = text.push_str " ()"
+      | nearest atoms (&wanted) is Some atom = text.push_str (&format " {atom}")
+      | _                                    =
+        holes += 1
+        text.push_str (&format " {hole.name}{count}")
+      rest = pair.1
+    | count == 0 or rest.to_string! != hole.ty = None
+    | _                                        = Some (Candidate text: (format "({text})") tier: tier holes: holes near: near)
 ```
 
 `arrow_parts` splits a function type into its argument and its result.
@@ -240,15 +237,15 @@ actions source uri within =
   low   = offset_of source within.start
   high  = offset_of source within.end
   found = Vec.new!
-  mut each = (holes_in_at source $ &path).into_iter ()
+  each = (holes_in_at source $ &path).into_iter!
   loop
-    Some hole = each.next () else break
+    Some hole = each.next! else break
     | high < hole.span.0 or low > hole.span.1 = ()
     | _                                       =
       offered = candidates_at source hole.span.0 $ &path
-      mut it = offered.into_iter!.take OFFERED
+      it = offered.into_iter!.take OFFERED
       loop
-        Some one = it.next () else break
+        Some one = it.next! else break
         edit = TextEdit
           range: Range
             start: position_of source hole.span.0

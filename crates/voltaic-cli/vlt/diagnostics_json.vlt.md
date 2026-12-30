@@ -55,9 +55,9 @@ answer found extra =
   root = Map.new!
   put (&mut root) "schema" $ Value.from SCHEMA
   put (&mut root) "diagnostics" $ Value.Array found
-  mut it = extra.into_iter ()
+  it = extra.into_iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     put (&mut root) pair.0 pair.1
   Value.Object root
 ```
@@ -106,16 +106,18 @@ pub(crate) refuse : &[voltaic_diag.Diagnostic] -> bool -> bool -> String
 refuse found plain json =
   | json =
     show $ &document found
-    return String.new!
-  voltaic_diag.render found plain
+    String.new!
+  | _    = voltaic_diag.render found plain
 
 pub(crate) warn : &[voltaic_diag.Diagnostic] -> bool -> bool -> ()
 warn found plain json =
   | json =
     show $ &document found
-    return ()
-  rendered = voltaic_diag.render found plain
-  eprint "{rendered}"
+    ()
+  | _    =
+    rendered = voltaic_diag.render found plain
+    eprint "{rendered}"
+    ()
 
 test "an empty document still names its schema"
   empty : Vec voltaic_diag.Diagnostic = Vec.new!

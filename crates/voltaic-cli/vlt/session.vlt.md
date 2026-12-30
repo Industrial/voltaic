@@ -53,9 +53,9 @@ pub(crate) data Answer
 pub(crate) Answer.read : &str -> String -> Option Answer
 Answer.read text row =
   mut lines = text.splitn 3 '\n'
-  head      = lines.next!?
+  head      = lines.next!
   ty        = head.to_string!
-  flag      = lines.next!?
+  flag      = lines.next!
   rest      = lines.next!.unwrap_or ""
   debug =
     | flag == "debug" = Some $ rest.to_string!
@@ -113,16 +113,16 @@ pub(crate) data Session
 
   pub(crate) source : &str -> String
   source expression =
-    mut out = String.new!
-    mut each = definitions.iter!
+    out = String.new!
+    each = definitions.iter!
     loop
-      Some definition = each.next () else break
+      Some definition = each.next! else break
       out.push_str definition.trim_end!
       out.push_str "\n\n"
     out.push_str "main : ()\nmain =\n"
-    mut each = values.iter!
+    each = values.iter!
     loop
-      Some value = each.next () else break
+      Some value = each.next! else break
       indented value "  " $ &mut out
     out.push_str "  "
     out.push_str VALUE
@@ -142,10 +142,10 @@ pub(crate) data Session
 
   pub(crate) compile : &str -> Result (PathBuf, String) String
   compile expression =
-    text        = it.source expression
-    path        = dir.join "session.vlt"
-    mut program = (voltaic_parser.parse_source $ &text).map_err (failure -> it.told (diagnose (Path.new SHOWN) (&text) (&failure)))
-    analysis    = voltaic_driver.analyse_at (&mut program) (&path)
+    text     = it.source expression
+    path     = dir.join "session.vlt"
+    program  = (voltaic_parser.parse_source $ &text).map_err (failure -> it.told (diagnose (Path.new SHOWN) (&text) (&failure)))
+    analysis = voltaic_driver.analyse_at (&mut program) (&path)
     | not analysis.open.is_empty! =
       return Err $ it.told (voltaic_driver.refusals (Path.new SHOWN) (&text) analysis.open.as_slice!)
     row = main_row $ &program
@@ -223,7 +223,7 @@ cargo_build : &Path -> &Project -> Result (PathBuf, Output) String
 cargo_build dir project =
   manifest = dir.join "Cargo.toml"
   wanted   = project.manifest!
-  | (std.fs.read_to_string $ &manifest).ok! != Some wanted.clone! = ((std.fs.write (&manifest) (&wanted)).map_err (e -> format "error: cannot write the session's manifest: {e}"))?
+  | (std.fs.read_to_string $ &manifest).ok! != Some wanted.clone! = (std.fs.write (&manifest) (&wanted)).map_err (e -> format "error: cannot write the session's manifest: {e}")
   copied = dir.join "Cargo.lock"
   | &project.lock is Some lock and not copied.exists! =
     _copied = (std.fs.copy lock (&copied)).ok!
@@ -247,8 +247,8 @@ Session.open kept project =
     | &kept is Some chosen = chosen.clone!
     | _                    =
       n   = NEXT.fetch_add 1 std.sync.atomic.Ordering.Relaxed
-      pid = std.process.id ()
-      std.env.temp_dir ().join (format "voltaic-session-{pid}-{n}")
+      pid = std.process.id!
+      std.env.temp_dir!.join (format "voltaic-session-{pid}-{n}")
   shown = dir.display!.to_string!
   ((std.fs.create_dir_all $ &dir).map_err (e -> format "error: cannot create the session directory {shown}: {e}"))?
   Ok (Session
@@ -265,7 +265,9 @@ instance Drop Session
     | it.owned =
       _dropped = (std.fs.remove_dir_all $ &it.dir).ok!
 
-pub(crate) static NEXT : std::sync::atomic::AtomicUsize = std.sync.atomic.AtomicUsize.new 0
+rust """
+  pub(crate) static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+"""
 ```
 
 `indented` copies text under a prefix. `main_row` is the effect row Lattice infers for
@@ -275,16 +277,16 @@ pub(crate) static NEXT : std::sync::atomic::AtomicUsize = std.sync.atomic.Atomic
 ```voltaic
 indented : &str -> &str -> &mut String -> ()
 indented text prefix out =
-  mut lines = text.lines!
+  lines = text.lines!
   loop
-    Some line = lines.next () else break
+    Some line = lines.next! else break
     | not line.is_empty! = out.push_str prefix
     out.push_str line
     out.push '\n'
 
 main_row : &Program -> String
 main_row program =
-  mut settled = program.clone!
+  settled = program.clone!
   voltaic_driver.settle_members $ &mut settled
   found = voltaic_lattice.walk $ &settled
   | found.find "main" is Some main and not main.row.is_empty! = main.row.to_string!
@@ -292,23 +294,23 @@ main_row program =
 
 hide_value : &mut Program -> ()
 hide_value program =
-  mut it = program.items.iter_mut!
+  it = program.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn decl and decl.name.text == "main" = hide_in decl
 
 hide_in : &mut FnDecl -> ()
 hide_in decl =
-  mut clauses = decl.clauses.iter_mut!
+  clauses = decl.clauses.iter_mut!
   loop
-    Some clause = clauses.next () else break
+    Some clause = clauses.next! else break
     | &mut clause.body is ClauseBody.Plain block = hide_in_block block
 
 hide_in_block : &mut Block -> ()
 hide_in_block block =
-  mut stmts = block.stmts.iter_mut!
+  stmts = block.stmts.iter_mut!
   loop
-    Some stmt = stmts.next () else break
+    Some stmt = stmts.next! else break
     | &mut stmt.expr is Expr.Binding binding = hide_binder $ &mut binding.pattern
 
 hide_binder : &mut Pattern -> ()
@@ -333,37 +335,39 @@ a definition declares, and `defined_names` lists those functions.
 ```voltaic
 judgements : &str -> &str -> Vec String
 judgements text written =
-  Ok parsed = voltaic_parser.parse_source text else return Vec.new!
-  Ok defined = voltaic_parser.parse_source written else return Vec.new!
-  mut program = parsed
-  voltaic_driver.settle_members $ &mut program
-  found   = voltaic_lattice.walk $ &program
-  outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
-  names   = defined_names $ &defined
-  mut out = Vec.new!
-  mut it = found.definitions.iter!
-  loop
-    Some definition = it.next () else break
-    | not names.contains (&definition.name) = ()
-    | _                                     =
-      resolved = voltaic_lattice.annotated (&definition.judged (&outcome)) (&definition.row) (&definition.name)
-      shown_row =
-        | definition.row.is_empty! = String.new!
-        | _                        = format " ! {definition.row}"
-      shown_modes =
-        | definition.modes.is_empty! = String.new!
-        | _                          =
-          every = (definition.shown_modes!.iter!.map (m -> format "{(voltaic_lattice.shown_binder (&m.0))} {m.1}")).collect! : Vec String
-          format " @ {(.join ", " (.as_slice every))}"
-      out.push (format "{definition.name} : {resolved}{shown_row}{shown_modes}")
-  out
+  | voltaic_parser.parse_source text is Ok parsed =
+    | voltaic_parser.parse_source written is Ok defined =
+      program = parsed
+      voltaic_driver.settle_members $ &mut program
+      found   = voltaic_lattice.walk $ &program
+      outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
+      names   = defined_names $ &defined
+      out     = Vec.new!
+      it = found.definitions.iter!
+      loop
+        Some definition = it.next! else break
+        | not names.contains (&definition.name) = ()
+        | _                                     =
+          resolved = voltaic_lattice.annotated (&definition.judged (&outcome)) (&definition.row) (&definition.name)
+          shown_row =
+            | definition.row.is_empty! = String.new!
+            | _                        = format " ! {definition.row}"
+          shown_modes =
+            | definition.modes.is_empty! = String.new!
+            | _                          =
+              every = (definition.shown_modes!.iter!.map (m -> format "{(voltaic_lattice.shown_binder (&m.0))} {m.1}")).collect! : Vec String
+              format " @ {(.join ", " (.as_slice every))}"
+          out.push (format "{definition.name} : {resolved}{shown_row}{shown_modes}")
+      out
+    | _                                                 = Vec.new!
+  | _                                             = Vec.new!
 
 defined_names : &Program -> Vec String
 defined_names program =
-  mut names = Vec.new!
-  mut it = program.items.iter!
+  names = Vec.new!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn decl = names.push decl.name.text.clone!
   names
 ```
@@ -402,9 +406,9 @@ pub(crate) data Options
   open =
     chosen     = (crate.project.choose project.clone! standalone)?
     mut opened = (Session.open session.clone! chosen)?
-    mut each = loads.iter!
+    each = loads.iter!
     loop
-      Some load = each.next () else break
+      Some load = each.next! else break
       shown = load.display!.to_string!
       text  = (std.fs.read_to_string load).map_err (e -> format "error: cannot read {shown}: {e}")
       opened.definitions.push text

@@ -52,10 +52,8 @@ compiled source name scratch emit extension =
   (std.fs.write (&input) (mark_target source name)).ok!?
 
   result = (((((((((((std.process.Command.new $ &rustc).arg "-O").arg "--edition=2021").arg "-Ccodegen-units=1").arg (format "--emit={emit}")).arg "--crate-type=lib").arg "--crate-name").arg "probe").arg "-o").arg (&output)).arg (&input)).output!.ok!
-  | not result.status.success! =
-    return None
-
-  ~(std.fs.read_to_string $ &output).ok!
+  | not result.status.success! = None
+  | _                          = ~(std.fs.read_to_string $ &output).ok!
 ```
 
 `listing_of` cuts one function out of an assembly listing: the lines from its label
@@ -68,9 +66,9 @@ listing_of text name =
   label  = format "{name}:"
   out    = String.new!
   inside = false
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | not inside =
       | line == label =
         inside = true
@@ -172,9 +170,9 @@ pub(crate) body_of : &str -> &str -> String
 body_of text name =
   out    = String.new!
   inside = false
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | line.starts_with "define" and line.contains name =
       inside = true
       out.push_str "define <symbol>\n"
@@ -193,9 +191,9 @@ pub(crate) bodies_of : &str -> String
 bodies_of text =
   out    = String.new!
   inside = false
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | line.starts_with "define" =
       inside = true
 
@@ -222,9 +220,9 @@ mark_target source name =
   signature          = format "fn {name}("
   pub_signature      = format "pub {signature}"
   parts : Vec String = Vec.new!
-  mut it = source.lines!
+  it = source.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     trimmed = line.trim_start!
     | trimmed.starts_with (&signature) or trimmed.starts_with (&pub_signature) =
       body =

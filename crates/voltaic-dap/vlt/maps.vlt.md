@@ -45,9 +45,9 @@ pub data Mapped
   pub placed : &Self -> usize -> Option (usize, usize)
   placed line =
     best : Option (usize, usize) = None
-    mut each = (1..=map.len!).into_iter ()
+    each = (1..=map.len!).into_iter!
     loop
-      Some n = each.next () else break
+      Some n = each.next! else break
       | map.origin n is Some o and o.src_line >= line and best.is_none_or (b -> o.src_line < b.1) =
         best = Some (n, o.src_line)
     best
@@ -65,9 +65,9 @@ pub data Mapped
   pub lines_between : &Self -> usize -> usize -> Vec usize
   lines_between first last =
     found : Vec usize = Vec.new!
-    mut each = (1..=map.len!).into_iter ()
+    each = (1..=map.len!).into_iter!
     loop
-      Some n = each.next () else break
+      Some n = each.next! else break
       | map.origin n is Some o and o.src_line >= first and o.src_line <= last and not found.contains (&o.src_line) = found.push o.src_line
     found.sort!
     found
@@ -99,18 +99,19 @@ pub data Maps
     wanted = canonical path
     | sources.get (&wanted) is Some known and known.is_file! =
       cached = known.clone!
-      return ~load (&cached) $ &wanted
-    found = it.find_source (&wanted)
-    sources.insert wanted.clone! found.clone!
-    ~load (&found) $ &wanted
+      ~load (&cached) $ &wanted
+    | _                                                           =
+      found = it.find_source (&wanted)
+      sources.insert wanted.clone! found.clone!
+      ~load (&found) $ &wanted
 
   pub for_generated : &mut Self -> &Path -> Option Mapped
   for_generated path =
-    | generated.get path is Some known =
-      return known.clone!
-    found = ~it.load_generated path
-    generated.insert path.to_path_buf! found.clone!
-    found
+    | generated.get path is Some known = known.clone!
+    | _                                     =
+      found = ~it.load_generated path
+      generated.insert path.to_path_buf! found.clone!
+      found
 
   load_generated : &Self -> &Path -> Option Mapped
   load_generated path =
@@ -124,17 +125,17 @@ pub data Maps
 
   resolve : &Self -> &Path -> &Path -> PathBuf
   resolve written base =
-    | written.is_absolute! =
-      return canonical written
-    bases : Vec PathBuf = vec $ base.to_path_buf!
-    bases.extend (roots.iter!.cloned!)
-    mut each = bases.into_iter ()
-    loop
-      Some dir = each.next () else break
-      joined = dir.join written
-      | joined.is_file! =
-        return canonical $ &joined
-    canonical written
+    | written.is_absolute! = canonical written
+    | _                    =
+      bases : Vec PathBuf = vec $ base.to_path_buf!
+      bases.extend (roots.iter!.cloned!)
+      each = bases.into_iter!
+      loop
+        Some dir = each.next! else break
+        joined = dir.join written
+        | joined.is_file! =
+          return canonical $ &joined
+      canonical written
 
   find_source : &Self -> &Path -> Option PathBuf
   find_source wanted =
@@ -145,21 +146,21 @@ pub data Maps
     generated_local = format "{stem}.rs.map"
     names           = vec emitted generated_local
     dir             = wanted.parent!?
-    mut siblings = names.iter!
+    siblings = names.iter!
     loop
-      Some one = siblings.next () else break
+      Some one = siblings.next! else break
       beside = dir.join one
       | describes (&beside) wanted =
         return Some beside
     mut found : Vec PathBuf = Vec.new!
-    mut each = roots.iter!
+    each = roots.iter!
     loop
-      Some root = each.next () else break
+      Some root = each.next! else break
       walk root names.as_slice! found 0
     best : Option (SystemTime, PathBuf) = None
-    mut candidates = found.into_iter ()
+    candidates = found.into_iter!
     loop
-      Some candidate = candidates.next () else break
+      Some candidate = candidates.next! else break
       | not describes (&candidate) wanted = ()
       | _                                 =
         stamp = modified $ &candidate
@@ -189,31 +190,35 @@ load map_path source =
 
 describes : &Path -> &Path -> bool
 describes map_path source =
-  Ok text = std.fs.read_to_string map_path else return false
-  Some header = text.lines!.next! else return false
-  Some written = (header.splitn 3 ' ').nth 2 else return false
-  named = PathBuf.from written
-  | named.is_absolute! =
-    return canonical (&named) == source
-  relative : PathBuf = (named.components!.filter (c -> *c != Component.CurDir)).collect!
-  | source.ends_with (&relative) =
-    return true
-  map_path.parent!.is_some_and (dir -> canonical (&dir.join (&relative)) == source)
+  | std.fs.read_to_string map_path is Ok text =
+    | text.lines!.next! is Some header =
+      | (header.splitn 3 ' ').nth 2 is Some written =
+        named = PathBuf.from written
+        | named.is_absolute! = canonical (&named) == source
+        | _                  =
+          relative : PathBuf = (named.components!.filter (c -> *c != Component.CurDir)).collect!
+          | source.ends_with (&relative) = true
+          | _                            = map_path.parent!.is_some_and (dir -> canonical (&dir.join (&relative)) == source)
+      | _                                           = false
+    | _                                = false
+  | _                                         = false
 
 walk : &Path -> &[String] -> &mut Vec PathBuf -> usize -> ()
 walk dir names found depth =
-  | depth > MAX_DEPTH =
-    return ()
-  Ok entries = std.fs.read_dir dir else return ()
-  mut it = entries.flatten!
-  loop
-    Some one = it.next () else break
-    path  = one.path!
-    label = one.file_name!.to_string_lossy!.to_string!
-    | label.starts_with '.' or label == "node_modules" =
-      continue
-    | path.is_dir!                                     = walk (&path) names found $ depth + 1
-    | names.contains (&label)                          = found.push path
+  | depth > MAX_DEPTH = ()
+  | _                 =
+    | std.fs.read_dir dir is Ok entries =
+      it = entries.flatten!
+      loop
+        Some one = it.next! else break
+        path  = one.path!
+        label = one.file_name!.to_string_lossy!.to_string!
+        | label.starts_with '.' or label == "node_modules" = ()
+        | path.is_dir!                                     = walk (&path) names found $ depth + 1
+        | names.contains (&label)                          = found.push path
+      ()
+    | _                                 = ()
+    ()
 
 modified : &Path -> SystemTime
 modified path = ((std.fs.metadata path).and_then (m -> m.modified!)).unwrap_or SystemTime.UNIX_EPOCH

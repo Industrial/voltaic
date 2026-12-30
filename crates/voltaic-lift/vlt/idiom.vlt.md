@@ -27,25 +27,25 @@ reads a block holding one expression.
 ```voltaic
 pub statement_idiom : &str -> &syn.Stmt -> usize -> Option (Vec String)
 statement_idiom source stmt indent =
-  | has_comment $ &spanned source stmt.span! =
-    return None
-  pad = " ".repeat indent
-  | stmt is Stmt.Macro m and m.attrs.is_empty!               =
-    shown = interpolate $ &m.mac
-    Some $ vec $ format "{pad}{shown}"
-  | stmt is Stmt.Expr (Expr.Macro m) _ and m.attrs.is_empty! =
-    shown = interpolate $ &m.mac
-    Some $ vec $ format "{pad}{shown}"
-  | stmt is Stmt.Local l and l.attrs.is_empty!               =
-    init = l.init.as_ref!?
-    | init.diverge.is_some! =
-      return None
-    target = (lift_pat $ &l.pat).ok!
-    value =
-      | init.expr.as_ref! is Expr.Macro m = interpolate $ &m.mac
-      | _                                 = comprehension $ &init.expr
-    Some $ vec $ format "{pad}{target} = {value}"
-  | _                                                        = None
+  | has_comment $ &spanned source stmt.span! = None
+  | _                                        =
+    pad = " ".repeat indent
+    | stmt is Stmt.Macro m and m.attrs.is_empty!               =
+      shown = interpolate $ &m.mac
+      Some $ vec $ format "{pad}{shown}"
+    | stmt is Stmt.Expr (Expr.Macro m) _ and m.attrs.is_empty! =
+      shown = interpolate $ &m.mac
+      Some $ vec $ format "{pad}{shown}"
+    | stmt is Stmt.Local l and l.attrs.is_empty!               =
+      init = l.init.as_ref!?
+      | init.diverge.is_some! = None
+      | _                     =
+        target = (lift_pat $ &l.pat).ok!
+        value =
+          | init.expr.as_ref! is Expr.Macro m = interpolate $ &m.mac
+          | _                                 = comprehension $ &init.expr
+        Some $ vec $ format "{pad}{target} = {value}"
+    | _                                                        = None
 
 interpolate : &syn.Macro -> Option String
 interpolate mac =
@@ -58,117 +58,127 @@ interpolate mac =
       return None
   parsed : syn.Result (syn.punctuated.Punctuated syn.Expr syn.token.Comma) = mac.parse_body_with syn.punctuated.Punctuated.parse_terminated
   args : Vec syn.Expr = parsed.ok!.into_iter!.collect!
-  | args.len! < lead + 2 =
-    return None
-  Expr.Lit held = &args[lead] else return None
-  Lit.Str _ = &held.lit else return None
-  text = held.lit.to_token_stream!.to_string!
-  | not text.starts_with '"' =
-    return None
-  chars : Vec char = text.chars!.collect!
-  count = chars.len!
-  mut out = String.new!
-  next = lead + 1
-  i = 0
-  loop
-    | i >= count = break
-    c = chars[i]
-    | c == '\\' and i + 1 < count                                    =
-      out.push c
-      out.push chars[i + 1]
-      i += 2
-      ()
-    | (c == '{' or c == '}') and i + 1 < count and chars[i + 1] == c =
-      out.push c
-      out.push c
-      out.push c
-      out.push c
-      i += 2
-      ()
-    | c != '{'                                                       =
-      out.push c
-      i += 1
-      ()
-    | _                                                              =
-      mut spec = String.new!
-      i += 1
-      loop
-        | i >= count or chars[i] == '}' = break
-        spec.push chars[i]
-        i += 1
-      i += 1
-      named = not spec.is_empty! and spec.chars!.all (s -> s.is_alphanumeric! or s == '_') and not spec.chars!.next!.is_some_and (s -> s.is_ascii_digit!)
-      | named =
-        out.push '{'
-        out.push_str (&spec)
-        out.push '}'
-        ()
-      | _     =
-        | not spec.is_empty! and spec != ":?" or next >= args.len! =
-          return None
-        arg = &args[next]
-        next += 1
-        | arg is Expr.Path _ =
-          return None
-        shown = (lift_expr arg).ok!
-        | spec == ":?" = out.push_str (&format "{{({shown}) | ?}}")
-        | _            = out.push_str (&format "{{({shown})}}")
-  | next != args.len! or next == lead + 1 =
-    return None
-
-  | name == "format" = Some out
-  | lead == 1        =
-    sink = (lift_expr $ &args[0]).ok!
-    Some $ format "{name}! \\-> {sink} \\-> {out}"
-  | _                = Some $ format "{name}! \\-> {out}"
+  | args.len! < lead + 2 = None
+  | _                    =
+    | &args[lead] is Expr.Lit held =
+      | &held.lit is Lit.Str _ =
+        text = held.lit.to_token_stream!.to_string!
+        | not text.starts_with '"' = None
+        | _                        =
+          chars : Vec char = text.chars!.collect!
+          count = chars.len!
+          mut out = String.new!
+          next = lead + 1
+          i = 0
+          loop
+            | i >= count = break
+            c = chars[i]
+            | c == '\\' and i + 1 < count                                    =
+              out.push c
+              out.push chars[i + 1]
+              i += 2
+              ()
+            | (c == '{' or c == '}') and i + 1 < count and chars[i + 1] == c =
+              out.push c
+              out.push c
+              out.push c
+              out.push c
+              i += 2
+              ()
+            | c != '{'                                                       =
+              out.push c
+              i += 1
+              ()
+            | _                                                              =
+              mut spec = String.new!
+              i += 1
+              loop
+                | i >= count or chars[i] == '}' = break
+                spec.push chars[i]
+                i += 1
+              i += 1
+              named = not spec.is_empty! and spec.chars!.all (s -> s.is_alphanumeric! or s == '_') and not spec.chars!.next!.is_some_and (s -> s.is_ascii_digit!)
+              | named =
+                out.push '{'
+                out.push_str (&spec)
+                out.push '}'
+                ()
+              | _     =
+                | not spec.is_empty! and spec != ":?" or next >= args.len! =
+                  return None
+                arg = &args[next]
+                next += 1
+                | arg is Expr.Path _ =
+                  return None
+                shown = (lift_expr arg).ok!
+                | spec == ":?" = out.push_str (&format "{{({shown}) | ?}}")
+                | _            = out.push_str (&format "{{({shown})}}")
+          | next != args.len! or next == lead + 1 = None
+          | name == "format"                      = Some out
+          | lead == 1                             =
+            sink = (lift_expr $ &args[0]).ok!
+            Some $ format "{name}! \\-> {sink} \\-> {out}"
+          | _                                     = Some $ format "{name}! \\-> {out}"
+      | _                      = None
+    | _                            = None
 
 only_expr : &syn.Block -> Option (&syn.Expr)
 only_expr block =
-  | block.stmts.len! != 1 =
-    return None
-  Stmt.Expr held None = &block.stmts[0] else return None
-  Some held
+  | block.stmts.len! != 1 = None
+  | _                     =
+    | &block.stmts[0] is Stmt.Expr held None = Some held
+    | _                                      = None
 
 comprehension : &syn.Expr -> Option String
 comprehension expr =
-  Expr.MethodCall collect = expr else return None
-  | collect.method != "collect" or not collect.args.is_empty! or collect.turbofish.is_some! =
-    return None
-  Expr.MethodCall step = collect.receiver.as_ref! else return None
-  | step.args.len! != 1 or step.turbofish.is_some! =
-    return None
-  Expr.MethodCall origin = step.receiver.as_ref! else return None
-  | origin.method != "into_iter" or not origin.args.is_empty! or origin.turbofish.is_some! =
-    return None
-  Expr.Closure c = &step.args[0] else return None
-  | c.inputs.len! != 1 or c.capture.is_some! or c.asyncness.is_some! =
-    return None
-  Pat.Ident bound = &c.inputs[0] else return None
-  | bound.by_ref.is_some! or bound.mutability.is_some! or bound.subpat.is_some! =
-    return None
-  over = (lift_expr $ &origin.receiver).ok!
-  | step.method == "map"        =
-    body = (lift_expr $ &c.body).ok!
-    Some $ format "[{body} | {bound.ident} in {over}]"
-  | step.method == "filter_map" =
-    Expr.If check = c.body.as_ref! else return None
-    | check.cond.as_ref! is Expr.Let _ =
-      return None
-    kept = only_expr $ &check.then_branch
-    Expr.Call wrapped = kept else return None
-    Expr.Path some = wrapped.func.as_ref! else return None
-    | not some.path.is_ident "Some" or wrapped.args.len! != 1 =
-      return None
-    pair = check.else_branch.as_ref!?
-    Expr.Block other = pair.1.as_ref! else return None
-    dropped = only_expr $ &other.block
-    Expr.Path none = dropped else return None
-    | not none.path.is_ident "None" =
-      return None
-    body  = (lift_expr $ &wrapped.args[0]).ok!
-    guard = (lift_expr $ &check.cond).ok!
-    Some $ format "[{body} | {bound.ident} in {over}, {guard}]"
-  | _                           = None
+  | expr is Expr.MethodCall collect =
+    | collect.method != "collect" or not collect.args.is_empty! or collect.turbofish.is_some! = None
+    | _                                                                                       =
+      | collect.receiver.as_ref! is Expr.MethodCall step =
+        | step.args.len! != 1 or step.turbofish.is_some! = None
+        | _                                              =
+          | step.receiver.as_ref! is Expr.MethodCall origin =
+            | origin.method != "into_iter" or not origin.args.is_empty! or origin.turbofish.is_some! = None
+            | _                                                                                      =
+              | &step.args[0] is Expr.Closure c =
+                | c.inputs.len! != 1 or c.capture.is_some! or c.asyncness.is_some! = None
+                | _                                                                =
+                  | &c.inputs[0] is Pat.Ident bound =
+                    | bound.by_ref.is_some! or bound.mutability.is_some! or bound.subpat.is_some! = None
+                    | _                                                                           =
+                      over = (lift_expr $ &origin.receiver).ok!
+                      | step.method == "map"        =
+                        body = (lift_expr $ &c.body).ok!
+                        Some $ format "[{body} | {bound.ident} in {over}]"
+                      | step.method == "filter_map" =
+                        | c.body.as_ref! is Expr.If check =
+                          | check.cond.as_ref! is Expr.Let _ = None
+                          | _                                =
+                            kept = only_expr $ &check.then_branch
+                            | kept is Expr.Call wrapped =
+                              | wrapped.func.as_ref! is Expr.Path some =
+                                | not some.path.is_ident "Some" or wrapped.args.len! != 1 = None
+                                | _                                                       =
+                                  pair = check.else_branch.as_ref!?
+                                  | pair.1.as_ref! is Expr.Block other =
+                                    dropped = only_expr $ &other.block
+                                    | dropped is Expr.Path none =
+                                      | not none.path.is_ident "None" = None
+                                      | _                             =
+                                        body  = (lift_expr $ &wrapped.args[0]).ok!
+                                        guard = (lift_expr $ &check.cond).ok!
+                                        Some $ format "[{body} | {bound.ident} in {over}, {guard}]"
+                                    | _                         = None
+                                  | _                                  = None
+                              | _                                      = None
+                            | _                         = None
+                        | _                               = None
+                      | _                           = None
+                  | _                               = None
+              | _                               = None
+          | _                                               = None
+      | _                                                = None
+  | _                               = None
 ```
 
 `binds` rewrites the body of a function returning `Option` or `Result` whose statements
@@ -177,52 +187,50 @@ propagate with `?` into a `do` block of draws.
 ```voltaic
 pub binds : &str -> &Forced -> &syn.Signature -> &syn.Block -> usize -> &mut Vec Hatch -> Option (Vec String)
 binds source forced sig block indent hatches =
-  | not forced.idiomatic =
-    return None
-  ReturnType.Type _ ty = &sig.output else return None
-  Type.Path p = ty.as_ref! else return None
-  last  = p.path.segments.last!
-  count = block.stmts.len!
-  | last.ident != "Option" and last.ident != "Result" or count < 2 =
-    return None
+  | not forced.idiomatic = None
+  | _                    =
+    | &sig.output is ReturnType.Type _ ty =
+      | ty.as_ref! is Type.Path p =
+        last  = p.path.segments.last!
+        count = block.stmts.len!
+        | last.ident != "Option" and last.ident != "Result" or count < 2 or has_comment (&spanned source block.span!) = None
+        | _                                                                                                           =
+          pad = " ".repeat indent
+          out : Vec String = Vec.new!
+          bound = 0
+          it = block.stmts.iter!.enumerate!
+          loop
+            Some pair = it.next! else break
+            start = pair.1.span!.byte_range!.start
+            | not idiom_at forced start =
+              return None
 
-  | has_comment $ &spanned source block.span! =
-    return None
-  pad = " ".repeat indent
-  out : Vec String = Vec.new!
-  bound = 0
-  mut it = block.stmts.iter!.enumerate!
-  loop
-    Some pair = it.next () else break
-    start = pair.1.span!.byte_range!.start
-    | not idiom_at forced start =
-      return None
+            | pair.0 + 1 == count =
+              Stmt.Expr tail None = pair.1 else return None
+              | block_like tail =
+                return None
+              shown = (lift_expr tail).ok!
+              out.extend (mark (vec $ format "{pad}{shown}") start)
+              ()
+            | _                   =
+              Stmt.Local l = pair.1 else return None
+              init = l.init.as_ref!?
+              | not l.attrs.is_empty! or init.diverge.is_some! or block_like (&init.expr) =
+                return None
 
-    | pair.0 + 1 == count =
-      Stmt.Expr tail None = pair.1 else return None
-      | block_like tail =
-        return None
-      shown = (lift_expr tail).ok!
-      out.extend (mark (vec $ format "{pad}{shown}") start)
-      ()
-    | _                   =
-      Stmt.Local l = pair.1 else return None
-      init = l.init.as_ref!?
-      | not l.attrs.is_empty! or init.diverge.is_some! or block_like (&init.expr) =
-        return None
-
-      | init.expr.as_ref! is Expr.Try t =
-        Pat.Ident name = &l.pat else return None
-        | name.by_ref.is_some! or name.mutability.is_some! or name.subpat.is_some! =
-          return None
-        value = (lift_expr $ &t.expr).ok!
-        out.extend (mark (vec $ format "{pad}{name.ident} <- {value}") start)
-        bound += 1
-        ()
-      | _                               =
-        lines = (statement source forced pair.1 indent hatches).ok!
-        out.extend (mark lines start)
-  | bound == 0 =
-    return None
-  Some out
+              | init.expr.as_ref! is Expr.Try t =
+                Pat.Ident name = &l.pat else return None
+                | name.by_ref.is_some! or name.mutability.is_some! or name.subpat.is_some! =
+                  return None
+                value = (lift_expr $ &t.expr).ok!
+                out.extend (mark (vec $ format "{pad}{name.ident} <- {value}") start)
+                bound += 1
+                ()
+              | _                               =
+                lines = (statement source forced pair.1 indent hatches).ok!
+                out.extend (mark lines start)
+          | bound == 0 = None
+          | _          = Some out
+      | _                         = None
+    | _                                   = None
 ```

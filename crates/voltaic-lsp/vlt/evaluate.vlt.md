@@ -72,10 +72,10 @@ ellipsis.
 pub(crate) cut : &str -> String
 cut text =
   flat = text.replace '\n' " "
-  | flat.chars!.count! <= LIMIT =
-    return flat
-  kept : String = (flat.chars!.take (LIMIT - 1)).collect!
-  format "{kept}…"
+  | flat.chars!.count! <= LIMIT = flat
+  | _                           =
+    kept : String = (flat.chars!.take (LIMIT - 1)).collect!
+    format "{kept}…"
 
 test "a short value is shown whole"
   assert_eq (Outcome.Shown "i32".to_string! "55".to_string!).label! "⇒ 55"
@@ -100,13 +100,13 @@ No such line is a failure, and nothing after it is a type with no value.
 pub(crate) read_output : &str -> Outcome
 read_output text =
   lines : Vec (&str) = text.lines!.collect!
-  Some at = lines.iter!.rposition (line -> line.starts_with "- : ") else return Outcome.Failed $ text.trim!.to_string!
-  head = (lines[at].get (4..lines[at].len!)).unwrap_or ""
-  ty   = (head.split " ! ").next!.unwrap_or head
-  rest = (lines.get (at + 1..lines.len!)).unwrap_or (&[])
-  | rest.is_empty! =
-    return Outcome.Typed $ ty.to_string!
-  Outcome.Shown ty.to_string! (rest.join "\n")
+  | lines.iter!.rposition (line -> line.starts_with "- : ") is Some at =
+    head = (lines[at].get (4..lines[at].len!)).unwrap_or ""
+    ty   = (head.split " ! ").next!.unwrap_or head
+    rest = (lines.get (at + 1..lines.len!)).unwrap_or (&[])
+    | rest.is_empty! = Outcome.Typed $ ty.to_string!
+    | _              = Outcome.Shown ty.to_string! (rest.join "\n")
+  | _                                                                  = Outcome.Failed $ text.trim!.to_string!
 
 test "an answer with a value"
   assert_eq (read_output "- : Option<i32> ! none\nSome(1)\n") (Outcome.Shown "Option<i32>".to_string! "Some(1)".to_string!)
@@ -132,47 +132,49 @@ from its own crate. The expressions inside bodies follow, from `inner`.
 ```voltaic
 pub(crate) candidates : &str -> &str -> Vec Candidate
 candidates source lock =
-  Ok parsed = voltaic_parser.parse_source source else return Vec.new!
-  Ok toks = voltaic_lexer.lex source else return Vec.new!
-  program = parsed
-  voltaic_driver.settle_members $ &mut program
-  query   = Query.of $ &program
-  defined = named $ &program
-  ambient = surrounding (&program) (&toks) source
-  imports = imported $ &program
-  sealed  = program.items.iter!.any imports_its_crate
-  hashes  = (voltaic_driver.hash_source (Path.new "document.vlt") source).unwrap_or_default!
-  found   = Vec.new!
-  mut it = program.items.iter!
-  loop
-    Some item = it.next () else break
-    | (bound item $ &query) is Some binding =
-      reached    = closure defined (&toks) binding.1
-      mut hasher = DefaultHasher.new!
-      binding.0.hash (&mut hasher)
-      ambient.0.hash (&mut hasher)
-      lock.hash (&mut hasher)
-      merkle = hashes.iter!.find (h -> h.name == binding.0)
-      | merkle is Some h = h.hash.hash (&mut hasher)
-      mut escaped = ambient.1
-      mut foreign = false
-      mut each = reached.iter!
+  | voltaic_parser.parse_source source is Ok parsed =
+    | voltaic_lexer.lex source is Ok toks =
+      program = parsed
+      voltaic_driver.settle_members $ &mut program
+      query   = Query.of $ &program
+      defined = named $ &program
+      ambient = surrounding (&program) (&toks) source
+      imports = imported $ &program
+      sealed  = program.items.iter!.any imports_its_crate
+      hashes  = (voltaic_driver.hash_source (Path.new "document.vlt") source).unwrap_or_default!
+      found   = Vec.new!
+      it = program.items.iter!
       loop
-        Some span = each.next () else break
-        | merkle.is_none!                       = ((source.get (span.0..span.1)).unwrap_or "").hash (&mut hasher)
-        | escapes (&toks) $ *span               =
-          escaped = true
-        | reaches_out (&toks) (*span) $ imports =
-          foreign = true
-      found.push (Candidate
-        name: binding.0.clone!
-        item: binding.1
-        at: equation_end source (&binding.0) binding.1
-        key: hasher.finish!
-        auto: binding.2 and not escaped and not foreign and not sealed
-        hoisted: String.new!)
-  found.extend (inner (&program) (&query) (&toks) source defined.as_slice! (&ambient.0) lock)
-  found
+        Some item = it.next! else break
+        | (bound item $ &query) is Some binding =
+          reached    = closure defined (&toks) binding.1
+          mut hasher = DefaultHasher.new!
+          binding.0.hash (&mut hasher)
+          ambient.0.hash (&mut hasher)
+          lock.hash (&mut hasher)
+          merkle = hashes.iter!.find (h -> h.name == binding.0)
+          | merkle is Some h = h.hash.hash (&mut hasher)
+          mut escaped = ambient.1
+          mut foreign = false
+          each = reached.iter!
+          loop
+            Some span = each.next! else break
+            | merkle.is_none!                       = ((source.get (span.0..span.1)).unwrap_or "").hash (&mut hasher)
+            | escapes (&toks) $ *span               =
+              escaped = true
+            | reaches_out (&toks) (*span) $ imports =
+              foreign = true
+          found.push (Candidate
+            name: binding.0.clone!
+            item: binding.1
+            at: equation_end source (&binding.0) binding.1
+            key: hasher.finish!
+            auto: binding.2 and not escaped and not foreign and not sealed
+            hoisted: String.new!)
+      found.extend (inner (&program) (&query) (&toks) source defined.as_slice! (&ambient.0) lock)
+      found
+    | _                                   = Vec.new!
+  | _                                               = Vec.new!
 ```
 
 `inner` walks each top-level function's equations and offers three kinds of
@@ -184,25 +186,25 @@ top-level binding of its own and is evaluated only when asked.
 inner : &Program -> &Query -> &[Token] -> &str -> &[(String, Span)] -> &str -> &str -> Vec Candidate
 inner program query toks source defined ambient lock =
   found = Vec.new!
-  mut items = program.items.iter!
+  items = program.items.iter!
   loop
-    Some item = items.next () else break
+    Some item = items.next! else break
     | item is Item.Fn decl =
       | decl.owner.is_some! or decl.member = ()
       | _                                  =
         returned = returned_type decl query
-        mut clauses = decl.clauses.iter!
+        clauses = decl.clauses.iter!
         loop
-          Some clause = clauses.next () else break
+          Some clause = clauses.next! else break
           | tail_of clause returned.as_ref! query toks source defined is Some lifted = found.push (candidate lifted.0 lifted.1 toks source defined ambient lock)
-          mut stmts = (statements $ clause_blocks clause).into_iter ()
+          stmts = (statements $ clause_blocks clause).into_iter!
           loop
-            Some stmt = stmts.next () else break
+            Some stmt = stmts.next! else break
             | hoistable stmt query toks source defined is Some lifted = found.push (candidate lifted stmt.span toks source defined ambient lock)
           mut seen : Vec Span = Vec.new!
-          mut parts = (parts_of clause).into_iter ()
+          parts = (parts_of clause).into_iter!
           loop
-            Some part = parts.next () else break
+            Some part = parts.next! else break
             bare = unwrapped part
             | seen.contains (&bare.span!) = ()
             | _                           =
@@ -222,13 +224,13 @@ parts_of : &Clause -> Vec (&Expr)
 parts_of clause =
   mut found = Vec.new!
   | &clause.body is ClauseBody.Guarded arms =
-    mut each = arms.iter!
+    each = arms.iter!
     loop
-      Some arm = each.next () else break
+      Some arm = each.next! else break
       tail_into (&arm.body) $ found
-  mut stmts = (statements $ clause_blocks clause).into_iter ()
+  stmts = (statements $ clause_blocks clause).into_iter!
   loop
-    Some stmt = stmts.next () else break
+    Some stmt = stmts.next! else break
     parts_into (&stmt.expr) $ found
   found
 
@@ -251,15 +253,15 @@ parts_into e found =
     arguments_into args.as_slice! found
   | e is Expr.Case { scrutinee, arms, .. }                                                                                                                                                    =
     parts_into scrutinee found
-    mut each = arms.iter!
+    each = arms.iter!
     loop
-      Some arm = each.next () else break
+      Some arm = each.next! else break
       found.push (&arm.body)
       parts_into (&arm.body) found
   | e is Expr.Ladder { rows, .. }                                                                                                                                                             =
-    mut each = rows.iter!
+    each = rows.iter!
     loop
-      Some row = each.next () else break
+      Some row = each.next! else break
       tail_into (&row.body) found
   | e is Expr.If { then_block, r#otherwise, .. }                                                                                                                                              =
     tail_into then_block found
@@ -268,9 +270,9 @@ parts_into e found =
 
 arguments_into : &'a [Expr] -> &mut Vec (&'a Expr) -> ()
 arguments_into args found =
-  mut each = args.iter!
+  each = args.iter!
   loop
-    Some arg = each.next () else break
+    Some arg = each.next! else break
     found.push arg
     parts_into arg found
 
@@ -285,16 +287,16 @@ and column.
 ```voltaic
 part_hoist : &Expr -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option (String, Span, String)
 part_hoist e query toks source defined =
-  | opaque e =
-    return None
-  span = e.span!
-  text = source.get (span.0..span.1)
-  | text.contains '\n' =
-    return None
-  ty   = query.type_of span
-  line = (((source.get (0..span.0)).unwrap_or "").matches '\n').count! + 1
-  name = format "evaluated_{line}_{(column source span.0) + 1}"
-  hoist_as (name, span.0) span (&ty) query toks source defined
+  | opaque e = None
+  | _        =
+    span = e.span!
+    text = source.get (span.0..span.1)
+    | text.contains '\n' = None
+    | _                  =
+      ty   = query.type_of span
+      line = (((source.get (0..span.0)).unwrap_or "").matches '\n').count! + 1
+      name = format "evaluated_{line}_{(column source span.0) + 1}"
+      hoist_as (name, span.0) span (&ty) query toks source defined
 ```
 
 `tail_of` hoists an equation's final expression when the function's result type is
@@ -306,10 +308,10 @@ tail_of clause returned query toks source defined =
   body = clause.body.plain!?
   last = body.stmts.last!
   ty   = returned?
-  | opaque $ &last.expr =
-    return None
-  lifted = hoist last.span.0 last.expr.span! ty query toks source defined
-  Some (lifted, last.span)
+  | opaque $ &last.expr = None
+  | _                   =
+    lifted = hoist last.span.0 last.expr.span! ty query toks source defined
+    Some (lifted, last.span)
 ```
 
 `candidate` makes the `Candidate` for a hoisted expression, keyed by its name, its
@@ -324,9 +326,9 @@ candidate lifted item toks source defined ambient lock =
   lifted.2.hash (&mut hasher)
   ambient.hash (&mut hasher)
   lock.hash (&mut hasher)
-  mut reached = (closure defined toks lifted.1).into_iter ()
+  reached = (closure defined toks lifted.1).into_iter!
   loop
-    Some span = reached.next () else break
+    Some span = reached.next! else break
     ((source.get (span.0..span.1)).unwrap_or "").hash (&mut hasher)
   Candidate
     name: lifted.0
@@ -352,9 +354,9 @@ statements blocks =
   pending             = blocks
   loop
     Some block = pending.pop! else break
-    mut each = block.stmts.iter!
+    each = block.stmts.iter!
     loop
-      Some stmt = each.next () else break
+      Some stmt = each.next! else break
       found.push stmt
       pending.extend stmt.expr.statement_blocks!
       | &stmt.expr is Expr.Ladder { rows, .. } = pending.extend (rows.iter!.map (r -> &r.body))
@@ -379,23 +381,23 @@ opaque e =
 ```voltaic
 returned_type : &FnDecl -> &Query -> Option Ty
 returned_type decl query =
-  | decl.sig.params.is_empty! =
-    return None
-  inferred = query.report.definitions.iter!.find (d -> d.span == decl.span and d.owner.is_none!)
-  ty       = inferred.judged $ &query.outcome
-  peeled   = 0
-  loop
-    | peeled == decl.sig.params.len! =
-      break
-    Ty::Con {
-      args,
-      ..
-    } = ty.clone! else return None
-    | not ty.is_arrow! =
-      return None
-    ty = args[1].clone!
-    peeled += 1
-  Some ty
+  | decl.sig.params.is_empty! = None
+  | _                         =
+    inferred = query.report.definitions.iter!.find (d -> d.span == decl.span and d.owner.is_none!)
+    ty       = inferred.judged $ &query.outcome
+    peeled   = 0
+    loop
+      | peeled == decl.sig.params.len! =
+        break
+      Ty::Con {
+        args,
+        ..
+      } = ty.clone! else return None
+      | not ty.is_arrow! =
+        return None
+      ty = args[1].clone!
+      peeled += 1
+    Some ty
 ```
 
 `hoistable` accepts a binding of exactly one name, not `mut` and with no `else`, whose
@@ -404,14 +406,14 @@ type Lattice knows. `hoist` names it after its line.
 ```voltaic
 hoistable : &Stmt -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option (String, Span, String)
 hoistable stmt query toks source defined =
-  Expr.Binding b = &stmt.expr else return None
-  binders = b.pattern.binders!
-  | binders.len! != 1 or b.is_mut or b.r#otherwise.is_some! =
-    return None
-  typed = query.type_at stmt.span.0
-  | typed.name != binders[0] =
-    return None
-  hoist stmt.span.0 b.value.span! (&typed.ty) query toks source defined
+  | &stmt.expr is Expr.Binding b =
+    binders = b.pattern.binders!
+    | binders.len! != 1 or b.is_mut or b.r#otherwise.is_some! = None
+    | _                                                       =
+      typed = query.type_at stmt.span.0
+      | typed.name != binders[0] = None
+      | _                        = hoist stmt.span.0 b.value.span! (&typed.ty) query toks source defined
+  | _                            = None
 
 hoist : usize -> Span -> &Ty -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option (String, Span, String)
 hoist start rhs ty query toks source defined =
@@ -428,14 +430,14 @@ hoist_as : (String, usize) -> Span -> &Ty -> &Query -> &[Token] -> &str -> &[(St
 hoist_as named rhs ty query toks source defined =
   name = named.0
   text = source.get (rhs.0..rhs.1)
-  | not ty.holes!.is_empty! =
-    return None
-  locals : Vec String = (((query.scope_at rhs.0).into_iter!.filter (n -> n.site != Site.Defined)).map (n -> n.name)).collect!
-  | names_any toks rhs locals.as_slice! or escapes toks rhs or defined.iter!.any (d -> d.0 == name) =
-    return None
-  shown = surface ty
-  body  = reindented source named.1 rhs.0 text
-  Some (name.clone!, rhs, format "\n{name} : {shown}\n{name} =\n  {body}\n")
+  | not ty.holes!.is_empty! = None
+  | _                       =
+    locals : Vec String = (((query.scope_at rhs.0).into_iter!.filter (n -> n.site != Site.Defined)).map (n -> n.name)).collect!
+    | names_any toks rhs locals.as_slice! or escapes toks rhs or defined.iter!.any (d -> d.0 == name) = None
+    | _                                                                                               =
+      shown = surface ty
+      body  = reindented source named.1 rhs.0 text
+      Some (name.clone!, rhs, format "\n{name} : {shown}\n{name} =\n  {body}\n")
 ```
 
 `reindented` moves a multi-line expression's continuation lines to sit under the
@@ -449,9 +451,9 @@ reindented source start from text =
     | between.contains '\n' = column source from
     | _                     = column source start
   out = String.new!
-  mut lines = text.lines!.enumerate!
+  lines = text.lines!.enumerate!
   loop
-    Some pair = lines.next () else break
+    Some pair = lines.next! else break
     line = pair.1
     | pair.0 == 0 =
       out.push_str line
@@ -494,16 +496,15 @@ surface ty =
   | ty is Ty.Con { name, args, .. } and name == voltaic_lattice.TUPLE                                     =
     shown : Option (Vec String) = (args.iter!.map surface).collect!
     parts = shown?
-    | parts.len! == 1 =
-      return Some $ format "({parts[0]},)"
-    Some $ format "({(parts.join ", ")})"
+    | parts.len! == 1 = Some $ format "({parts[0]},)"
+    | _               = Some $ format "({(parts.join ", ")})"
   | ty is Ty.Con { name, args, .. } and name.chars!.all (c -> c.is_alphanumeric! or c == '_' or c == ':') =
     shown : Option (Vec String) = (args.iter!.map surface).collect!
     parts = shown?
-    | parts.is_empty! =
-      return Some $ name.clone!
-    words : Vec String = (parts.iter!.map (p -> argument p)).collect!
-    Some $ format "{name} {(words.join " ")}"
+    | parts.is_empty! = Some $ name.clone!
+    | _               =
+      words : Vec String = (parts.iter!.map (p -> argument p)).collect!
+      Some $ format "{name} {(words.join " ")}"
   | _                                                                                                     = None
 
 argument : &str -> String
@@ -527,9 +528,9 @@ after a `.`. `line_end` is the end of the line an offset is on.
 names_any : &[Token] -> Span -> &[String] -> bool
 names_any toks span names =
   dotted = false
-  mut each = toks.iter!
+  each = toks.iter!
   loop
-    Some tok = each.next () else break
+    Some tok = each.next! else break
     after_dot = dotted
     dotted    = tok.kind == TokenKind.Dot
     | not inside span tok or after_dot                    = ()
@@ -557,11 +558,11 @@ bound item query =
 judged : &FnDecl -> &Query -> Option (String, Span, bool)
 judged decl query =
   inferred = query.report.definitions.iter!.find (d -> d.span == decl.span and d.owner.is_none!)
-  | (inferred.judged (&query.outcome)).is_arrow! =
-    return None
-  effects = inferred.row.effects!
-  pure    = inferred.row.variables!.is_empty! and effects.iter!.all (e -> e.is_fallible!)
-  Some (decl.name.text.clone!, decl.span, pure)
+  | (inferred.judged (&query.outcome)).is_arrow! = None
+  | _                                            =
+    effects = inferred.row.effects!
+    pure    = inferred.row.variables!.is_empty! and effects.iter!.all (e -> e.is_fallible!)
+    Some (decl.name.text.clone!, decl.span, pure)
 ```
 
 `named_of` names a top-level item, and `named` lists the file's named items with
@@ -584,9 +585,9 @@ named_of item =
 named : &Program -> Vec (String, Span)
 named program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | named_of item is Some name = found.push (name, item.span!)
   found
 ```
@@ -599,9 +600,9 @@ surrounding : &Program -> &[Token] -> &str -> (String, bool)
 surrounding program toks source =
   text    = String.new!
   escaped = false
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | (named_of item).is_some!                          =
       continue
     | item is Item.Test _                               =
@@ -625,9 +626,9 @@ and `imports_its_crate` is true for an import from `crate`, `super` or `self`.
 imported : &Program -> Vec String
 imported program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Import decl =
       words : Vec String = (((decl.path.split not_word).filter (w -> not w.is_empty!)).map str.to_string).collect!
       root = words.first!.cloned!.unwrap_or_default!
@@ -700,12 +701,12 @@ closure defined toks start =
   pending = vec start
   loop
     Some span = pending.pop! else break
-    mut words = (mentioned toks span).into_iter ()
+    words = (mentioned toks span).into_iter!
     loop
-      Some word = words.next () else break
-      mut each = defined.iter!
+      Some word = words.next! else break
+      each = defined.iter!
       loop
-        Some def = each.next () else break
+        Some def = each.next! else break
         | def.0 == word and not reached.contains (&def.1) =
           reached.push def.1
           pending.push def.1
@@ -742,25 +743,26 @@ and `lock_of` reads the nearest `Cargo.lock` above the document.
 ```voltaic
 pub(crate) without_main : &str -> String
 without_main source =
-  Ok program = voltaic_parser.parse_source source else return source.to_string!
-  spans : Vec Span = Vec.new!
-  mut it = program.items.iter!
-  loop
-    Some item = it.next () else break
-    | item is Item.Fn decl and decl.name.text == "main" and decl.owner.is_none! = spans.push decl.span
-  kept = source.to_string!
-  spans.sort!
-  mut each = spans.into_iter!.rev!
-  loop
-    Some span = each.next () else break
-    | span.1 <= kept.len! and span.0 <= span.1 = kept.replace_range (span.0..span.1) ""
-  kept
+  | voltaic_parser.parse_source source is Ok program =
+    spans : Vec Span = Vec.new!
+    it = program.items.iter!
+    loop
+      Some item = it.next! else break
+      | item is Item.Fn decl and decl.name.text == "main" and decl.owner.is_none! = spans.push decl.span
+    kept = source.to_string!
+    spans.sort!
+    each = spans.into_iter!.rev!
+    loop
+      Some span = each.next! else break
+      | span.1 <= kept.len! and span.0 <= span.1 = kept.replace_range (span.0..span.1) ""
+    kept
+  | _                                                = source.to_string!
 
 pub(crate) lock_of : &Path -> String
 lock_of document =
-  mut it = document.ancestors!.skip 1
+  it = document.ancestors!.skip 1
   loop
-    Some dir = it.next () else break
+    Some dir = it.next! else break
     | (std.fs.read_to_string $ dir.join "Cargo.lock") is Ok text =
       return text
   String.new!

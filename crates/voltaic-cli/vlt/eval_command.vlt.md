@@ -53,10 +53,10 @@ parse_eval_args args =
       | _                                    =
         expression = Some $ flag.to_string!
         i += 1
-  Some written = expression else
+  | expression is Some written = Ok (EvalArgs expression: written options: options json: json)
+  | _                          =
     help = usage!
-    return Err $ format "error: eval needs an expression\n\n{help}"
-  Ok (EvalArgs expression: written options: options json: json)
+    Err $ format "error: eval needs an expression\n\n{help}"
 
 test "takes one expression"
   args   = ["1 + 2".to_string!]
@@ -105,15 +105,15 @@ eval_command args =
   expression =
     | parsed.expression == "-" =
       text = String.new!
-      ((std.io.stdin ().read_to_string $ &mut text).map_err (e -> format "error: cannot read the expression from stdin: {e}"))?
+      ((std.io.stdin!.read_to_string $ &mut text).map_err (e -> format "error: cannot read the expression from stdin: {e}"))?
       text
     | _                        = parsed.expression.clone!
   session = parsed.options.open!
-  | parsed.json =
-    return ~eval_json (&session) (&expression)
-  answer = (session.evaluate $ &expression)?
-  print_answer "-" $ &answer
-  Ok ()
+  | parsed.json = ~eval_json (&session) (&expression)
+  | _           =
+    answer = (session.evaluate $ &expression)?
+    print_answer "-" $ &answer
+    Ok ()
 
 eval_json : &Session -> &str -> Result () String
 eval_json session expression =

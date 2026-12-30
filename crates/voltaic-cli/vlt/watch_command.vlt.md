@@ -26,7 +26,7 @@ watch_command args =
 
   ~report (&target) plain
 
-  channel = mpsc.channel ()
+  channel = mpsc.channel!
   tx          = channel.0
   rx          = channel.1
   mut watcher = (notify.recommended_watcher $ move event -> drop $ tx.send event).map_err (e -> format "error: cannot start the file watcher: {e}")
@@ -34,17 +34,17 @@ watch_command args =
   dir_shown = target.dir.display!.to_string!
   watched = watcher.watch (&target.dir) RecursiveMode.Recursive
   (watched.map_err (e -> format "error: cannot watch {dir_shown}: {e}"))?
-  mut schemas = (schemas_of $ &target).into_iter ()
+  schemas = (schemas_of $ &target).into_iter!
   loop
-    Some schema = schemas.next () else break
+    Some schema = schemas.next! else break
     shown = schema.display!.to_string!
-    ((watcher.watch (&schema) RecursiveMode.NonRecursive).map_err (e -> format "error: cannot watch {shown}: {e}"))?
+    (watcher.watch (&schema) RecursiveMode.NonRecursive).map_err (e -> format "error: cannot watch {shown}: {e}")
 
   eprintln "watching {dir_shown} — press ctrl-c to stop"
 
-  mut it = rx.into_iter ()
+  it = rx.into_iter!
   loop
-    Some received = it.next () else break
+    Some received = it.next! else break
     | received is Ok event =
       | is_change (&event.kind) and event.paths.iter!.any (p -> is_relevant p) = ~report (&target) plain
     | received is Err e    = eprintln "error: the file watcher reported: {e}"
@@ -62,13 +62,13 @@ schemas_of target =
   watched : Vec String =
     | &target.file is Some file = vec $ file.display!.to_string!
     | &target.file is None      = sources $ &target.dir
-  mut found : Vec PathBuf = Vec.new!
-  mut it = watched.iter!
+  found : Vec PathBuf = Vec.new!
+  it = watched.iter!
   loop
-    Some source = it.next () else break
-    mut each = (voltaic_driver.watched_by $ Path.new source).into_iter ()
+    Some source = it.next! else break
+    each = (voltaic_driver.watched_by $ Path.new source).into_iter!
     loop
-      Some schema = each.next () else break
+      Some schema = each.next! else break
       | not schema.starts_with (&inside) and not found.contains (&schema) = found.push schema
   found
 ```
@@ -119,14 +119,14 @@ ignores the temporary files editors write while saving.
 ```voltaic
 pub(crate) is_relevant : &Path -> bool
 is_relevant path =
-  Some name = path.file_name!.map (n -> n.to_string_lossy!.to_string!) else return false
+  | path.file_name!.map (n -> n.to_string_lossy!.to_string!) is Some name =
 
-  | name == "4913" or name.ends_with '~' or name.starts_with ".#" or name.starts_with '#' and name.ends_with '#' =
-    return false
-
-  extension = path.extension!.map (e -> e.to_string_lossy!.to_string!)
-  | extension.as_deref! is Some e = (e == "vlt" or voltaic_driver.is_literate path or voltaic_driver.is_schema path and not name.ends_with ".skel.json") and not name.starts_with '.'
-  | _                             = false
+    | name == "4913" or name.ends_with '~' or name.starts_with ".#" or name.starts_with '#' and name.ends_with '#' = false
+    | _                                                                                                            =
+      extension = path.extension!.map (e -> e.to_string_lossy!.to_string!)
+      | extension.as_deref! is Some e = (e == "vlt" or voltaic_driver.is_literate path or voltaic_driver.is_schema path and not name.ends_with ".skel.json") and not name.starts_with '.'
+      | _                             = false
+  | _                                                                     = false
 
 test "a vlt file is relevant"
   assert $ is_relevant $ Path.new "src/main.vlt"
@@ -143,9 +143,9 @@ test "a provided schema is relevant"
   assert $ not is_relevant (Path.new "out/main.skel.json")
 
 test "another extension is not"
-  mut it = ["main.rs", "main.vrs", "Cargo.toml", "README.md", "main"].into_iter ()
+  it = ["main.rs", "main.vrs", "Cargo.toml", "README.md", "main"].into_iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     assert (not is_relevant (Path.new name)) "{name}"
 
 test "the generated output is not relevant"
@@ -153,9 +153,9 @@ test "the generated output is not relevant"
   assert $ not is_relevant (Path.new "main.vrs.map")
 
 test "editor temporaries are ignored"
-  mut it = ["4913", "main.vlt~", ".main.vlt.swp", ".\#main.vlt", "\#main.vlt\#", ".main.vlt"].into_iter ()
+  it = ["4913", "main.vlt~", ".main.vlt.swp", ".\#main.vlt", "\#main.vlt\#", ".main.vlt"].into_iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     assert (not is_relevant (Path.new name)) "{name} should be ignored"
 
 test "a path with no file name is not relevant"
@@ -176,14 +176,14 @@ report target plain =
     shown = file.display!.to_string!
     run_build (&shown) plain
   | &target.file is None      =
-    mut it = (sources $ &target.dir).into_iter ()
+    it = (sources $ &target.dir).into_iter!
     loop
-      Some source = it.next () else break
+      Some source = it.next! else break
       run_build (&source) plain
 
 pub(crate) run_build : &str -> bool -> ()
 run_build input plain =
-  mut args = vec $ input.to_string!
+  args = vec $ input.to_string!
   | plain = args.push "--plain".to_string!
 
   | (build_command $ &args) is Ok _        = eprintln "built {input}"
@@ -191,18 +191,19 @@ run_build input plain =
 
 pub(crate) sources : &Path -> Vec String
 sources dir =
-  Ok entries = std.fs.read_dir dir else return Vec.new!
-  mut found : Vec String = ((((entries.filter_map Result.ok).map (e -> e.path!)).filter (p -> p.is_file! and (p.extension!.is_some_and (x -> x == "vlt") or voltaic_driver.is_literate p))).map (p -> p.display!.to_string!)).collect!
-  found.sort!
-  found
+  | std.fs.read_dir dir is Ok entries =
+    found : Vec String = ((((entries.filter_map Result.ok).map (e -> e.path!)).filter (p -> p.is_file! and (p.extension!.is_some_and (x -> x == "vlt") or voltaic_driver.is_literate p))).map (p -> p.display!.to_string!)).collect!
+    found.sort!
+    found
+  | _                                 = Vec.new!
 
 test "finds and sorts vlt files"
-  pid = std.process.id ()
-  dir = std.env.temp_dir ().join (format "voltaic-watch-src-{pid}")
+  pid = std.process.id!
+  dir = std.env.temp_dir!.join (format "voltaic-watch-src-{pid}")
   .expect "should create" $ std.fs.create_dir_all $ &dir
-  mut it = ["b.vlt", "a.vlt", "ignored.rs"].into_iter ()
+  it = ["b.vlt", "a.vlt", "ignored.rs"].into_iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     .expect "should write" $ std.fs.write (dir.join name) "main : ()\nmain =\n  println! \\-> \"#{{1}}\"\n"
 
   found = sources $ &dir
@@ -228,16 +229,14 @@ pub(crate) data Target
 
 pub(crate) Target.resolve : &Path -> Result Self String
 Target.resolve arg =
-  | arg.is_dir! =
-    return Ok (Target dir: arg.to_path_buf! file: None)
-
+  | arg.is_dir!     = Ok (Target dir: arg.to_path_buf! file: None)
   | not arg.exists! =
     shown = arg.display!.to_string!
-    return Err $ format "error: {shown} does not exist\n\n`voltaic watch` takes a .vlt file or a directory of them."
-
-  parent = arg.parent!.filter (p -> not p.as_os_str!.is_empty!)
-  dir = (parent.unwrap_or (Path.new ".")).to_path_buf!
-  Ok (Target dir: dir file: (Some $ arg.to_path_buf!))
+    Err $ format "error: {shown} does not exist\n\n`voltaic watch` takes a .vlt file or a directory of them."
+  | _               =
+    parent = arg.parent!.filter (p -> not p.as_os_str!.is_empty!)
+    dir    = (parent.unwrap_or (Path.new ".")).to_path_buf!
+    Ok (Target dir: dir file: (Some $ arg.to_path_buf!))
 ```
 
 `Dir` is a scratch directory for the tests below, removed when dropped.
@@ -247,16 +246,18 @@ Target.resolve arg =
 @repr transparent
 data Dir PathBuf
 
-@cfg test
-static NEXT : std::sync::atomic::AtomicUsize = std.sync.atomic.AtomicUsize.new 0
+rust """
+  #[cfg(test)]
+  static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+"""
 
 @cfg test
 instance Dir
   new : &str -> Self
   new tag =
     n   = NEXT.fetch_add 1 std.sync.atomic.Ordering.Relaxed
-    pid = std.process.id ()
-    dir = std.env.temp_dir ().join (format "voltaic-target-{tag}-{pid}-{n}")
+    pid = std.process.id!
+    dir = std.env.temp_dir!.join (format "voltaic-target-{tag}-{pid}-{n}")
     .expect "should create" $ std.fs.create_dir_all $ &dir
     Dir dir
 
@@ -291,7 +292,7 @@ test "a bare filename resolves to the current directory"
   file = dir.0.join "main.vlt"
   .expect "should write" $ std.fs.write (&file) "main : ()\nmain =\n  println! \\-> \"#{{1}}\"\n"
 
-  previous = .expect "a cwd" $ std.env.current_dir ()
+  previous = .expect "a cwd" $ std.env.current_dir!
   .expect "should chdir" $ std.env.set_current_dir $ &dir.0
   target = .expect "should resolve" $ Target.resolve $ Path.new "main.vlt"
   .expect "should restore" $ std.env.set_current_dir previous

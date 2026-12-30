@@ -37,9 +37,9 @@ main =
   total_bytes : usize = 0
   total_time = Duration.ZERO
 
-  mut it = (&corpus).into_iter ()
+  it = (&corpus).into_iter!
   loop
-    Some entry = it.next () else break
+    Some entry = it.next! else break
     name     = &entry.0
     r#text   = &entry.1
     measured = (throughput r#text RUNS).ok_or (format "{name} does not transpile")
@@ -51,7 +51,7 @@ main =
   rows.sort_by_key (r -> std.cmp.Reverse r.2)
 
   refined_corpus = sources $ &(root!).join "tests/refine"
-  refined = refinements refined_corpus.as_slice! (&std.env.temp_dir ().join "voltaic-bench-refine")
+  refined = refinements refined_corpus.as_slice! (&std.env.temp_dir!.join "voltaic-bench-refine")
   report  = render rows total_bytes total_time (&machine!) $ &refined
   path    = .join "benchmarks/REPORT.md" $ root!
   ((std.fs.write (&path) report).map_err (e -> e.to_string!))?
@@ -73,9 +73,9 @@ sources dir =
   entries = (std.fs.read_dir dir).map_err (e -> format "{shown}: {e}")
   paths : Vec PathBuf = (((entries.filter_map Result.ok).map (entry -> entry.path!)).filter (path -> voltaic_driver.is_voltaic path)).collect!
   paths.sort!
-  mut it = paths.into_iter ()
+  it = paths.into_iter!
   loop
-    Some path = it.next () else break
+    Some path = it.next! else break
     raw    = (std.fs.read_to_string $ &path).map_err (e -> e.to_string!)
     r#text = voltaic_driver.voltaic_text (&path) raw
     name   = path.file_name!.unwrap_or_default!.to_string_lossy!.into_owned!
@@ -131,9 +131,9 @@ render rows total_bytes total_time machine_text refined =
   out.push_str (&format "## Throughput\n\n{count} files, {total_bytes} bytes, {ms | .3} ms total — **{rate | .1} MB/s**.\n\n")
 
   out.push_str "| File | Bytes | Mean |\n|---|---:|---:|\n"
-  mut it = rows.into_iter ()
+  it = rows.into_iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     name  = &row.0
     bytes = row.1
     us    = row.2.as_secs_f64! * 1000000.0

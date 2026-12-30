@@ -35,54 +35,55 @@ ready command with no arm is a bug the tests below name.
 ```voltaic
 pub(crate) run : &[String] -> Result () String
 run args =
-  Some first = args.first!.map String.as_str else
+  | args.first!.map String.as_str is Some first =
+
+    | lookup first is Some command =
+
+      | command.not_yet! is Some message = Err message
+      | _                                =
+        n    = args.len!
+        rest = &args[1..n]
+
+        | command.name != "--help" and command.name != "--version" and rest.first!.is_some_and (a -> a == "--help" or a == "-h") =
+          help = command_help command
+          std.print "{help}"
+          Ok ()
+        | _                                                                                                                      =
+          | command.name is "--help"      =
+            help = usage!
+            std.print "{help}"
+            Ok ()
+          | command.name is "--version"   =
+            version = env "CARGO_PKG_VERSION"
+            print "voltaic {version}"
+            Ok ()
+          | command.name is "build"       = ~build_command rest
+          | command.name is "cargo-check" = ~cargo_check_command rest
+          | command.name is "check"       = ~check_command rest
+          | command.name is "dap"         = ~voltaic_dap.dap_command rest
+          | command.name is "diff"        = ~diff_command rest
+          | command.name is "eval"        = ~eval_command rest
+          | command.name is "explain"     = ~explain_command rest
+          | command.name is "fmt"         = ~fmt_command rest
+          | command.name is "gen"         = ~gen_command rest
+          | command.name is "hash"        = ~hash_command rest
+          | command.name is "lift"        = ~lift_command rest
+          | command.name is "migrate"     = ~migrate_command rest
+          | command.name is "new"         = ~new_command rest
+          | command.name is "refactor"    = ~refactor_command rest
+          | command.name is "repl"        = ~repl_command rest
+          | command.name is "semver"      = ~semver_command rest
+          | command.name is "sig"         = ~sig_command rest
+          | command.name is "ts"          = ~ts_command rest
+          | command.name is "watch"       = ~watch_command rest
+          | command.name is other         = unreachable "`{other}` is Ready in COMMANDS but has no dispatch arm"
+    | _                            =
+      help = usage!
+      Err $ format "error: unknown command `{first}`\n\n{help}"
+  | _                                           =
     help = usage!
-    print! \-> "{help}"
-    return Ok ()
-
-  Some command = lookup first else
-    help = usage!
-    return Err $ format "error: unknown command `{first}`\n\n{help}"
-
-  | command.not_yet! is Some message =
-    return Err message
-
-  n = args.len!
-  rest = &args[1..n]
-
-  | command.name != "--help" and command.name != "--version" and rest.first!.is_some_and (a -> a == "--help" or a == "-h") =
-    help = command_help command
-    print! \-> "{help}"
-    return Ok ()
-
-  | command.name is "--help"      =
-    help = usage!
-    print! \-> "{help}"
+    std.print "{help}"
     Ok ()
-  | command.name is "--version"   =
-    version = env "CARGO_PKG_VERSION"
-    print "voltaic {version}"
-    Ok ()
-  | command.name is "build"       = ~build_command rest
-  | command.name is "cargo-check" = ~cargo_check_command rest
-  | command.name is "check"       = ~check_command rest
-  | command.name is "dap"         = ~voltaic_dap.dap_command rest
-  | command.name is "diff"        = ~diff_command rest
-  | command.name is "eval"        = ~eval_command rest
-  | command.name is "explain"     = ~explain_command rest
-  | command.name is "fmt"         = ~fmt_command rest
-  | command.name is "gen"         = ~gen_command rest
-  | command.name is "hash"        = ~hash_command rest
-  | command.name is "lift"        = ~lift_command rest
-  | command.name is "migrate"     = ~migrate_command rest
-  | command.name is "new"         = ~new_command rest
-  | command.name is "refactor"    = ~refactor_command rest
-  | command.name is "repl"        = ~repl_command rest
-  | command.name is "semver"      = ~semver_command rest
-  | command.name is "sig"         = ~sig_command rest
-  | command.name is "ts"          = ~ts_command rest
-  | command.name is "watch"       = ~watch_command rest
-  | command.name is other         = unreachable "`{other}` is Ready in COMMANDS but has no dispatch arm"
 ```
 
 A `Command` is one row of the table. `matches` accepts a command's name, and the aliases
@@ -111,7 +112,7 @@ pub(crate) data Command
     | state is State.Planned { plan, id } = Some $ format "error: `{name}` is not implemented yet — it is plan {plan | 02} (`{id}`)"
 
 @cfg test
-const FMT : Command = Command {
+FMT : Command = Command {
   name = "fmt",
   summary = "format a .vlt in place",
   state = State.Planned {
@@ -121,7 +122,7 @@ const FMT : Command = Command {
 }
 
 @cfg test
-const BUILD : Command = Command {
+BUILD : Command = Command {
   name = "build",
   summary = "transpile",
   state = State.Ready,
@@ -142,9 +143,9 @@ test "the help and version aliases are accepted"
     summary = "",
     state = State.Ready,
   }
-  mut it = ["--help", "-h", "help"].into_iter ()
+  it = ["--help", "-h", "help"].into_iter!
   loop
-    Some arg = it.next () else break
+    Some arg = it.next! else break
     assert (help.matches arg) "{arg}"
   assert $ not help.matches "--helpful"
 
@@ -263,9 +264,9 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
 }]
 
 test "every command has a summary"
-  mut it = COMMANDS.into_iter ()
+  it = COMMANDS.into_iter!
   loop
-    Some command = it.next () else break
+    Some command = it.next! else break
     assert (not command.summary.is_empty!) "{command.name} has no summary"
 
 test "the surface has twenty-one entries"
@@ -279,9 +280,9 @@ pub(crate) lookup : &str -> Option (&'static Command)
 lookup arg = ~COMMANDS.iter!.find (c -> c.matches arg)
 
 test "every declared command is reachable by its own name"
-  mut it = COMMANDS.into_iter ()
+  it = COMMANDS.into_iter!
   loop
-    Some command = it.next () else break
+    Some command = it.next! else break
     found = (lookup command.name).unwrap_or_else (-> panic "{command.name} not found")
     assert_eq found.name command.name
 
@@ -290,9 +291,9 @@ test "an unknown argument selects nothing"
   assert $ (lookup "").is_none!
 
 test "no two commands claim the same argument"
-  mut it = ["build", "cargo-check", "check", "diff", "eval", "dap", "explain", "fmt", "gen", "hash", "lift", "migrate", "new", "refactor", "repl", "semver", "sig", "ts", "watch", "--version", "-V", "--help", "-h", "help"].into_iter ()
+  it = ["build", "cargo-check", "check", "diff", "eval", "dap", "explain", "fmt", "gen", "hash", "lift", "migrate", "new", "refactor", "repl", "semver", "sig", "ts", "watch", "--version", "-V", "--help", "-h", "help"].into_iter!
   loop
-    Some arg = it.next () else break
+    Some arg = it.next! else break
     claimants = (COMMANDS.iter!.filter (c -> c.matches arg)).count!
     assert_eq claimants 1 "{arg} is claimed {claimants} times"
 ```
@@ -303,12 +304,12 @@ owner of building, testing, documentation and dependencies.
 ```voltaic
 pub(crate) usage : String
 usage =
-  mut out = String.from "voltaic — a MoonScript-inspired surface for Rust\n\nusage:\n"
+  out = String.from "voltaic — a MoonScript-inspired surface for Rust\n\nusage:\n"
 
   width = (COMMANDS.iter!.map (c -> c.name.len!)).max!.unwrap_or 0
-  mut it = COMMANDS.into_iter ()
+  it = COMMANDS.into_iter!
   loop
-    Some command = it.next () else break
+    Some command = it.next! else break
     name     = command.name
     _dropped = write out "  voltaic {name | <width$}  {command.summary}"
     | command.state is State.Planned { plan, id } =
@@ -321,9 +322,9 @@ usage =
 
 test "every command appears"
   text = usage!
-  mut it = COMMANDS.into_iter ()
+  it = COMMANDS.into_iter!
   loop
-    Some command = it.next () else break
+    Some command = it.next! else break
     assert (text.contains command.name) "{command.name} is missing from the usage text:\n{text}"
     assert (text.contains command.summary) "{command.name} summary missing"
 
@@ -346,18 +347,18 @@ test "names cargo as the owner of everything else"
 ```voltaic
 pub(crate) synopsis : &str -> &'static str
 synopsis name =
-  | name == "new"         = return "<directory> [--plain] [--json]"
-  | name == "repl"        = return "[--load <file>]"
-  | name == "dap"         = return "[--adapter <path>]"
-  | name == "cargo-check" = return "[cargo arguments] [--json] [--plain]"
-  | name == "explain"     = return "<function> [<path>...] | --all <path>... [--json]"
-  | name == "eval"        = return "<expression> [--load <file>] [--session <name>] [--json]"
-  | name == "watch"       = return "<path> [--plain]"
-  | name == "check"       = return "[flags] [--watch] [--hints par] [--json] <path>"
-  | name == "semver"      = return "<old-dir> <new-dir> | --base <rev> <dir> [--check <bump>] [--json]"
-  | name == "refactor"    = return "rename <path>:<line>:<column>|<crate::module::name> <new> | move <crate::module::name> <file> | reorder <file> <name>... [--dry-run] [--json]"
-  | name == "diff"        = return "--semantic <base> [<path>...] [--json]"
-  "[flags] <path>..."
+  | name == "new"         = "<directory> [--plain] [--json]"
+  | name == "repl"        = "[--load <file>]"
+  | name == "dap"         = "[--adapter <path>]"
+  | name == "cargo-check" = "[cargo arguments] [--json] [--plain]"
+  | name == "explain"     = "<function> [<path>...] | --all <path>... [--json]"
+  | name == "eval"        = "<expression> [--load <file>] [--session <name>] [--json]"
+  | name == "watch"       = "<path> [--plain]"
+  | name == "check"       = "[flags] [--watch] [--hints par] [--json] <path>"
+  | name == "semver"      = "<old-dir> <new-dir> | --base <rev> <dir> [--check <bump>] [--json]"
+  | name == "refactor"    = "rename <path>:<line>:<column>|<crate::module::name> <new> | move <crate::module::name> <file> | reorder <file> <name>... [--dry-run] [--json]"
+  | name == "diff"        = "--semantic <base> [<path>...] [--json]"
+  | _                     = "[flags] <path>..."
 
 pub(crate) command_help : &Command -> String
 command_help command =
@@ -367,9 +368,9 @@ command_help command =
   format "voltaic {name} — {summary}\n\nusage: voltaic {name} {synopsis}\n       voltaic {name} --help\n"
 
 test "every command has its own usage"
-  mut it = COMMANDS.into_iter ()
+  it = COMMANDS.into_iter!
   loop
-    Some command = it.next () else break
+    Some command = it.next! else break
     text = command_help command
     assert (text.contains "usage: voltaic") "{text}"
     assert (text.contains command.name) "{text}"
