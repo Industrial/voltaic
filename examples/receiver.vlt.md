@@ -97,7 +97,7 @@ data Meters f64
 
 main =
   -- The associated function, through the type.
-  mut c = Counter.start 3
+  c = Counter.start 3
   print "{(.current c)}"
   c.bump!
   print "{(.current c)}"

@@ -14,6 +14,13 @@ describe n =
   -- a module-scope `import` cannot do.
   import std.cmp.max
 
+  -- A `class`, and a block under `Shade` that implements it, which is the
+  -- pair that proves the `impl` lands in the right place: an `impl` emitted
+  -- at module scope for a type declared in a function body does not compile
+  -- at all. The block sees the class because both are declared in this body.
+  class Named
+    name : &Self -> &'static str
+
   -- `@derive` works unchanged, and the glob plan 53 added reaches the
   -- function body rather than the module — which is what lets `Deep` and
   -- `Pale` be written bare below.
@@ -22,23 +29,16 @@ describe n =
     = Pale
     | Deep
 
+    Named
+      name : &Self -> &'static str
+      name =
+        | it is Deep = "deep"
+        | it is Pale = "pale"
+
   -- A local `data` with messages, with its `Display` impl and its variant
   -- glob. Three generated items from one declaration, all nested.
   data Bad
     = Negative u32 "negative: {0}"
-
-  -- A `class` and an `instance` for it, which is the pair that proves the
-  -- `impl` lands in the right place: an `impl` emitted at module scope for a
-  -- type declared in a function body does not compile at all. It keeps the
-  -- 3.x `instance` header: a block under `Shade` does not see a class
-  -- declared in the same body (#786).
-  class Named
-    name : &Self -> &'static str
-
-  instance Named Shade
-    name : &Self -> &'static str
-    name Deep = "deep"
-    name _    = "pale"
 
   const LIMIT : i32 = 5
 

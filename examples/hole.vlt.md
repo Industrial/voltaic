@@ -66,9 +66,9 @@ main =
   -- is supplied, the key is supplied, and the *middle* argument is abstracted.
   -- No prefix-based mechanism can express this: currying takes a suffix.
   counts : HashMap (&str) i32 = HashMap.new!
-  -- `mut`, because the closure captures `&mut counts` and so is `FnMut` —
-  -- rustc judging the capture, which is plan 56 §1.3s standing position.
-  mut set_a = .insert "a" _ (&mut counts)
+  -- The binding is `mut` in the Rust, because the closure captures `&mut counts`
+  -- and so is `FnMut`, and calling it needs `mut`; it is inferred (#788).
+  set_a = .insert "a" _ (&mut counts)
   set_a 10
 
   -- 4. **Two holes**, numbered left to right.

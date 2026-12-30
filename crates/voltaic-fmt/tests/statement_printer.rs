@@ -310,6 +310,14 @@ fn printing_preserves_the_statement() {
     };
     for block in bodies(&program) {
       for stmt in &block.stmts {
+        // A member of a local type's class block is printed with the type
+        // (Industrial/voltaic#786); alone it is not a statement.
+        if let voltaic_ast::Expr::Item { item, .. } = &stmt.expr
+          && let voltaic_ast::Item::Fn(f) = item.as_ref()
+          && f.member
+        {
+          continue;
+        }
         let printed = voltaic_fmt::stmt_text(stmt, 1, &source);
         let Some((reparsed, probe)) = reparse(&printed, &source) else {
           panic!("{}: did not re-parse:\n{printed}", path.display());

@@ -175,6 +175,7 @@ voltaic-driver/vlt/annotate.vlt.md	analyse_with	diverge
 voltaic-driver/vlt/annotate.vlt.md	annotate	diverge
 voltaic-driver/vlt/annotate.vlt.md	fill	diverge
 voltaic-driver/vlt/annotate.vlt.md	methods_of	diverge
+voltaic-driver/vlt/annotate.vlt.md	refinable	diverge
 voltaic-driver/vlt/annotate.vlt.md	settle	diverge
 voltaic-driver/vlt/annotate.vlt.md	settle_items	diverge
 voltaic-driver/vlt/annotate.vlt.md	settle_members	diverge
@@ -208,6 +209,8 @@ voltaic-driver/vlt/attach.vlt.md	attach_items	panic
 voltaic-driver/vlt/attach.vlt.md	class_block_problems	diverge
 voltaic-driver/vlt/attach.vlt.md	constrain	diverge
 voltaic-driver/vlt/attach.vlt.md	it_items	diverge
+voltaic-driver/vlt/attach.vlt.md	local_block	diverge
+voltaic-driver/vlt/attach.vlt.md	local_block	panic
 voltaic-driver/vlt/attach.vlt.md	local_site	diverge
 voltaic-driver/vlt/awaited.vlt.md	awaits	diverge
 voltaic-driver/vlt/awaited.vlt.md	block_awaits	diverge
@@ -1072,6 +1075,7 @@ voltaic-fmt/vlt/pattern_text.vlt.md	joined	diverge
 voltaic-fmt/vlt/pattern_text.vlt.md	pattern_argument	diverge
 voltaic-fmt/vlt/pattern_text.vlt.md	pattern_text	diverge
 voltaic-fmt/vlt/pattern_text.vlt.md	record_field_text	diverge
+voltaic-fmt/vlt/stmt_text.vlt.md	absorbed	diverge
 voltaic-fmt/vlt/stmt_text.vlt.md	binding_text	diverge
 voltaic-fmt/vlt/stmt_text.vlt.md	block_text	diverge
 voltaic-fmt/vlt/stmt_text.vlt.md	case_text	diverge
@@ -1080,6 +1084,7 @@ voltaic-fmt/vlt/stmt_text.vlt.md	column_targets	diverge
 voltaic-fmt/vlt/stmt_text.vlt.md	handler_text	diverge
 voltaic-fmt/vlt/stmt_text.vlt.md	ladder_rows	diverge
 voltaic-fmt/vlt/stmt_text.vlt.md	ladder_text	diverge
+voltaic-fmt/vlt/stmt_text.vlt.md	stmt_line	diverge
 voltaic-fmt/vlt/stmt_text.vlt.md	stmt_parts	diverge
 voltaic-fmt/vlt/stmt_text.vlt.md	stmt_text	diverge
 voltaic-fmt/vlt/stmt_text.vlt.md	stmts_text	diverge

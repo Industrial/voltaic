@@ -12,6 +12,14 @@ fn describe(n: i32) -> String {
     // a module-scope `import` cannot do.
     use std::cmp::max;
 
+    // A `class`, and a block under `Shade` that implements it, which is the
+    // pair that proves the `impl` lands in the right place: an `impl` emitted
+    // at module scope for a type declared in a function body does not compile
+    // at all. The block sees the class because both are declared in this body.
+    trait Named {
+        fn name(&self) -> &'static str;
+    }
+
     // `@derive` works unchanged, and the glob plan 53 added reaches the
     // function body rather than the module — which is what lets `Deep` and
     // `Pale` be written bare below.
@@ -22,6 +30,14 @@ fn describe(n: i32) -> String {
     }
     #[allow(unused_imports)]
     use Shade::*;
+    impl Named for Shade {
+        fn name(&self) -> &'static str {
+            match self {
+                Deep => "deep",
+                Pale => "pale",
+            }
+        }
+    }
 
     // A local `data` with messages, with its `Display` impl and its variant
     // glob. Three generated items from one declaration, all nested.
@@ -42,24 +58,6 @@ fn describe(n: i32) -> String {
     }
 
     impl std::error::Error for Bad {}
-
-    // A `class` and an `instance` for it, which is the pair that proves the
-    // `impl` lands in the right place: an `impl` emitted at module scope for a
-    // type declared in a function body does not compile at all. It keeps the
-    // 3.x `instance` header: a block under `Shade` does not see a class
-    // declared in the same body (#786).
-    trait Named {
-        fn name(&self) -> &'static str;
-    }
-
-    impl Named for Shade {
-        fn name(&self) -> &'static str {
-            match &self {
-                Deep => "deep",
-                _ => "pale",
-            }
-        }
-    }
 
     const LIMIT: i32 = 5;
 

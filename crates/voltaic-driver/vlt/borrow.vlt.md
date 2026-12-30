@@ -271,15 +271,16 @@ into the program.
 ```voltaic
 pub(crate) mutable_bindings : &Program -> &voltaic_lattice.Query -> Vec Span
 mutable_bindings program query =
-  found = Vec.new!
+  found  = Vec.new!
+  arrays = crate.mutable.arrays_of program
   it = program.items.iter!
   loop
     Some item = it.next! else break
     each = (uses_in item).into_iter!
     loop
       Some used = each.next! else break
-      | binding_reached (&used) query is Some at and not found.contains (&at) = found.push at
-  called = (called_closures program query).into_iter!
+      | binding_reached (&used) query arrays.as_slice! is Some at and not found.contains (&at) = found.push at
+  called = (crate.mutable.called_closures program query).into_iter!
   loop
     Some at = called.next! else break
     | not found.contains (&at) = found.push at
@@ -303,44 +304,11 @@ make_mutable program mutable =
     ()
 ```
 
-`called_closures` is the sixth source of doc 141 §4.2 seen from the other side: a binding
-whose value is a closure that mutates a capture holds an `FnMut`, and calling it needs the
-binding `mut`. `mutates_capture` asks the first, by the test a binding's own uses get
-(`mutates_outside`), and `calls_binder` whether a call's callee is
-the binding; `bindings_of` lists the program's bindings of a plain name as `bound`
-records them.
+`bindings_of` lists the program's bindings of a plain name as `bound` records them, for
+[`mutable`](mutable.vlt.md).
 
 ```voltaic
-called_closures : &Program -> &voltaic_lattice.Query -> Vec Span
-called_closures program query =
-  closures = closures_of program
-  calls    = calls_of program
-  found    = Vec.new!
-  it = (bindings_of program).into_iter!
-  loop
-    Some held = it.next! else break
-    value = held.2
-    | not held.3 and closures.iter!.any (c -> c.span!.0 <= value.0 + 1 and value.1 <= c.span!.1 + 1 and within c.span! value and mutates_capture c query) and calls.iter!.any (call -> calls_binder call held.1 query) = found.push held.1
-  found
-
-mutates_capture : &Expr -> &voltaic_lattice.Query -> bool
-mutates_capture closure query =
-  | closure is Expr.Lambda { body, span, .. } = (voltaic_lattice.mutations_in body).iter!.any (m -> mutates_outside m (*span) query)
-  | _                                         = false
-
-mutates_outside : &voltaic_lattice.Mutation -> Span -> &voltaic_lattice.Query -> bool
-mutates_outside used closure query =
-  | crate.capture.binder_at (&used.name) used.at.0 closure query is Some binder =
-    | query.type_at binder.span.0 is Some typing = used.touch != voltaic_lattice.Touch.Named and needs_mut used (&typing.ty) query
-    | _                                          = false
-  | _                                                                           = false
-
-calls_binder : &Expr -> Span -> &voltaic_lattice.Query -> bool
-calls_binder call binder query =
-  | call is Expr.Call { callee, .. } and callee.as_ref! is Expr.Ident id = (reached_by id query).is_some_and (l -> l.span == binder)
-  | _                                                                    = false
-
-bindings_of : &Program -> Vec (Span, Span, Span, bool)
+pub(crate) bindings_of : &Program -> Vec (Span, Span, Span, bool)
 bindings_of program =
   sites = Sites
     rows: Vec.new!
@@ -463,14 +431,16 @@ uses_in item =
   | _                           = ()
   found
 
-binding_reached : &voltaic_lattice.Mutation -> &voltaic_lattice.Query -> Option Span
-binding_reached used query =
+binding_reached : &voltaic_lattice.Mutation -> &voltaic_lattice.Query -> &[Span] -> Option Span
+binding_reached used query arrays =
   binder = reached_binder used query
   site   = binder.1
   | used.name == "self" or site != voltaic_lattice.Site.Let and site != voltaic_lattice.Site.Parameter and site != voltaic_lattice.Site.Matched or site != voltaic_lattice.Site.Let and used.touch == voltaic_lattice.Touch.Named = None
   | _                                                                                                                                                                                                                             =
     typing = query.type_at binder.0.0
-    held   = typing.ty
+    held =
+      | not holds_value (&typing.ty) and arrays.contains (&binder.0) = Ty.applied "Vec" (vec $ Ty.named "_")
+      | _                                                            = typing.ty
     | needs_mut used (&held) query = Some binder.0
     | _                            = None
 
@@ -488,7 +458,7 @@ inferred or the source wrote unique, or a std method by
 type is the place's own when Lattice recorded one, and the binding's otherwise.
 
 ```voltaic
-needs_mut : &voltaic_lattice.Mutation -> &Ty -> &voltaic_lattice.Query -> bool
+pub(crate) needs_mut : &voltaic_lattice.Mutation -> &Ty -> &voltaic_lattice.Query -> bool
 needs_mut used held query =
   | &used.touch is voltaic_lattice.Touch.Calls method =
     receiver =
@@ -725,7 +695,7 @@ place_root (Expr.Field { recv, .. }) = place_root recv
 place_root (Expr.Index { recv, .. }) = place_root recv
 place_root _ = None
 
-reached_by : &voltaic_ast.Ident -> &voltaic_lattice.Query -> Option voltaic_lattice.Local
+pub(crate) reached_by : &voltaic_ast.Ident -> &voltaic_lattice.Query -> Option voltaic_lattice.Local
 reached_by root query = ((query.report.store.locals!.iter!.filter (l -> l.name == root.text and l.reaches root.span.0)).min_by_key (l -> (l.visible.1 - l.visible.0, usize.MAX - l.span.0))).cloned!
 
 signed : &voltaic_lattice.Local -> &voltaic_lattice.Query -> bool

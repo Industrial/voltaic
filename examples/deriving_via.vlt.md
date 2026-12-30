@@ -42,7 +42,7 @@ data Shouted a
 data Greeting String
 
 main =
-  mut scores = [Score 3, Score 10, Score 7]
+  scores = [Score 3, Score 10, Score 7]
   scores.sort!
   shown : Vec String = (scores.iter!.map (s -> s.0.to_string!)).collect!
   joined             = shown.join " "

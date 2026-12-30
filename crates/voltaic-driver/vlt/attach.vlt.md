@@ -12,6 +12,8 @@ blanket instance. `Known` is what is known about one class, namely its members' 
 its parameter count and its constants. `Placed` is one member on its way into a block.
 
 ```voltaic
+import std.cell.RefCell
+
 import voltaic_ast.{Constraint, Span}
 
 @derive Debug Clone PartialEq Eq
@@ -29,7 +31,7 @@ pub data Attached
   pub blanket    bool
   pub span       Span
 
-@derive Debug Clone
+@derive Debug Clone PartialEq Eq
 pub(crate) data Known
   pub(crate) class_name String
   pub(crate) names      (Vec String)
@@ -135,6 +137,81 @@ attach_items items known =
     Some item = each.next! else break
     | item is Item.Instance held = constrain held $ declared
   blocks
+```
+
+A `data` declared in a function body keeps its class blocks in the body, as members
+following it (#786). `attach_locals` visits every block with `Pass.Locals`, and
+`local_block` attaches the members of one: it hands `attach_items` the classes and types
+the block declares beside the members, so a class declared in the same body is known, and
+puts the instances it builds where the first member stood. `Locals` holds the classes
+known at module scope and collects what `class_block_problems` finds in each block.
+
+```voltaic
+@derive Debug PartialEq Eq
+pub data Locals
+  known    (Vec Known)
+  problems (RefCell (Vec (String, String, Span)))
+
+pub(crate) attach_locals : &mut Program -> &[Requirement] -> Vec (String, String, Span)
+attach_locals program upstream =
+  known = published upstream
+  it = program.items.iter!
+  loop
+    Some item = it.next! else break
+    | item is Item.Class c = known.push (requirements_of c)
+  plan = Locals known: known problems: (RefCell.new $ Vec.new!)
+  crate.visit.rewrite_program program (crate.visit.Pass.Locals $ &plan)
+  plan.problems.into_inner!
+
+pub(crate) local_block : &mut Block -> &Locals -> ()
+local_block block plan = 'done
+  | not block.stmts.iter!.any (s -> local_member $ &s.expr) =
+    break 'done ()
+  items : Vec Item = Vec.new!
+  each = block.stmts.iter!
+  loop
+    Some stmt = each.next! else break
+    | &stmt.expr is Expr.Item { item, .. } and item.as_ref! is Item.Class c = items.push (Item.Class c.clone!)
+    | &stmt.expr is Expr.Item { item, .. } and item.as_ref! is Item.Data d  = items.push (Item.Data d.clone!)
+    | _                                                                     = ()
+  kept : Vec Stmt      = Vec.new!
+  first : Option usize = None
+  taken = (std.mem.take $ &mut block.stmts).into_iter!
+  loop
+    Some stmt = taken.next! else break
+    | local_member (&stmt.expr) and stmt.expr is Expr.Item { item, .. } =
+      | first.is_none! =
+        first = Some kept.len!
+      items.push (*item)
+    | _                                                                 = kept.push stmt
+  plan.problems.borrow_mut!.extend (class_block_problems items.as_slice! $ plan.known.clone!)
+  _ = attach_items (&mut items) $ plan.known.clone!
+  built : Vec Stmt = Vec.new!
+  out = items.into_iter!
+  loop
+    Some item = out.next! else break
+    | item is Item.Class _ or Item.Data _ = ()
+    | _                                   =
+      span = item.span!
+      built.push (Stmt
+        expr: Expr.Item item: (Box.new item) span: span
+        span: span
+        leading: Vec.new!
+        trailing: None)
+  at = first.unwrap_or kept.len!
+  ordered : Vec Stmt = Vec.new!
+  placed = kept.into_iter!.enumerate!
+  loop
+    Some pair = placed.next! else break
+    | pair.0 == at = ordered.extend (std.mem.take $ &mut built)
+    ordered.push pair.1
+  ordered.extend built
+  block.stmts = ordered
+
+local_member : &Expr -> bool
+local_member e =
+  | e is Expr.Item { item, .. } and item.as_ref! is Item.Fn f = f.member
+  | _                                                         = false
 ```
 
 `member_of` turns a function into a `Placed` member when it has a receiver, and `place`

@@ -3,6 +3,9 @@ edition 4.0
 attach : &mut Program -> &[Requirement] -> Vec<Attached> ! mut ? + mut at + mut bare + mut block + mut blocks + mut decl + mut depth + mut existing + mut group + mut groups + mut head + mut held + mut last + mut param + mut piece + mut ty + panic + diverge @ program shared, upstream owned
 published : &[Requirement] -> Vec<Known> @ upstream shared
 attach_items : &mut Vec<Item> -> Vec<Known> -> Vec<Attached> ! mut ? + mut at + mut bare + mut block + mut blocks + mut decl + mut depth + mut existing + mut group + mut groups + mut head + mut held + mut last + mut param + mut piece + mut ty + panic + diverge @ items shared, known shared
+attach_locals : &mut Program -> &[Requirement] -> Vec<(String, String, Span)> @ program shared, upstream shared
+local_block : &mut Block -> &Locals -> () ! mut ? + mut at + mut bare + mut block + mut blocks + mut decl + mut depth + mut existing + mut first + mut group + mut groups + mut head + mut held + mut last + mut param + mut piece + mut ty + panic + diverge @ block unique, plan shared
+local_member : &Expr -> bool @ e shared
 unbind_target_vars : &mut InstanceDecl -> () @ block shared
 member_of : FnDecl -> &[Known] -> &mut Vec<Item> -> Option<Placed> ! none + mut ? + mut decl + mut head + mut param + mut ty @ f shared, classes shared, items shared
 place : &mut Vec<Item> -> &mut Vec<Attached> -> &[Known] -> Placed -> Option<String> -> () ! mut block + mut blocks + mut depth + mut existing + mut piece @ items shared, blocks unique, classes shared, placed shared, chosen shared
@@ -57,19 +60,24 @@ Placed.name field
 Placed.target field
 Placed.r#given field
 Placed.span field
+Locals.known field
+Locals.problems field
 hash vh1:0c58eabf30cbb9833687a3f69bafb7126ab9d73c4d53b70fa73f9c8f3769f41b Rename
 hash vh1:824d1ae583be50ebd5273428f0443664f7644a17735016c78223e2bde725038c Attached
-hash vh1:221ea242894416f806fb68bb4f3d85bb951eb314ef19b6ccc4498e9a0b3d83dc Known
-hash vh1:5a5e8b8c7849b8513ec819a74b75e809e75bf2344612776631ae734d722d35f3 attach
-hash vh1:d2886f7da12310898d3a475ccc970a281419b05f845be1c99fb8b5ad29a61cee published
+hash vh1:8662dc118ba1bf4d8717d5156729cd6e8860176b286bdc08a5bbc9cd33c15321 Known
+hash vh1:36b2ea2c29b734c28706db9c425f0df5361dd3f8fddc8a9089b69aa0c7c2d92c attach
+hash vh1:aca9b6988f7bcb26bd44cbc779a3a524b6aa5bdfea3c407baf580a41eed6dfd6 published
+hash vh1:c8fdcdf7c07d9ebe51e345a4018a837118b572a1e9b5615c15204f888dfcf250 Locals
+hash vh1:d145dafb669a5728617f1de668499002f67c4cd30656c3ef82d69213f526738c attach_locals
+hash vh1:5960e32b11bed4d69338688c067781ee48ce14e3f092885787aecc277f087860 local_block
 hash vh1:37edd19e1b7f20a185afa465b8bf4829e1dd7d65f9edee5609e4facebf6f75fa receiver_of
-hash vh1:dded780f5185a677ae272734706f8a9e74b21400cf31bab3514da416ed4d2fd4 requirements_of
-hash vh1:6f01e94404a2b835cfaff2059587cb14174d6e592a7201b66a5cf6e58dbea5cb parameterised
-hash vh1:9292cad161eb53a5b3a20e8850254a37cd0d35181e88937dd620bc9ed8a5d97e attaching_class
+hash vh1:3174c5003b76fff719f32b2b11175f674925df9ebc24f65c212176edc7533d3c requirements_of
+hash vh1:5604745ae6ff8aa2a24f20c7bb23e40574f2fd0261fa2a93641dbfef8e470e9b parameterised
+hash vh1:143e1aa773f3e029e8b120d1220c61f9f34ce941dc1ecdeca54811ee5a8d068f attaching_class
 hash vh1:6950b61a0a2f54d60048df968cde0d01911245b2af2155f537ff0e9f65f7b0ba class_head
 hash vh1:3a685e0c406b4487e7e3733982381db644b49fcbaac032f899a12e2d7d1e8703 class_args
-hash vh1:d9ffc0f99d6e6df97137886159f15822bc8c652197e321262a1c8cfbc4574ffe class_block_problems
-hash vh1:9819966a4562964599339b87676e2b4f9b2852e6d3f80a5e515ee7583be114c3 local_site
-hash vh1:7755bdb87e96c22f25401622a44cde5a4a35c6fd701064e323623ab663318bf9 it_items
+hash vh1:48ffab0eaf01662011fa68e6faaffb055f125653d07618542c8cb9a8fcc28a15 class_block_problems
+hash vh1:38d8c2a4a9bcebdc4d2cc9dbdd8aa7e62a10702cb81a29ec0db63e7b3b12c641 local_site
+hash vh1:91cb9a059bca0c0d9264fcf8baf417269ad0ca4e6dd5d4f88948b4ce81131ae0 it_items
 hash vh1:7eb5fc88b9db4ac58f71861054938ef22569b61ecc99d29b84535d92ec1d7bf3 rename_site
 hash vh1:22a577d601dd66e86a7e87e360e809151d57e3d7838b0d7fb6b4aff60b97e2f3 split_receivers

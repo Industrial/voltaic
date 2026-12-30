@@ -16,9 +16,9 @@ signature_head : Parser -> &Ident -> Result<SignatureHead, ParseError> ! fail Pa
 signature_abi : Parser -> Result<Option<String>, ParseError> ! fail ParseError + mut it + diverge @ it unique
 equations : Parser -> Ident -> Vec<Trivia> -> usize -> &SignatureHead -> &[String] -> bool -> Result<FnDecl, ParseError> ! fail ParseError + mut equation + mut it + mut settled + mut sig + diverge @ it unique, name owned, leading owned, start owned, head shared, reserved shared, ends_on_a_new_name shared
 unsigned_equations : Parser -> Ident -> Vec<Trivia> -> usize -> &[String] -> bool -> Result<FnDecl, ParseError> ! fail ParseError + mut equation + mut it + mut sig + diverge @ it unique, name owned, leading owned, start owned, reserved shared, ends_on_a_new_name shared
-statements : Parser -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut it + panic + diverge @ it unique
-indented_block : Parser -> Code -> &str -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut it + panic + diverge @ it unique, code shared, message shared
-statement_block : Parser -> &str -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut it + panic + diverge @ it unique, message shared
+statements : Parser -> Result<Block, ParseError> ! fail ParseError + mut decl + mut depth + mut equation + mut running + mut it + mut settled + mut sig + panic + diverge @ it unique
+indented_block : Parser -> Code -> &str -> Result<Block, ParseError> ! fail ParseError + mut decl + mut depth + mut equation + mut running + mut it + mut settled + mut sig + panic + diverge @ it unique, code shared, message shared
+statement_block : Parser -> &str -> Result<Block, ParseError> ! fail ParseError + mut decl + mut depth + mut equation + mut running + mut it + mut settled + mut sig + panic + diverge @ it unique, message shared
 at_statement_end : Parser -> bool ! diverge @ it shared
 inline_body : Parser -> Result<Block, ParseError> ! fail ParseError + diverge @ it unique
 opens_a_guard_list : Parser -> bool ! diverge @ it shared
@@ -27,12 +27,12 @@ tests_on_equals : Parser -> bool ! mut depth + mut equals + mut i + diverge @ it
 is_wildcard : Parser -> bool ! diverge @ it shared
 names_the_retired_catch_all : Parser -> bool ! diverge @ it shared
 try_draw : Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + mut it + panic + diverge @ it unique
-try_binding : Parser -> Result<Option<Binding>, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut past_eq + mut running + mut it + panic + diverge @ it unique
-else_tail : Parser -> Result<Option<Block>, ParseError> ! fail ParseError + mut depth + mut running + mut it + panic + diverge @ it unique
+try_binding : Parser -> Result<Option<Binding>, ParseError> ! fail ParseError + mut body + mut chained + mut decl + mut depth + mut equals + mut equation + mut fallback + mut i + mut past_eq + mut running + mut it + mut settled + mut sig + panic + diverge @ it unique
+else_tail : Parser -> Result<Option<Block>, ParseError> ! fail ParseError + mut decl + mut depth + mut equation + mut running + mut it + mut settled + mut sig + panic + diverge @ it unique
 one_statement : Parser -> Expr -> usize -> Block @ it shared, expr owned, start owned
-value_or_ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut it + panic + diverge @ it unique
-ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut it + panic + diverge @ it unique
-ladder_from : Parser -> Vec<Trivia> -> Result<Expr, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut it + panic + diverge @ it unique, first shared
+value_or_ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + mut body + mut chained + mut decl + mut depth + mut equals + mut equation + mut fallback + mut i + mut running + mut it + mut settled + mut sig + panic + diverge @ it unique
+ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + mut body + mut chained + mut decl + mut depth + mut equals + mut equation + mut fallback + mut i + mut running + mut it + mut settled + mut sig + panic + diverge @ it unique
+ladder_from : Parser -> Vec<Trivia> -> Result<Expr, ParseError> ! fail ParseError + mut body + mut chained + mut decl + mut depth + mut equals + mut equation + mut fallback + mut i + mut running + mut it + mut settled + mut sig + panic + diverge @ it unique, first shared
 scrutinee_tokens : Parser -> usize -> &Option<Condition> -> Option<Vec<TokenKind>> ! none + mut depth + mut i + diverge @ it shared, from shared, cond shared
 looks_like_a_binding : Parser -> bool ! mut depth + mut i + mut past_eq + diverge @ it shared
 reaches_an_else_tail : Parser -> bool ! mut depth + mut i + mut past_eq + diverge @ it shared
@@ -145,36 +145,36 @@ Parser.skip_layout method
 Parser.eof_trivia method
 Parser.new method
 hash vh1:b011bcf08243fc1bd2fe29095c2eea0a246e6649bcb3e9c340b3c7de45c1cd24 Parser
-hash vh1:6d3f45f2f98d6e452fb76e377393e85bdf37b1b06901b868402e8649e4731579 Parser::run
+hash vh1:a9af8de02e2b6db4cc14b2419bb9c8f24dc1824c4a655dd060d2c9641d380165 Parser::run
 hash vh1:75c4f2ef7e072b0be067880e97f94304bebf6cdea676dc2e0e977d54d71c28fc Parser::rest
-hash vh1:b7561617462356a43391242c32bfe1983411aec473471599ab88bf993376bf06 Parser::items_until_dedent
-hash vh1:60587d8935e9d5354a21ffda76a126364dd5e478f36be7f18bb57369b66db1ee Parser::item
-hash vh1:62745f2051899a896aab1cdd77b3bdd9e7a5d4cbd9bae2097617e45f59c114f1 Parser::function
-hash vh1:f565ba0fa807e0a5cb9cbd0c1fa8438b1c74638173488c9da300a722e2ac1c00 Parser::where_function
+hash vh1:608a0beb409e087ebdf14a458ff4909d2448703f9dd33551ff5b995b21bc072f Parser::items_until_dedent
+hash vh1:45b75297e5175638fac96cfbdea9cea1f819086a66b2c58388315bc7b24d95e4 Parser::item
+hash vh1:0ef39581556d426c71915cc3e80ac6fc70b425f03825681bc80cde421241e21b Parser::function
+hash vh1:1357ce7019bfe0e366e6481abab7737aadbee3b03ac51d3c35bfd7bb03259087 Parser::where_function
 hash vh1:b4ffaabc57a96f882c2617f9d749fbbccbb108d227413696ae074d6f61ed98b2 Parser::owner_path
 hash vh1:6e343bfc77fd45f25a78b959f4058ec9b35258ba7a6002dbf74cd41fef032be7 Parser::skip_owner
 hash vh1:340db36b72ef2fda265484e4449187594c10a8e53bf2e69ead5c5871bdbef044 Parser::check_type_name
 hash vh1:54e481a0b7dae68d52f764abe8a05faf91b2ffaeb012763480e8433190839056 Parser::signed
 hash vh1:5f20ea76a84eb976ce2be58b35c570862401360dfef7983b019cc915b4e5d1f6 Parser::peeked_name
-hash vh1:7c49f43ce884767f5498df38f48af69118ea9ef12cbe6c883ce0949aabe8d586 Parser::signature_head
+hash vh1:cf955f7e0c513b4fcb83fffaf2deb9ded020b6650c3918b567640cb0ed86d5a9 Parser::signature_head
 hash vh1:0a910cbf6b09a003ba900d90d049912ed1f7a8aa2bec1509ba70e4f5c0ff32a3 Parser::signature_abi
-hash vh1:0536312deea2ae9c3c48293753fecbfa79c0f184daf1cab06c2b62c17fcb72a5 Parser::equations
-hash vh1:4348eb11bf2091e09d26ca890eddf53119f7260ea0dbe09fa374e6d47d454d6e Parser::unsigned_equations
-hash vh1:181709ca135e43496364e8690b25ea1cf03aaf28fcfd28ac2dde4023086af9a4 Parser::statements
-hash vh1:34020072b1be49f305294db000ff4f2c85c7d6ef8480c2f4a259173311b5f6fc Parser::indented_block
-hash vh1:81de0f8c87cf0526b5e9c611419f90e2d323e430c264c2acc3447bb53a1ba122 Parser::statement_block
+hash vh1:e503a7704d0c3b412b2499163cbbe3f4c9dba5b74ea03fd79b7feae471ae3cf9 Parser::equations
+hash vh1:4ad9b265c3811806970ad467dcdc3066b0b8ed4b72179b72062b918d733b3af3 Parser::unsigned_equations
+hash vh1:5c634d4a20345ab39eda8775cbd3971729ec442d3a2b4081608cc42b88bd358d Parser::statements
+hash vh1:b11aa0bc7eab2a5ab1aea8aeac1326b9d1bdb14031b000e8b98115cbf56fbeac Parser::indented_block
+hash vh1:3a3ed59af9fa101d505d464f210dd117eb582aa17432638af7014986c6806225 Parser::statement_block
 hash vh1:3f5acddc0627d1faab934a474a344e8970966983f4b6a2afc86acd2cbde4d0d0 Parser::at_statement_end
-hash vh1:1c4223ed4c60e1a50803980f7ea1d864d6f5e640babfd5ebadfd610269ab3b13 Parser::inline_body
+hash vh1:493ffbfb51f79665b8ea6ade7ccf4730d5206164c8a1e08c70c5bc389dae5f83 Parser::inline_body
 hash vh1:96805305af463740aad1cf2c31063049dc9ee9512bcc7952bbcb6109def3644f Parser::opens_a_guard_list
-hash vh1:ad72d2e3baf57baf4e85eb2f192eab6655e9eceebbafc4b28270d531effe59d9 Parser::guards
+hash vh1:f8f12f73b1466684ad0fbd5bd2977cf55b1307890accf3ffad436a28c531e83d Parser::guards
 hash vh1:364f03de84db14bf3db282109ab1b878a8cefbca6a68d4b971ec40d5216a2120 Parser::is_wildcard
 hash vh1:83d4ef4ae64a92162ca34d891dc62c3a273189dc74f865592f82646972836524 Parser::names_the_retired_catch_all
-hash vh1:67309d580e3232a704fef39f130265e5c8a5a9bbf8c8f02954d955dfbbbbe513 Parser::try_draw
-hash vh1:2baf2471f9eef97104f2402b30e5d3e5933554c3ee11f15530a700cbad808173 Parser::try_binding
-hash vh1:d6fe90a112573286f25cbd33b8d3b53df8937db432be6ba01a9ead5868b1dfcc Parser::else_tail
+hash vh1:589cc6b3e8d03166c4a8cf7a0142f656f1869e30b137e0b3eaf95add77b4002c Parser::try_draw
+hash vh1:ad24709c9c6f19a4311179e47ab1655fb1e8747803c657faa8dc393608548db7 Parser::try_binding
+hash vh1:5232d6dd557a3f89e36a1b0114597836c4f49a28e1027bdf6166a7fa7ac6c0c0 Parser::else_tail
 hash vh1:a43ceee504952761922a3c1f18b627128a08ae89ef51fe5f72ca6f8adf995fa2 Parser::one_statement
-hash vh1:ed6f52ecb64f290565287d3e026575eeef8d897d6f8b63455e6c1935983ff5e9 Parser::value_or_ladder
-hash vh1:2850fbc6e0cd3e4a786a8ca0e0bc3288683fa489b5b38beed0d9400840565690 Parser::ladder
+hash vh1:03d7f583e74404e34c7554c326d8d904e5660645ed1ffd2be56165a3e1eb8991 Parser::value_or_ladder
+hash vh1:6327e422832e8004daac4e41f2b04dbe87c5e65a63fcc976f09336a24f2e7e8e Parser::ladder
 hash vh1:a68bb652b6ceca3320b8aed90484307c1f0f83011da68a63bb036bf51a4c2757 Parser::reaches_an_else_tail
 hash vh1:06d59c2dbf9c967edf42ef5544ca4c3017cc07330b71e7ea8115d85e0ea3bef7 Parser::reaches_a_binding_eq
 hash vh1:c892e5848ca65c59bcf1d6a0b9d44a12e55286e165bb9afc3b30aede6d0daa8d Parser::type_expr

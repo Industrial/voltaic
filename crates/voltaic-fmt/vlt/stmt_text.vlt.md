@@ -11,7 +11,7 @@ import voltaic_lexer.{Trivia, TriviaKind, attribute_spelling}
 
 import crate.expr_text.expr_text
 import crate.format.{ArityScope, worded}
-import crate.instance_text.continues_its_line
+import crate.instance_text.{class_block_instance, continues_its_line, items_text}
 import crate.item_text.{bare_block, guard_arm, inline_body, item_text, opens_a_block}
 import crate.pattern_text.{binding_pattern_text, pattern_text}
 import crate.type_text.type_text
@@ -21,7 +21,7 @@ stmt_text stmt indent source = stmts_text (std.slice.from_ref stmt) indent sourc
 
 pub(crate) stmts_text : &[Stmt] -> usize -> &str -> String
 stmts_text stmts indent source =
-  lines : Vec (String, Option String) = (stmts.iter!.map (stmt -> stmt_parts stmt indent source)).collect!
+  lines : Vec (String, Option String) = (stmts.iter!.enumerate!.map (pair -> stmt_line stmts pair.0 pair.1 indent source)).collect!
   heads : Vec (Option usize) = ((stmts.iter!.zip (&lines)).map (row -> binding_run_head row.0 (&row.1.0) source)).collect!
   targets = column_targets $ heads
   start = (indent_text indent).len!
@@ -39,7 +39,7 @@ stmts_text stmts indent source =
       padded.push (format "{cut.0}{gap}{cut.1}", lines[i].1.clone!)
       i = i.saturating_add 1
     | _                                    =
-      padded.push lines[i].clone!
+      | not absorbed stmts i source = padded.push lines[i].clone!
       i = i.saturating_add 1
   aligned_text $ padded
 
@@ -83,7 +83,10 @@ column_targets heads =
 ```
 
 `stmt_parts` splits a statement into its text and trailing comment, `aligned_text` pads a
-run so the comments line up, and `last_width` measures the last line of a text.
+run so the comments line up, and `last_width` measures the last line of a text. A local
+`data` is followed in the body by the members of its class blocks (#786), so `stmt_line`
+prints it with them through `items_text`, as at module scope, and `absorbed` drops the
+members' own lines (`owned_member`).
 
 ```voltaic
 pub(crate) stmt_parts : &Stmt -> usize -> &str -> (String, Option String)
@@ -97,6 +100,41 @@ stmt_parts stmt indent source =
       lines.push (trivia_text trivium indent)
     lines.push (format "{(indent_text indent)}{(code_text (&stmt.expr) indent source)}")
     (lines.join "\n", comment_text $ &stmt.trailing)
+
+stmt_line : &[Stmt] -> usize -> &Stmt -> usize -> &str -> (String, Option String)
+stmt_line stmts at stmt indent source =
+  | &stmt.expr is Expr.Item { item, .. } and item.as_ref! is Item.Data _ =
+    items = vec $ item.as_ref!.clone!
+    rest = (stmts.iter!.skip (at + 1)).take_while (s -> owned_member (&s.expr) source)
+    loop
+      Some next = rest.next! else break
+      | &next.expr is Expr.Item { item = member, .. } = items.push (member.as_ref!.clone!)
+    whole = items_text items.as_slice! indent source
+    bare  = items_text (std.slice.from_ref item.as_ref!) indent source
+    tail  = (whole.strip_prefix bare.as_str!).unwrap_or ""
+    (format "{(item_text item indent source)}{tail}", None)
+  | _                                                                    = stmt_parts stmt indent source
+
+owned_member : &Expr -> &str -> bool
+owned_member e source =
+  | e is Expr.Item { item, .. } and item.as_ref! is Item.Fn f           = f.member
+  | e is Expr.Item { item, .. } and item.as_ref! is Item.Instance block = class_block_instance block source
+  | _                                                                   = false
+
+absorbed : &[Stmt] -> usize -> &str -> bool
+absorbed stmts at source = 'done
+  | not (stmts.get at).is_some_and (s -> owned_member (&s.expr) source) =
+    break 'done false
+  back = at
+  loop
+    | back == 0 =
+      break 'done false
+    back -= 1
+    Some before = stmts.get back else break 'done false
+    | &before.expr is Expr.Item { item, .. } and item.as_ref! is Item.Data _ =
+      break 'done true
+    | not owned_member (&before.expr) source                                 =
+      break 'done false
 
 pub(crate) comment_text : &Option Trivia -> Option String
 comment_text trailing = trailing.as_ref!.map (t -> (trivia_text t 0).trim_start!.to_string!)

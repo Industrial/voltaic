@@ -359,7 +359,22 @@ module.exports = grammar({
 							$._member_block,
 						),
 					),
-					seq($._indent, $._alternatives, $._dedent),
+					// #786: the class blocks and members of a type whose constructors
+					// stand on their own lines follow them in the same indented block.
+					seq(
+						$._indent,
+						$._alternatives,
+						repeat(
+							choice(
+								$.equation,
+								$.signature,
+								$.class_block,
+								$.attribute,
+								$._newline,
+							),
+						),
+						$._dedent,
+					),
 					alias($._field_block, $.record_fields),
 					seq("=", alias($.block_constructor, $.constructor)),
 					// #156: a ranged integer, `data Percent = 0..=100`, with an

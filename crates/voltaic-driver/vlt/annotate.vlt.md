@@ -161,7 +161,9 @@ analyse_in program from refining =
         methods = method_spans (&found.store) (&outcome) (&found.known) $ found.definitions.as_slice!
         asked   = voltaic_lattice.Query report: found.clone! outcome: outcome.clone!
         crate.borrow.borrow_arguments program from (&asked)
-        crate.borrow.make_mutable program $ crate.borrow.mutable_bindings program (&asked)
+        mut mutable = crate.borrow.mutable_bindings program (&asked)
+        mutable.extend (crate.mutable.lent_handlers (&capabilities) (&asked))
+        crate.borrow.make_mutable program mutable
         crate.borrow.make_moving program $ crate.capture.moving_closures program (&asked)
         mut filled = Vec.new!
         it = found.definitions.iter!
@@ -247,6 +249,35 @@ analyse_in program from refining =
           crate.borrow.apply program sites
           open.extend (crate.effect.thread program (&capabilities))
           Analysis open: open methods: methods instances: instances
+```
+
+`refinable` takes a program as far as `analyse_in` has taken it when the refinement pass
+runs: dotted chains read as paths, members settled, `$` folded, macros recognised and the
+arguments a callee borrows written `&`. [`refine_in`](refine.vlt.md) runs it on a copy, so
+a 4.0 spelling (`Port.parse`, `Box.new`, `top s` for `top (&s)`) is proved exactly as the
+build proves it (#794). What these steps refuse is the build's to report, so it is dropped.
+
+```voltaic
+pub(crate) refinable : &mut Program -> &Path -> ()
+refinable program from =
+  _        = crate.dotted.resolve_dotted program from
+  _        = crate.open_record.open program
+  _        = crate.publish.inject program from
+  _        = crate.scope.reassign program
+  _        = settle program from
+  imported = crate.fold.imported_arities program from
+  crate.fold.fold_dollars_with program $ imported.as_slice!
+  crate.fold.call_bare_nullaries program $ imported.as_slice!
+  _ = crate.macro_names.recognise_macros_at program from
+  crate.awaited.infer_async program
+  found     = voltaic_lattice.walk_with program (&crate.dependency.dependency_signatures program from)
+  published = crate.resolve.upstream program from
+  first     = voltaic_lattice.solve_with (&found.store) (&found.known)
+  walked =
+    | crate.discharge.opted_in program = propagated_walk program from (&found.known) $ &published
+    | _                                = (found, first)
+  asked = voltaic_lattice.Query report: walked.0 outcome: walked.1
+  crate.borrow.borrow_arguments program from (&asked)
 ```
 
 `rewalked` walks and solves a program a second time, in every file that propagates errors,
@@ -371,6 +402,10 @@ settle program from =
     Some issue = issues.next! else break
     retired.push (Unresolved name: issue.0 shown: issue.1 span: issue.2 code: Code.MissingMember related: Vec.new!)
   attached = crate.attach.attach program known.as_slice!
+  locals = (crate.attach.attach_locals program $ known.as_slice!).into_iter!
+  loop
+    Some issue = locals.next! else break
+    retired.push (Unresolved name: issue.0 shown: issue.1 span: issue.2 code: Code.MissingMember related: Vec.new!)
   settle_items (&mut program.items) (&mut known) $ &mut Vec.new!
   crate.attach.it_items $ &mut program.items
   crate.visit.rewrite_program program crate.visit.Pass.LocalReceivers

@@ -293,7 +293,9 @@ checked_type d program =
     | _                                       =
       | &d.refinement is Some refined =
         | hook is Some hooked =
-          | hooked.refine_check! is Some check =
+          | hooked.refine_check! is Some written =
+            owned = written.replace "." "::"
+            check = owned.as_str!
             | not single_field d = Some $ Err $ problem (format "only a type with one constructor and one unnamed field can be refined, because the predicate is about that field, `it.0`, and `{name}` is not one") d.name.span false
             | _                  =
               constructor = d.constructors[0].name.text.clone!
@@ -317,7 +319,7 @@ checked_type d program =
                           span: d.span
                           ranged: false)
                       | _                               = Some $ Err $ problem (format "`{check}`, the checking constructor `{name}` names, is not a function in this file") hooked.span false
-          | _                                  = Some $ Err $ problem "`@voltaic::refine` takes one argument, `check = Type::function`, naming the checking constructor".to_string! hooked.span false
+          | _                                    = Some $ Err $ problem "`@voltaic::refine` takes one argument, `check = Type::function`, naming the checking constructor".to_string! hooked.span false
         | _                   = Some $ Err $ problem (format "`{name}` states a refinement but names no checking constructor: write `@voltaic::refine check = {name}::parse` above it, naming the function that checks a value where it enters the program") d.name.span false
       | _                             = Some $ Err $ problem (format "`{name}` names a checking constructor but states no predicate: write `where` and the predicate after its field, as in `data {name} u16 where it.0 >= 1`") (hook.map_or d.span (t -> t.span)) false
 ```

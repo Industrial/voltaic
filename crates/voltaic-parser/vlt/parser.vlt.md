@@ -30,7 +30,10 @@ parses every item, recovering to the next item after an error so that one run re
 every independent mistake, then checks labels and callback tails and builds the
 `Program`. The members below are, in order: items and functions with their signatures and
 equations; blocks, statements, guard ladders and their scrutinee; and the token-level
-primitives `peek`, `advance`, `check`, `expect` and friends.
+primitives `peek`, `advance`, `check`, `expect` and friends. A statement queues items too,
+when it declares a local `data` with a class block, and `statements` keeps those in the
+body as the statements after it, where the type is, rather than letting them reach module
+scope (#786).
 
 ```voltaic
 pub(crate) data Parser
@@ -466,10 +469,20 @@ pub(crate) data Parser
       | it.check (&TokenKind.Dedent) or it.at_eof! or it.check (&TokenKind.Kw Keyword.Where) =
         break
 
+      from = queued.len!
       | stmt it is Ok found = stmts.push found
       | stmt it is Err e    =
         it.r#errors.push e
         it.recover_to_stmt!
+      local = (queued.split_off from).into_iter!
+      loop
+        Some item = local.next! else break
+        span = item.span!
+        stmts.push (Stmt
+          expr: Expr.Item item: (Box.new item) span: span
+          span: span
+          leading: Vec.new!
+          trailing: None)
     stmts = fold_cursor_loops stmts it
     end   = it.prev_span!.1
     | not it.check (&TokenKind.Kw Keyword.Where) = it.expect (&TokenKind.Dedent) "expected the body to end"

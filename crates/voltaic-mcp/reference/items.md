@@ -99,9 +99,9 @@ import core.task.{Context, Poll, Waker}
 
 block_on : Future f => f -> f.Output
 block_on fut =
-  mut boxed = Box.pin fut
-  waker     = Waker.noop!
-  cx        = Context.from_waker waker
+  boxed = Box.pin fut
+  waker = Waker.noop!
+  cx    = Context.from_waker waker
   loop
     | boxed.as_mut!.poll (&mut cx) is Poll.Ready v =
       break v
@@ -501,7 +501,7 @@ data Meters f64
     times k = it.0 * f64.from k
 
 main =
-  mut c = Counter.start 3
+  c = Counter.start 3
   print "{(.current c)}"
   c.bump!
   print "{(.current c)}"
@@ -608,21 +608,22 @@ describe : i32 -> String
 describe n =
   import std.cmp.max
 
+  class Named
+    name : &Self -> &'static str
+
   @derive Debug
   data Shade
     = Pale
     | Deep
 
+    Named
+      name : &Self -> &'static str
+      name =
+        | it is Deep = "deep"
+        | it is Pale = "pale"
+
   data Bad
     = Negative u32 "negative: {0}"
-
-  class Named
-    name : &Self -> &'static str
-
-  instance Named Shade
-    name : &Self -> &'static str
-    name Deep = "deep"
-    name _    = "pale"
 
   const LIMIT : i32 = 5
 
