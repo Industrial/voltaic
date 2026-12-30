@@ -62,7 +62,9 @@ STD_ABSENT = &["pop", "first", "last", "get", "find", "position", "next", "strip
 ```
 
 How the plan's tables are filled: from Lattice's outcome, from the declarations, and
-from the program's own signatures. An `async` function of the file is left out of them
+from the program's own signatures. A free function with no written return type counts by
+the shape its clauses' tails build, `Ok` or `Err` for a `Result` and `Some` for an
+`Option`, since its error union is inferred from the very `?` this table decides (#784). An `async` function of the file is left out of them
 (`async_names`): a call to it is a future, which only an await resolves to the `Result`, so
 the call itself never propagates (#764).
 
@@ -151,6 +153,10 @@ known_in program =
         text = ret.text.trim!
         | text.starts_with "Result<" = found.push (f.name.text.clone!, true)
         | text.starts_with "Option<" = found.push (f.name.text.clone!, false)
+      | unsigned_item item     =
+        shape = fn_shape f
+        | shape == 1 = found.push (f.name.text.clone!, true)
+        | shape == 2 = found.push (f.name.text.clone!, false)
     | _                                        = ()
   found
 
@@ -692,7 +698,9 @@ is a `{x:?}` hole. 3.x propagated both silently; in the window each is the warni
 `VLT0717`, which [`lint`](lint.vlt.md) reports, and the flip makes it an error. A use is
 read from the source text after the binding, to the end of its function. The survey runs
 over a fresh parse of the source, since the program `lint` is handed has already had its
-`?` written.
+`?` written, and [`macro_names`](macro_names.vlt.md) runs over that parse first, so that a
+macro called like a function, `assert_eq (parse a) 1`, is the macro call it lowers to
+(#795).
 
 ```voltaic
 FORMAT_MACROS : &[&str]
@@ -708,7 +716,9 @@ pub ambiguous : &Program -> &Path -> &str -> Vec Span
 ambiguous program from source =
   | not opted_in program or not (source.contains ":?}" or source.contains ":#?}" or source.contains "assert" or source.contains "dbg") = Vec.new!
   | _                                                                                                                                  =
-    | voltaic_parser.parse_source source is Ok fresh =
+    | voltaic_parser.parse_source source is Ok parsed =
+      mut fresh = parsed
+      _ = crate.macro_names.recognise_macros_at (&mut fresh) from
       plan = surveyed (&fresh) from
       held = plan.covered.borrow!
       lifted : Vec Span = (plan.seen.borrow!.iter!.filter (s -> not held.contains s)).copied!.collect!
@@ -723,7 +733,7 @@ ambiguous program from source =
       found.sort!
       found.dedup!
       found
-    | _                                              = Vec.new!
+    | _                                               = Vec.new!
 
 enclosing_end : &Program -> Span -> usize
 enclosing_end program at = 'done

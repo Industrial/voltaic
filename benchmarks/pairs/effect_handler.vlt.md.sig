@@ -7,4 +7,4 @@ doubled : u32 -> u32 @ n owned
 Double.factor method
 instance Scale Double
 Scale.factor requires &self -> u32
-hash vh1:2f4b9c04ef3af58b25330a549b5f0db6bbdc8140f2125e9a00510df18d5080a6 doubled
+hash vh1:6f8ec0826963f36fd520a52aa938f33ab68397bb4cc5a10e1d54c45fae3456df doubled

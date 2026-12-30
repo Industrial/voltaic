@@ -93,7 +93,7 @@ main =
   -- a parenless call extends as far as it can. Plan 57 §1.1 counts that among
   -- the four defects a receiver-last method deletes — there is no `()` left in
   -- the spelling to be ambiguous about.
-  print "{(.len (escaped ()))}"
+  print "{(.len escaped!)}"
   d = rust
     unsafe { abs(-7) }
   print "{d}"

@@ -462,6 +462,7 @@ voltaic-driver/vlt/lowering.vlt.md	pure_shape	diverge
 voltaic-driver/vlt/lowering.vlt.md	read	diverge
 voltaic-driver/vlt/lowering.vlt.md	uses	diverge
 voltaic-driver/vlt/macro_names.vlt.md	call_sites	diverge
+voltaic-driver/vlt/macro_names.vlt.md	callable_names	diverge
 voltaic-driver/vlt/macro_names.vlt.md	file_names	diverge
 voltaic-driver/vlt/macro_names.vlt.md	formats	diverge
 voltaic-driver/vlt/macro_names.vlt.md	macro_rules_names	diverge

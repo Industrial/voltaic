@@ -47,13 +47,14 @@ checked n = Ok $ bounded n + 1
 ```
 
 A caller's union holds a callee's union as one member, `Load(LoadError)`, rather than
-flattening it, so a new failure in `load` does not reorder it. The call to `load` keeps
-its written `?`: `load`'s own type is inferred, and without the mark the caller does not
-see that the call can fail (#784).
+flattening it, so a new failure in `load` does not reorder it. The call to `load` needs no
+`?` although `load`'s own type is inferred: a function with no written return type whose
+tails build `Ok` or `Err` is known to fail, so its calls propagate like a signed
+function's (#784).
 
 ```voltaic
 total text n =
-  a = (load text)?
+  a = load text
   b = bounded n
   Ok $ a + b
 

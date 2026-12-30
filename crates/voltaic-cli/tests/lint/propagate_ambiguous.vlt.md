@@ -16,7 +16,7 @@ show : &str -> Result () String
 show a =
   n = parse a
   print "{n:?}"
-  assert_eq! \-> parse a \-> 1
+  assert_eq (parse a) 1
   shown = parse a
   print "{shown}"
   Ok ()
