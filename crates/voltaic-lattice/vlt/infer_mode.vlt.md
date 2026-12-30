@@ -9,7 +9,7 @@ binder, which the call graph needs to raise a caller's mode to its callee's
 use escaping is [leaf 3](<../../../docs/94 - 96 - Mode Inference.md#leaf-3--escape-analysis>).
 
 ```voltaic
-import voltaic_ast.{Block, ClauseBody, Expr}
+import voltaic_ast.{Block, ClauseBody, Expr, Pattern}
 
 import crate.mode.Mode
 import crate.ty.Ty
@@ -423,7 +423,7 @@ mutated e found =
     mutated target found
     mutated value found
   | e is Expr.Unary { op, operand, .. }                                                             =
-    | *op == voltaic_ast.UnaryOp.RefMut = note_place operand found
+    | *op == voltaic_ast.UnaryOp.RefMut or *op == voltaic_ast.UnaryOp.RawMut = note_place operand found
     mutated operand found
   | e is Expr.ModeAscribe { inner, mode, .. }                                                       =
     | mode.text == "unique" = note_place inner found
@@ -478,6 +478,7 @@ mutated e found =
     mutated source found
     mutated_block body found
   | e is Expr.Case { scrutinee, arms, .. }                                                          =
+    | arms.iter!.any (a -> ref_mut_in $ &a.pattern) = note_lent scrutinee found
     mutated scrutinee found
     it = arms.iter!
     loop
@@ -486,14 +487,17 @@ mutated e found =
       mutated (&arm.body) found
   | e is Expr.Lambda { body, .. }                                                                   = mutated body found
   | e is Expr.Binding b                                                                             =
+    | ref_mut_in $ &b.pattern = note_lent (&b.value) found
     mutated (&b.value) found
     | &b.r#otherwise is Some fallback = mutated_block fallback found
   | _                                                                                               = ()
 ```
 
-`note_place` records a place written or borrowed `&mut`, each name of a tuple target
+`note_place` records a place written or borrowed `&mut` or `&raw mut`, each name of a tuple target
 separately, since a destructuring assignment `(low, high) = …` from an inner scope writes
-every one ([#511](<../../../docs/140 - 141 - What Is Implicit.md#52-the-lowering>)); `note_call` a method call on a
+every one ([#511](<../../../docs/140 - 141 - What Is Implicit.md#52-the-lowering>)); `note_lent` a value a pattern
+holding a `ref mut` binder (`ref_mut_in`) borrows mutably, `(ref mut a, _) = t` or a `case`
+arm's, which needs `t` `mut` as a write through it does (#788); `note_call` a method call on a
 place, and `note_named` each word of a `rust` block that rustc could need to be `mut`.
 `may_need_mut` reads that from the word's neighbours: assigned (`=` or a compound
 assignment), borrowed `&mut`, indexed, the receiver of a method call, or a macro's first
@@ -517,6 +521,19 @@ note_place target found =
       note_place item found
     ()
   | _                                  = ()
+
+note_lent : &Expr -> &mut Vec Mutation -> ()
+note_lent value found =
+  | root_ident value is Some id = found.push (Mutation name: id.text.clone! at: id.span place: value.span! touch: Touch.Through)
+
+ref_mut_in : &Pattern -> bool
+ref_mut_in p =
+  | p is Pattern.RefBinding { mutable, .. }                                                               = *mutable
+  | p is Pattern.Apply { args = items, .. } or Pattern.Tuple { items, .. } or Pattern.Slice { items, .. } = items.iter!.any ref_mut_in
+  | p is Pattern.Or items                                                                                 = items.iter!.any ref_mut_in
+  | p is Pattern.As { inner, .. }                                                                         = ref_mut_in inner
+  | p is Pattern.Record { fields, .. }                                                                    = fields.iter!.any (f -> f.pattern.as_ref!.is_some_and ref_mut_in)
+  | _                                                                                                     = false
 
 note_call : &Expr -> &str -> &mut Vec Mutation -> ()
 note_call recv method found =

@@ -24,7 +24,9 @@
 //! the answer key for types (plan 94 §1.4).
 
 use voltaic_lattice::{ALPHABET, Effect, Row, Ty, fail_of, walk};
-use voltaic_parser::parse_source;
+mod support;
+
+use support::parse_source;
 
 /// The inferred row of one definition, printed.
 fn row_of(source: &str, name: &str) -> String {

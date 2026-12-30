@@ -6,7 +6,9 @@
 
 use std::path::Path;
 use voltaic_lattice::{ALPHABET, Judgement, judgement_of, narrows, solve_with, walk};
-use voltaic_parser::parse_source;
+mod support;
+
+use support::parse_source;
 
 fn fixture() -> String {
   let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/capabilities/effects.vlt.md");

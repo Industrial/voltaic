@@ -47,6 +47,12 @@ block belongs under the type's `data`, which is its one home
 ([doc 141 §4.6](<../../../docs/141 - Names, Records and Declarations.md#46-diagnostics>)).
 `foreign_class_block` recognises the same header when its type is **not** declared here:
 a type of another file or crate, a foreign type, or a type constructor (`Monad (Result e)`).
+A block for a type this file declares is that same instance when its class is a `* -> *`
+class of this file, `Monad Parser` under `class Monad m` (`constructor_block`): the type
+fills the class's constructor parameter, which a block under `data Parser` cannot say, so
+the top level is its one home (#779). `kinded_arity` reads that from the class's
+declaration, which `arity_after` scans: its parameters, when a member applies one of them to an
+argument (`m a`).
 That block is `instance` with the word deleted, and the parser reads it as one
 ([doc 141 §4.1](<../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>), #530).
 `class_block_header` is the scan both share: it gives the header's last capitalised name and
@@ -123,15 +129,49 @@ binds_a_value p =
 pub(crate) own_type_class_block : &Parser -> Option ParseError
 own_type_class_block p =
   found = class_block_header p
-  | not p.declares_data (&found.0) = None
-  | _                              =
+  | not p.declares_data (&found.0) or constructor_block p = None
+  | _                                                     =
     message = format "the block for `{found.0}` belongs under `data {found.0}`, which this file declares"
     Some $ ParseError.with_help Code.OwnTypeClassBlock message "a class block for a type the file declares is written indented under its `data`, the class as the block's header and no `instance`: one home per instance. A top-level class block is for a type declared in another file or crate, a foreign type, or a type constructor (#530)" found.1
 
 pub(crate) foreign_class_block : &Parser -> bool
 foreign_class_block p =
-  | class_block_header p is Some found = not (p.declares_data (&found.0))
+  | class_block_header p is Some found = not (p.declares_data (&found.0)) or constructor_block p
   | _                                  = false
+
+constructor_block : &Parser -> bool
+constructor_block p =
+  line : Vec (&Token) = ((p.tokens!.iter!.skip p.position!).take_while (t -> not ends_the_line (&t.kind))).collect!
+  words : Vec String  = (line.iter!.filter_map (t -> word_of t)).collect!
+  words.len! == line.len! and words.len! >= 2 and kinded_arity p.tokens! (&words[0]) == Some (words.len! - 1)
+
+kinded_arity : &[Token] -> &str -> Option usize
+kinded_arity toks name = (toks.iter!.position (t -> t.kind == TokenKind.Kw Keyword.Class and class_named toks t.span.0 name)).and_then (at -> arity_after toks at)
+
+arity_after : &[Token] -> usize -> Option usize
+arity_after toks at =
+  rest = &toks[at + 1..toks.len!]
+  header : Vec (&Token) = (rest.iter!.take_while (t -> not ends_the_line (&t.kind))).collect!
+  after = (header.iter!.rposition (t -> t.kind == TokenKind.FatArrow)).map_or 0 (k -> k + 1)
+  head : Vec String = (header[after..header.len!].iter!.filter_map (t -> word_of t)).collect!
+  body = &rest[header.len!..rest.len!]
+  | head.is_empty! or not (body.iter!.take 2).any (t -> t.kind == TokenKind.Indent) = return None
+  params = &head[1..head.len!]
+  members : Vec (&Token) = (((body.iter!.skip_while (t -> t.kind != TokenKind.Indent)).skip 1).take_while (t -> t.kind != TokenKind.Dedent)).collect!
+  applied = (members.windows 2).any (pair -> (word_of pair[0]).is_some_and (w -> params.contains (&w)) and pair[1].kind is TokenKind.Ident _ or TokenKind.LParen)
+  | applied = Some params.len!
+  | _       = None
+
+word_of : &Token -> Option String
+word_of t =
+  | &t.kind is TokenKind.Ident text = Some text.clone!
+  | _                               = None
+
+class_named : &[Token] -> usize -> &str -> bool
+class_named toks from name =
+  line : Vec (&Token) = ((toks.iter!.skip_while (t -> t.span.0 <= from)).take_while (t -> not ends_the_line (&t.kind))).collect!
+  after = (line.iter!.rposition (t -> t.kind == TokenKind.FatArrow)).map_or 0 (k -> k + 1)
+  (line.get after).is_some_and (t -> t.kind == TokenKind.Ident name.to_string!)
 
 class_block_header : &Parser -> Option (String, Span)
 class_block_header p = 'done

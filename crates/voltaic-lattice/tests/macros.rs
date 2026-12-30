@@ -8,7 +8,9 @@
 use std::path::PathBuf;
 
 use voltaic_lattice::{Outcome, Report, solve_with, walk};
-use voltaic_parser::parse_source;
+mod support;
+
+use support::parse_source;
 
 fn solved() -> (Report, Outcome) {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/macros/typed.vlt.md");

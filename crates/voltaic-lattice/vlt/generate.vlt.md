@@ -314,7 +314,11 @@ constructors_under sig known store =
 ```
 
 `grown_globals` adds each top-level function whose solved type has no hole left, and
-`written_globals` starts from those with a complete written signature.
+`written_globals` starts from those with a complete written signature, and from each
+instance member with one under its path, `Counter::start`, with `Self` read as the
+instance's type (`associated_globals`), so a call through the type is typed
+([#788](https://github.com/Industrial/voltaic/issues/788)). A member two instances of one
+type both define is left out, since the path alone does not say which.
 
 ```voltaic
 grown_globals : &[Inferred] -> &crate.driver.Outcome -> &[(String, Ty)] -> &[String] -> Vec (String, Ty)
@@ -336,6 +340,26 @@ written_globals program skipped =
   loop
     Some item = it.next! else break
     | item is Item.Fn f and not skipped.contains (&f.name.text) and not annotation.holed_signature (&f.sig) and signature_type (&f.sig) None is Some written = found.push (f.name.text.clone!, written)
+  found.extend (associated_globals program)
+  found
+
+associated_globals : &Program -> Vec (String, Ty)
+associated_globals program =
+  found : Vec (String, Ty) = Vec.new!
+  twice : Vec String       = Vec.new!
+  it = program.items.iter!
+  loop
+    Some item = it.next! else break
+    | item is Item.Instance block and block.target.args.is_empty! and block.r#given.is_none! and block.constraints.is_empty! =
+      owner = block.target.head.text.as_str!
+      it1 = block.members.iter!
+      loop
+        Some member = it1.next! else break
+        | member is ClassMember.Method f and not annotation.holed_signature (&f.sig) and signature_type (&f.sig) (Some owner) is Some written =
+          name = format "{owner}::{f.name.text}"
+          | found.iter!.any (pair -> pair.0 == name) = twice.push name
+          | _                                        = found.push (name, written)
+  found.retain (pair -> not twice.contains (&pair.0))
   found
 ```
 

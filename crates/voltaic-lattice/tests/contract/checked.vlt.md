@@ -6,15 +6,15 @@ A program for `contract.rs`, which solves it with Lattice and checks the case it
 @voltaic::refine check = Port::parse
 data Port u16 where it.0 >= 1 and it.0 <= 49151
 
-Port::parse : u16 -> Option Port
-Port::parse n =
+Port.parse : u16 -> Option Port
+Port.parse n =
   | n >= 1 and n <= 49151 = Some $ Port n
   | _                     = None
 
 serve : u16 -> u16
 serve raw =
-  | Port::parse raw is Some port = probe port
-  Some other = Port::parse raw else return 0
+  | Port.parse raw is Some port = probe port
+  Some other = Port.parse raw else return 0
   report other
   0
 ```

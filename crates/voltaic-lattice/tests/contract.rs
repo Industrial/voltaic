@@ -17,7 +17,9 @@ use voltaic_lattice::{
   Checked, Comparison, Predicate, SUBJECT, Term, checked_types, hypotheses, hypotheses_checked,
   schema_of,
 };
-use voltaic_parser::parse_source;
+mod support;
+
+use support::parse_source;
 
 fn fixture(name: &str) -> (String, Program) {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

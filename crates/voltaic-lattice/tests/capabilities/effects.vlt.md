@@ -13,7 +13,7 @@ data Console = Console
 
 instance Log Console
   log : &Self -> String -> ()
-  log it message = println! \-> "{message}"
+  log it message = println "{message}"
 
 greet : String -> ()
 greet name = log name
@@ -26,7 +26,7 @@ visit name =
 
 visits : Vec String -> ()
 visits names =
-  mut it = names.into_iter!
+  it = names.into_iter!
   loop
     Some name = it.next! else break
     visit name
@@ -40,7 +40,7 @@ quiet name =
 
 shadowed : String -> ()
 shadowed name =
-  log = m -> println! \-> "{m}"
+  log = m -> println "{m}"
   log name
   ()
 ```

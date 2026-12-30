@@ -1198,6 +1198,7 @@ voltaic-lattice/vlt/infer_mode.vlt.md	mutations_of	diverge
 voltaic-lattice/vlt/infer_mode.vlt.md	note_named	diverge
 voltaic-lattice/vlt/infer_mode.vlt.md	note_place	diverge
 voltaic-lattice/vlt/infer_mode.vlt.md	reached_on	diverge
+voltaic-lattice/vlt/infer_mode.vlt.md	ref_mut_in	diverge
 voltaic-lattice/vlt/infer_mode.vlt.md	unit_clause	diverge
 voltaic-lattice/vlt/infer_mode.vlt.md	unit_expr	diverge
 voltaic-lattice/vlt/infer_mode.vlt.md	unit_last	diverge

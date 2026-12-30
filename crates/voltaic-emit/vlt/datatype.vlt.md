@@ -5,7 +5,7 @@
 ```voltaic
 import crate.binding.member_word
 import crate.expr.{emit_expr, field_value, unparen}
-import crate.item.{emit_clauses, generics, signature}
+import crate.item.{blanket, emit_clauses, generics, signature}
 import crate.sink.{RUST_INDENT, emit_trivia, pad}
 
 pub(crate) emit_class : &mut Sink<'_> -> &ClassDecl -> usize -> ()
@@ -470,7 +470,10 @@ emit_instance out i indent =
   | &i.r#class is Some named =
     lowered = named.rust_text!
     out.push_str (&format "{lowered} for ")
-  out.push_str (&i.target.rust_text!)
+  target =
+    | blanket (&i.target) (&i.constraints) = TypeApp.rust_name $ &i.target.head.text
+    | _                                    = i.target.rust_text!
+  out.push_str (&target)
   out.push_str " {{\n"
   it = (&i.members).into_iter!
   loop
