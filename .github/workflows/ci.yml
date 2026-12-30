@@ -243,7 +243,7 @@ jobs:
         if: matrix.shard == 'main'
         run: moon run :test
         env:
-          NEXTEST_PROFILE: gates
+          NEXTEST_PROFILE: ${{ github.event_name == 'pull_request' && 'pr' || 'gates' }}
       # Industrial/voltaic#43: `editors/zed` is a crate Zed compiles itself when
       # the extension is installed, so it is not a workspace member and no moon
       # target sees it. This is the only place its code meets Zed's API before

@@ -29,3 +29,21 @@ retries = 2
 # `watch` retries above, are inherited.
 [profile.gates]
 default-filter = 'not (package(voltaic-cli) & binary(signature_pass))'
+
+# The `pr` profile is what ci.yml's main shard runs on a pull request. It is
+# `gates` without the two seed-equality binaries, `voltaic-seed`'s
+# `across_the_turn` and `fixpoint`, which require the committed
+# `seed/voltaic-g4.wasm` to emit exactly what the tree's compiler emits. On a
+# pull request that forced every compiler change to rebuild and commit the
+# blob, and a blob is a binary git cannot merge: every pair of such pull
+# requests conflicted, and the second had to be rebased, rebuilt and tested
+# again, so the merge queue ran one pull request at a time.
+#
+# What a pull request must keep is that the seed still *bootstraps* the tree
+# (`bootstrap`'s `a_clone_without_the_generated_rust_bootstraps_from_the_seed`,
+# still run here), which is AGENTS.md's rule: a surface row the seed cannot
+# parse refreshes the seed in the same commit. Equality is checked on every
+# push to main (the `gates` profile) and by publish.yml's release gate, and
+# the seed is refreshed on main in its own commit when it lags.
+[profile.pr]
+default-filter = 'not (package(voltaic-cli) & binary(signature_pass)) and not (package(voltaic-seed) & (binary(across_the_turn) | binary(fixpoint)))'

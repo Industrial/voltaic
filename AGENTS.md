@@ -322,6 +322,15 @@ see the first bullet under *Conventions that are load-bearing* and
   are *releases*. This one is a build artifact, so the answer is two commands — and that is
   only cheap while the seed is unreleased, which is also the window in which Voltaic's
   surface still moves. `seed/SEED.md` and plan 72 leaf 6 are the full statement.
+
+  **Only that case refreshes the seed in a pull request.** A change to what the compiler
+  *emits* does not: on a pull request CI runs nextest's `pr` profile, which leaves out
+  `voltaic-seed`'s `across_the_turn` and `fixpoint` (the blob must emit exactly what the
+  tree emits) and keeps `bootstrap` (the blob must still build the tree). Equality is
+  checked on every push to main and by the release gate, and the seed is refreshed on main
+  in a commit of its own when it lags. Refreshing the blob in every pull request made every
+  two of them conflict on a binary, so they could only merge one at a time;
+  `.config/nextest.toml` has the account.
 - **Every check rustc can make, rustc makes.** Voltaic has no borrow checker and no
   exhaustiveness checker, and must never grow one. It **does** have an inference engine —
   `voltaic-lattice`, doc 86 §3 — whose job is to compute what the emitter writes down, not to
