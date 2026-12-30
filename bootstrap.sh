@@ -83,7 +83,12 @@ for entry in "${ENTRIES[@]}"; do
     # The seed prints what it could not parse to its own stderr and exits
     # non-zero. Name the crate and stop, so a rejected crate is never followed by
     # a "regenerated" line (issue #617).
-    if ! wasmtime run --dir . "$SEED" "$src" "$out"; then
+    # `CARGO_TARGET_DIR` names a directory with no `voltaic/sigs` in it, so the
+    # seed never reads a signature sidecar a previous `voltaic sig --import` left
+    # in `target/` (#791): the bootstrapped Rust is what a clean clone gets, with
+    # the cache or without it. `port.rs` generates under the same rule.
+    # `.github/workflows/ci.yml` bootstraps again after the import and diffs.
+    if ! wasmtime run --dir . --env CARGO_TARGET_DIR=target/voltaic-bootstrap-hermetic "$SEED" "$src" "$out"; then
         echo "bootstrap: error: the seed could not compile $crate from $src; its diagnostics are above." >&2
         exit 1
     fi

@@ -306,7 +306,7 @@ result_of _ = None
 
 named_error : &Ty -> &[String] -> Option String
 named_error ty generics = 'done
-  Ty::Con {
+  Ty.Con {
     name,
     ..
   } = ty else break 'done Some $ "it is not a named type".to_string!

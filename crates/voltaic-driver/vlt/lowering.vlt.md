@@ -477,7 +477,7 @@ bind_refused _           = "`closure` lowering reads exactly `bind m f = m.metho
 
 is_statement_bind : &Expr -> &str -> &str -> bool
 is_statement_bind body m k = 'done
-  Expr::Call {
+  Expr.Call {
     callee,
     args,
     ..
@@ -489,7 +489,7 @@ is_statement_bind body m k = 'done
 
 is_awaited_bind : &Expr -> &str -> &str -> bool
 is_awaited_bind body m k = 'done
-  Expr::Call {
+  Expr.Call {
     callee,
     args,
     ..
@@ -501,7 +501,7 @@ is_awaited_bind body m k = 'done
 
 is_applied_bind : &Expr -> &str -> &str -> bool
 is_applied_bind body m k = 'done
-  Expr::Call {
+  Expr.Call {
     callee,
     args,
     ..

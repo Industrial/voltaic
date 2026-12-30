@@ -389,7 +389,7 @@ returned_type decl query =
     loop
       | peeled == decl.sig.params.len! =
         break
-      Ty::Con {
+      Ty.Con {
         args,
         ..
       } = ty.clone! else return None

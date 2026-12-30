@@ -295,7 +295,7 @@ pipe_among source tokens = 'done
 
 pipe_in_holes : &str -> &Token -> Option String
 pipe_in_holes source token = 'done
-  TokenKind::Str {
+  TokenKind.Str {
     parts,
     ..
   } = &token.kind else break 'done None

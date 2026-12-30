@@ -868,7 +868,7 @@ field_read walk e =
 
 collapsed : &Expr -> Option Expr
 collapsed body = 'done
-  Expr::Block {
+  Expr.Block {
     label = None,
     body = block,
     ..

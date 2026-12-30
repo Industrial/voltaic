@@ -203,7 +203,7 @@ laid_out text e all compact indent column =
 
 relabel_one_line : &str -> &Expr -> &[Expr] -> Option String
 relabel_one_line text e all = 'done
-  Expr::Record {
+  Expr.Record {
     head,
     fields,
     base,
@@ -228,7 +228,7 @@ relabel_one_line text e all = 'done
 
 relabel_block : &str -> &Expr -> &[Expr] -> bool -> usize -> Option String
 relabel_block text e all compact indent = 'done
-  Expr::Record {
+  Expr.Record {
     head,
     fields,
     base,
@@ -280,7 +280,7 @@ redundant field =
 
 relabel_operands : &Expr -> bool
 relabel_operands e = 'done
-  Expr::Record {
+  Expr.Record {
     fields,
     base,
     ..

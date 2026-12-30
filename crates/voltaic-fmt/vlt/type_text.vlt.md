@@ -8,14 +8,21 @@ which prints an alias or an ascription from the tree's text, keeps a function ty
 in the arrow spelling, `dyn (() -> v)`, as a signature does, where the tree holds Rust's
 `dyn Fn() -> v` ([#525](<../../../docs/141 - Names, Records and Declarations.md#61-the-40-spelling>)):
 `arrow_spelled` is a type written with an arrow and no Rust function type whose words are
-the tree's but for the `Fn` or `fn` the arrow lowers to.
+the tree's but for the `Fn` or `fn` the arrow lowers to. `tree_text` is the tree's text
+of a type with `.` back in its paths when the source wrote them dotted, so a type printed
+from the tree is not respelled with `::` (#777).
 
 ```voltaic
 import voltaic_ast.TypeExpr
 import voltaic_lexer.TokenKind
 
+import crate.format.dotted_type
+
 pub(crate) type_words : &str -> String
 type_words text = type_spacing $ &voltaic_parser.juxtaposed text
+
+pub(crate) tree_text : &TypeExpr -> String
+tree_text ty = dotted_type (&ty.text) ty.span
 
 pub(crate) field_type : &TypeExpr -> &str -> String
 field_type ty source =
@@ -36,14 +43,14 @@ type_text ty source =
   as_written = raw_words ty source
   | measured $ as_written            = type_spacing $ as_written
   | same_words as_written $ &ty.text = type_words $ as_written
-  | _                                = type_words $ &ty.text
+  | _                                = type_words $ &tree_text ty
 
 pub(crate) written_type : &TypeExpr -> &str -> String
 written_type ty source =
   as_written = raw_words ty source
   | measured $ as_written               = type_spacing $ as_written
   | arrow_spelled as_written $ &ty.text = type_words $ as_written
-  | _                                   = type_words $ &ty.text
+  | _                                   = type_words $ &tree_text ty
 
 arrow_spelled : &str -> &str -> bool
 arrow_spelled written text =

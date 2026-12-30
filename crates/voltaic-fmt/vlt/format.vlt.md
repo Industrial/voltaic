@@ -296,7 +296,9 @@ constructs differently from 3.x while the parser builds the same node for both: 
 reads both spellings ([doc 138 §3.4](<../../../docs/138 - Voltaic 4 Plan of Plans.md#34-phase-2--the-additive-window>)),
 so the formatter keeps the one it was given and prints that spelling's canonical form.
 `ArityScope::written` is the text of a span. `dotted` prints a path the way it was written,
-with `.` where the source had it ([doc 141 §1](<../../../docs/141 - Names, Records and Declarations.md#11-the-40-spelling>)).
+with `.` where the source had it ([doc 141 §1](<../../../docs/141 - Names, Records and Declarations.md#11-the-40-spelling>)),
+and `dotted_type` does the same for a type's text, which the tree holds with `::`: a type
+written with `.` and no `::` is printed with `.` (#777).
 `bang_call` is a call that ended in `!`, whose unit argument spans the one byte of the `!`
 ([doc 139 §6](<../../../docs/139 - Voltaic 4 Tokens.md#61-the-40-spelling-and-the-lexing-rule>)).
 `bare_lambda` is a lambda written without its backslash (§4), `worded` whether the text
@@ -310,6 +312,12 @@ dotted text span =
   spelled : String = text.replace "::" "."
   | spelled != text and (ArityScope.written span).starts_with (&spelled) = spelled
   | _                                                                    = text.to_string!
+
+pub(crate) dotted_type : &str -> Span -> String
+dotted_type text span =
+  written = ArityScope.written span
+  | written.contains '.' and not written.contains "::" = text.replace "::" "."
+  | _                                                  = text.to_string!
 
 pub(crate) bang_call : &[Expr] -> bool
 bang_call args =

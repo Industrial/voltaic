@@ -215,7 +215,7 @@ enclosing function outside the closure, by `binder_at`.
 ```voltaic
 needs_move : &Expr -> bool -> &voltaic_lattice.Query -> bool
 needs_move closure escapes query = 'done
-  Expr::Lambda {
+  Expr.Lambda {
     body,
     is_move,
     span,
@@ -255,7 +255,7 @@ binder_at name offset closure query =
 copied : &voltaic_lattice.Local -> &voltaic_lattice.Query -> bool
 copied binder query = 'done
   | query.type_at binder.span.0 is Some typing =
-    voltaic_lattice::Ty::Con {
+    voltaic_lattice.Ty.Con {
       name,
       ..
     } = typing.ty else break 'done false

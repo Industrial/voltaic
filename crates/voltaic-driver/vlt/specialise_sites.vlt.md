@@ -163,7 +163,7 @@ mark_clause clause head plan = 'done
         | &s.expr is Expr.Draw { .. } = true
         | _                           = false)
       | not drawn and &split.0.expr is Expr.Call { callee, span, .. } and callee.as_ref! is Expr.Ident id and id.text == "bind" and head is Some written = plan.tails.borrow_mut!.push (*span, written.to_string!)
-      Expr::Do {
+      Expr.Do {
         body,
         form,
         span,

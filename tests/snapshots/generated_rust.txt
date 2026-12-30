@@ -3556,6 +3556,27 @@ const fn add(a: i32, b: i32) -> i32 {
 fn main() {
     let x = add(1, "two");
 }
+=== crates/voltaic-cli/tests/lint/deref_coercion.vlt.md
+//! # deref_coercion
+//!
+//! #773: a body whose type derefs to the written type is no `VLT1004`. Each arm
+//! yields a `&String` against the signature's `&str`, which rustc coerces, so
+//! Lattice reports nothing and the expected output is empty.
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Tag {
+    Named(String),
+    Other(String),
+}
+#[allow(unused_imports)]
+use Tag::*;
+
+pub fn label(t: &Tag) -> &str {
+    match t {
+        Tag::Named(n) => n,
+        Tag::Other(n) => n,
+    }
+}
 === crates/voltaic-cli/tests/lint/lattice_conflict.vlt.md
 //! # lattice_conflict
 //!
@@ -22777,6 +22798,38 @@ impl Lint {
         l.code() + 100
     }
 }
+=== crates/voltaic-fmt/tests/fmt/dotted_let_else.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Shape {
+    Circle { r: i32, d: i32 },
+    Square(i32),
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+fn area(shape: Shape) -> i32 {
+    let Shape::Circle { r, d } = shape else {
+        return 0;
+    };
+    let xs = {
+        let __vlt_t: Vec<&crate::Shape> = Vec::from([shape]);
+        __vlt_t
+    };
+    let y = 3 as std::primitive::i32;
+    r + d + y
+}
+
+fn kept(shape: Shape) -> i32 {
+    let Shape::Circle { r, d } = shape else {
+        return 0;
+    };
+    let xs = {
+        let __vlt_t: Vec<&crate::Shape> = Vec::from([shape]);
+        __vlt_t
+    };
+    let y = 3 as std::primitive::i32;
+    r + d + y
+}
 === crates/voltaic-fmt/tests/fmt/else_if.canonical.vlt
 // C1: an `else` holding only an `if` is nested, never folded to `else if`.
 
@@ -23521,6 +23574,35 @@ type Third = u8;
 
 fn main() {
     ();
+}
+=== crates/voltaic-fmt/tests/fmt/labelled_row.vlt
+fn pick(n: i32) -> i32 {
+    if n > 0 {
+        'done: {
+            if n > 5 {
+                break 'done 1;
+            } else {
+                ();
+            }
+            2
+        }
+    } else {
+        0
+    }
+}
+
+fn sort(o: Option<i32>) -> i32 {
+    match o {
+        Some(n) => 'done: {
+            if n > 5 {
+                break 'done 1;
+            } else {
+                ();
+            }
+            2
+        }
+        None => 0,
+    }
 }
 === crates/voltaic-fmt/tests/fmt/ladder_rows.canonical.vlt
 // F3, ladders: a ladder (`x =` then `| c = e` rows) follows the guard rule.

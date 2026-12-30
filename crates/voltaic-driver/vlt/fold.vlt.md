@@ -180,7 +180,7 @@ parameters ty =
   loop
     | not rest.is_arrow! =
       break
-    Ty::Con {
+    Ty.Con {
       args,
       ..
     } = rest.clone! else break
@@ -206,13 +206,13 @@ fold_site e table =
 
 folded : &Expr -> &Arities -> Option Expr
 folded e table = 'done
-  Expr::Call {
+  Expr.Call {
     callee,
     args,
     span,
     ..
   } = e else break 'done None
-  Expr::Call {
+  Expr.Call {
     callee = inner,
     args = inner_args,
     ..
@@ -265,7 +265,7 @@ nullary_replacement e names = 'done
     is_dollar: false
     span: id.span)
   | e is Expr.Call { callee, args, is_dollar, span } =
-    Expr::Call {
+    Expr.Call {
       callee = inner,
       args = held,
       span = at,

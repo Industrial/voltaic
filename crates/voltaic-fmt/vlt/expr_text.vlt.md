@@ -6,7 +6,7 @@ the expression binds looser than its context needs. It covers every `Expr` form.
 ```voltaic
 import crate.format.{ArityScope, bang_call, bare_lambda, dotted, worded, worded_not}
 import crate.stmt_text.{aligned_rows, block_text, case_text, code_text, condition_text, indent_text, ladder_arm, ladder_text}
-import crate.type_text.{type_words, written_type}
+import crate.type_text.{tree_text, type_words, written_type}
 
 pub expr_text : &Expr -> u8 -> usize -> &str -> String
 expr_text expr required indent source =
@@ -95,7 +95,7 @@ expr_text expr required indent source =
   | expr is Expr.MacroVerbatim { name, open, body, indented, .. }                                                                        = macro_verbatim_text name (*open) body (*indented) indent
   | expr is Expr.Ascribe { inner, ty, .. }                                                                                               = format "{(operand inner 0 indent source)} : {(written_type ty source)}"
   | expr is Expr.Quantity { value, unit, .. }                                                                                            = format "{(expr_text value 0 indent source)} {unit.text}"
-  | expr is Expr.Cast { inner, ty, .. }                                                                                                  = format "{(operand inner 24 indent source)} as {(type_words (&ty.text))}"
+  | expr is Expr.Cast { inner, ty, .. }                                                                                                  = format "{(operand inner 24 indent source)} as {(type_words (&tree_text ty))}"
   | expr is Expr.Is { inner, pattern, .. }                                                                                               = format "{(operand inner 11 indent source)} is {(crate.pattern_text.pattern_text pattern)}"
   | expr is Expr.ModeAscribe { inner, mode, .. }                                                                                         = format "{(operand inner u8.MAX indent source)}@{mode.text}"
   | expr is Expr.StrLit { .. } or Expr.RawLit { .. } or Expr.Num { .. } or Expr.Char { .. } or Expr.StrInterp { .. }                     = literal_text expr source
@@ -388,9 +388,10 @@ lambda_text params body is_move indent source =
 pub(crate) param_text : &Param -> String
 param_text param =
   | &param.ty is Some ty =
-    shown = type_words $ &ty.text
-    | voltaic_parser.juxtaposed (&ty.text) != ty.text = format "{param.name.text} : ({shown})"
-    | _                                               = format "{param.name.text} : {shown}"
+    text  = tree_text ty
+    shown = type_words $ &text
+    | voltaic_parser.juxtaposed (&text) != text = format "{param.name.text} : ({shown})"
+    | _                                         = format "{param.name.text} : {shown}"
   | &param.ty is None    = param.name.text.clone!
 
 pub(crate) literal_text : &Expr -> &str -> String
@@ -688,7 +689,7 @@ bare_lambda_text params body is_move indent source =
 
 bare_param_text : &Param -> String
 bare_param_text param =
-  | &param.ty is Some ty = format "({param.name.text} : {(type_words $ &ty.text)})"
+  | &param.ty is Some ty = format "({param.name.text} : {(type_words $ &tree_text ty)})"
   | &param.ty is None    = param.name.text.clone!
 ```
 

@@ -228,6 +228,25 @@ jobs:
         run: ./bootstrap.sh
       - name: Import the standard library's signatures into target/ (doc 138 R6)
         run: cargo run --locked -q -p voltaic-cli -- sig --import --std
+      # Industrial/voltaic#791: the first bootstrap ran with no target/voltaic,
+      # this one with the sidecars just imported. The generated Rust must not
+      # depend on that cache, or a check that passes on a warm checkout fails here.
+      - name: The bootstrap is the same with target/voltaic/sigs present (#791)
+        if: matrix.shard == 'main'
+        run: |
+          set -euo pipefail
+          cold="$RUNNER_TEMP/bootstrap-cold"
+          mkdir -p "$cold"
+          crates=$(sed -e 's/#.*//' seed/GENERATION | awk 'NF { print $1 }')
+          for crate in $crates; do cp -r "crates/$crate/src" "$cold/$crate"; done
+          ./bootstrap.sh >/dev/null
+          for crate in $crates; do
+            if ! diff -r "$cold/$crate" "crates/$crate/src"; then
+              echo "::error::crates/$crate/src differs once target/voltaic/sigs exists (#791)"
+              exit 1
+            fi
+          done
+          echo "the bootstrapped Rust is the same with and without target/voltaic/sigs"
       - name: moon sync
         run: moon sync
       - name: 'moon run :check'

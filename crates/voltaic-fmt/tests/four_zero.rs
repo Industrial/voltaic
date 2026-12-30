@@ -164,3 +164,26 @@ fn an_attribute_keeps_its_dotted_path() {
   let source = read("dotted_attribute.vlt");
   assert_eq!(format(&source), source);
 }
+
+/// #777: a let-else record pattern and a type path keep the spelling they were
+/// written in. `dotted_let_else.vlt` writes `Shape.Circle {…}`, `crate.Shape` in
+/// an ascription and `std.primitive.i32` in a cast, which came back with `::`,
+/// and then the same three with `::`, which keep it.
+#[test]
+fn a_record_pattern_and_a_type_path_stay_dotted() {
+  let source = read("dotted_let_else.vlt");
+  assert_eq!(format(&source), source);
+}
+
+/// #778: a labelled block that is a row's body stays on its own line under the
+/// row, as `labelled_row.vlt` writes it, in a guard row and a pattern row.
+/// Printed on the row header, `| n > 0 = 'done`, the rows after it no longer
+/// parse.
+#[test]
+fn a_row_keeps_its_labelled_block_under_it() {
+  let source = read("labelled_row.vlt");
+  let printed = format(&source);
+  assert_eq!(printed, source);
+  let reparsed = voltaic_parser::parse_source(&printed).expect("the output should re-parse");
+  assert_eq!(voltaic_fmt::format(&reparsed, &printed), printed);
+}

@@ -98,7 +98,7 @@ the cursor's `.next ()`, which is not a longer name's.
 ```voltaic
 cursor_edits : &Expr -> &str -> Vec (usize, usize, String)
 cursor_edits e text = 'done
-  Expr::For {
+  Expr.For {
     source,
     cursor,
     into_iter,

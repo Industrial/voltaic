@@ -12,7 +12,7 @@ import crate.format.{ArityScope, merged_imports}
 import crate.instance_text.{continues_its_line, instance_text, items_text, leading_lines, members_text, owned_signature, same_line, signature_line, visibility_text}
 import crate.pattern_text.{pattern_argument, pattern_text}
 import crate.stmt_text.{block_text, column_targets, comment_text, condition_text, indent_text, last_width, stmt_text, stmts_text, trivia_text}
-import crate.type_text.{field_type, written_type}
+import crate.type_text.{field_type, tree_text, written_type}
 
 pub item_text : &Item -> usize -> &str -> String
 item_text item indent source = item_text_led item (voltaic_ast.leading item) indent source
@@ -326,7 +326,7 @@ errors_text decl indent =
     heads : Vec String = (decl.variants.iter!.map (variant ->
       mut head =
         | variant.from =
-          path = variant.fields.first!.map_or String.new! (ty -> ty.text.clone!)
+          path = variant.fields.first!.map_or String.new! tree_text
           format "from {path} as {variant.name.text}"
         | _            = variant.name.text.clone!
       | not variant.from =
@@ -334,7 +334,7 @@ errors_text decl indent =
         loop
           Some ty = it.next! else break
           head.push ' '
-          head.push_str (&ty.text)
+          head.push_str (&tree_text ty)
       head)).collect!
     width = (heads.iter!.map String.len).max!.unwrap_or 0
     rows : Vec String = ((heads.iter!.zip (&decl.variants)).map (row ->

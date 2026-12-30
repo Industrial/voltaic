@@ -99,7 +99,7 @@ check_fn f plan parameters =
 
 pub(crate) check_site : &mut Expr -> &Plan -> ()
 check_site e plan = 'done
-  Expr::Comprehension {
+  Expr.Comprehension {
     element,
     qualifiers,
     container,
@@ -330,7 +330,7 @@ called_type query candidate callee = 'done
     loop
       | not ty.is_arrow! =
         break 'done Some ty
-      Ty::Con {
+      Ty.Con {
         args,
         ..
       } = ty.clone! else break 'done None
@@ -371,7 +371,7 @@ sendable program ty depth = 'done
   | _         =
     | ty is Ty.Nil = true
     | _            =
-      Ty::Con {
+      Ty.Con {
         name,
         args,
       } = ty else break 'done false

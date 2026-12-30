@@ -1047,6 +1047,7 @@ voltaic-fmt/vlt/expr_text.vlt.md	takes_a_postfix	diverge
 voltaic-fmt/vlt/format.vlt.md	arity_of	diverge
 voltaic-fmt/vlt/format.vlt.md	arity_of	diverge
 voltaic-fmt/vlt/format.vlt.md	bare_lambda	diverge
+voltaic-fmt/vlt/format.vlt.md	dotted_type	diverge
 voltaic-fmt/vlt/format.vlt.md	format	diverge
 voltaic-fmt/vlt/format.vlt.md	format_items	diverge
 voltaic-fmt/vlt/format.vlt.md	format_keeping_ladders	diverge

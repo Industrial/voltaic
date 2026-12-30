@@ -26,6 +26,7 @@ lent_arguments : &Ty -> &[Ty] -> &crate::declarations::Declarations -> bool -> &
 lent_by : &Ty -> &Ty -> Option<String> ! none @ wanted shared, seen shared
 refers : &Ty -> Option<(String, String)> ! none @ wanted shared
 is_contradiction : &Store -> &Failure -> bool @ store shared, failure shared
+derefs : &Ty -> &Ty -> bool @ left shared, right shared
 arrow_of : &[Ty] -> &Ty -> Ty ! mut built @ args shared, result shared
 MAX_ROUNDS : u32
 NUMERIC : [&str; 14]
@@ -43,7 +44,7 @@ hash vh1:ea6318c9f4a4084ce5f80d478043e90e91a2d5e0ff63a132bfb4e1fe1c306352 MAX_RO
 hash vh1:535221c4a593c55a9cfa033d9886aa67bbe4ce65c18911d1ca94549f0160e6cc Failure
 hash vh1:e24c343cd160ec77c235ecd79ed2cc43c3d91f6147782ba1e7b86f7d253c9272 Outcome
 hash vh1:c90fe28f716b0acf31c0b45a3eaa4452bd6933cd5a54f955f70ad10a7a927ba3 Outcome::resolved
-hash vh1:e29ab119768201c82353fe3636f3092a32e52c0cafc7452a516ad937f0b9df6e Outcome::contradictions
+hash vh1:1fd43193298ca4546f86093eee6a8a658d5f82d7d4f33bf71c88b6bc874008e4 Outcome::contradictions
 hash vh1:f557a44d2e23c7770d619ffafa697f281d81b9d021bed0ee94277ee29929ca66 Outcome::is_solved
 hash vh1:b75843ca6523e801f6649db1bf2d1cfc949e2e5ee7d8e644991d3246df09e393 solve
 hash vh1:6e958126e7a4a6aff79161612beeb38a12d22fef0fbfc4e934e07c82b0d5a146 solve_with
@@ -52,5 +53,5 @@ hash vh1:ae1db0a362c1fad554c19d3545dd7233e63c0b2585ab7191119abb00b14bd8f0 NUMERI
 hash vh1:380940a092aee0a0b7179ff2fb5a91a0131d7aa49aadf66f9191b6fea806baa3 receiver_owner
 hash vh1:fa117defa9108a2a1d974359529fec4510b5e2b9c291185243fd7e6616a7cdeb receivers
 hash vh1:c1289354568e9cbe4070d0126bb2aca1a0e737e37c2526719eb761dc1d89f529 owner_of
-hash vh1:c8c4a49474ced5f2a3bc1dc22ffe6d39150a734b72e56d3dc0c68549366b6509 is_contradiction
+hash vh1:108cde487b0db104c2147480a79faf648381c72d2b2d087e2e59f982c6a767c3 is_contradiction
 hash vh1:f84c529734295fb472455029b887ad1f18eb8d4d1c67eb18f3f4c61fb5e3cafd arrow_of

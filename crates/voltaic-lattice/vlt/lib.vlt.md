@@ -127,7 +127,7 @@ pub import kind.check as check_kinds
 pub import kind.{KindError, KindFault, class_arity, constructor_variables, is_higher_kinded, wrapped_parameters}
 pub import mode.Mode
 pub import predicate.{Application, Bits, Comparison, Fit, LEN, Predicate, Term, integer_kind}
-pub import prelude::WRITTEN as PROPAGATED
+pub import prelude.WRITTEN as PROPAGATED
 pub import prelude.{PropagationReading, legacy_reading, propagates}
 pub import promise.{Ensured, Promise, RESULT, Stated, checks_at_run_time, ensured_in, ensured_published, is_checked, mention_root, parameter_at, promise_of, read_linear, stated_contracts}
 pub import provenance.Provenance

@@ -270,7 +270,7 @@ wrappers_at held args = 'done
     Some pair = it.next! else break
     | not held.params.contains pair.0 = ()
     | _                               =
-      Ty::Con {
+      Ty.Con {
         name,
         args,
       } = pair.1 else break 'done None

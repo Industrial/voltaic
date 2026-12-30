@@ -290,7 +290,7 @@ walk_typed scope ty =
 
 undollar : &mut Expr -> ()
 undollar e = 'done
-  Expr::Call {
+  Expr.Call {
     is_dollar,
     ..
   } = e else break 'done ()
@@ -537,13 +537,13 @@ canonical_call e =
 
 method_call : &mut Expr -> ()
 method_call e = 'done
-  Expr::Call {
+  Expr.Call {
     callee,
     args,
     span,
     ..
   } = e else break 'done ()
-  Expr::Field {
+  Expr.Field {
     recv,
     name,
     ..

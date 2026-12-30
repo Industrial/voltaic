@@ -1,0 +1,25 @@
+data Shape
+  = Circle
+    r i32
+    d i32
+  | Square i32
+
+area : Shape -> i32
+area shape =
+  Shape.Circle {
+    r,
+    d,
+  } = shape else return 0
+  xs = [shape] : Vec (&crate.Shape)
+  y  = 3 as std.primitive.i32
+  r + d + y
+
+kept : Shape -> i32
+kept shape =
+  Shape::Circle {
+    r,
+    d,
+  } = shape else return 0
+  xs = [shape] : Vec (&crate::Shape)
+  y  = 3 as std::primitive::i32
+  r + d + y

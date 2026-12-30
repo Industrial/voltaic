@@ -134,8 +134,19 @@ fn collect(dir: &Path, into: &mut Vec<PathBuf>) {
 }
 
 /// `voltaic build` on one file, then rustfmt with the repository's config.
+///
+/// **It reads no signature sidecars** (#791). `bootstrap.sh` runs the seed with
+/// no `target/voltaic/sigs`, as CI does before `voltaic sig --import --std`, so a
+/// `mut` only std's signatures prove (a cursor stepped inside its own loop) is
+/// absent from the bootstrapped tree. Generating with the cache in view made
+/// this test and `VOLTAIC_UPDATE=1` agree with a warm checkout and disagree with
+/// a clean clone, which rustc then rejected with E0596. `CARGO_TARGET_DIR`
+/// points the compiler's `sigs_dir` at a directory that holds none, so this
+/// generates exactly what the bootstrap does, whatever the local cache holds.
 fn generate(vlt: &Path) -> String {
+  let hermetic = workspace_root().join("target/voltaic-port-hermetic");
   let out = Command::new(env!("CARGO_BIN_EXE_voltaic"))
+    .env("CARGO_TARGET_DIR", &hermetic)
     .arg("build")
     .arg(vlt)
     .output()

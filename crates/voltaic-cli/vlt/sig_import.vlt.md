@@ -212,10 +212,10 @@ read_crate : &Path -> bool -> Result Crate String
 read_crate json plain =
   shown = json.display!.to_string!
   text  = (std.fs.read_to_string json).map_err (e -> format "error: cannot read {shown}: {e}")
-  value = (serde_json.from_str $ &text : Result Value serde_json::Error).map_err (e -> format "error: {shown} is not JSON: {e}")
+  value = (serde_json.from_str $ &text : Result Value (serde_json.Error)).map_err (e -> format "error: {shown} is not JSON: {e}")
   found = ((value.get "format_version").and_then (v -> v.as_u64!)).unwrap_or 0
   | found != u64.from voltaic_driver.RUSTDOC_FORMAT = Err $ refusal (&shown) found plain
-  | _                                               = ~(serde_json.from_value value : Result Crate serde_json::Error).map_err (e -> format "error: {shown} says rustdoc format {found} but does not read as it: {e}")
+  | _                                               = ~(serde_json.from_value value : Result Crate (serde_json.Error)).map_err (e -> format "error: {shown} says rustdoc format {found} but does not read as it: {e}")
 ```
 
 `std_json_dir` is the nightly's `rust-docs-json` directory, and `import_std` converts
@@ -585,7 +585,7 @@ positions_of for_ =
   | _                                                            =
     | for_ is Type.ResolvedPath p =
       | &p.args is Some written =
-        GenericArgs::AngleBracketed {
+        GenericArgs.AngleBracketed {
           args,
           ..
         } = written.as_ref! else return found
@@ -683,13 +683,13 @@ equated_of generics variables placed =
 
 item_equation : &GenericBound -> Option (&Type)
 item_equation bound =
-  GenericBound::TraitBound {
+  GenericBound.TraitBound {
     trait_,
     ..
   } = bound else return None
   | not (trait_.path.rsplit "::").next!.is_some_and (last -> last.ends_with "Iterator") = None
   | _                                                                                   =
-    GenericArgs::AngleBracketed {
+    GenericArgs.AngleBracketed {
       constraints,
       ..
     } = trait_.args.as_deref!? else return None
@@ -796,7 +796,7 @@ deref_row krate block placed own reached crate_name family =
   loop
     Some member_id = it.next! else break
     | krate.index.get member_id is Some member =
-      ItemEnum::AssocType {
+      ItemEnum.AssocType {
         type_,
         ..
       } = &member.inner else continue

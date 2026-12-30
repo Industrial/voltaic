@@ -283,7 +283,7 @@ lower_const plan c =
 
 lower_top : &Plan -> &mut ConstDecl -> ()
 lower_top plan c = 'done
-  Expr::Comprehension {
+  Expr.Comprehension {
     element,
     qualifiers,
     container,
@@ -335,7 +335,7 @@ are not `const`. `draw_loop` builds one loop per drawn name.
 ```voltaic
 pub(crate) lower_site : &mut Expr -> &Plan -> ()
 lower_site e plan = 'done
-  Expr::Dot {
+  Expr.Dot {
     recv,
     name,
     args,
@@ -343,7 +343,7 @@ lower_site e plan = 'done
   } = e else break 'done ()
   | name.text != "fold" or args.len! != 2 = ()
   | _                                     =
-    Expr::Lambda {
+    Expr.Lambda {
       params,
       body,
       ..

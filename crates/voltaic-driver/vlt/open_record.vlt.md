@@ -236,7 +236,7 @@ record_site e plan = 'done
     ()
   | _                =
     | field_of e plan is Some found =
-      Expr::Field {
+      Expr.Field {
         recv,
         name,
         ..
@@ -300,7 +300,7 @@ compares _ = false
 
 field_of : &Expr -> &Plan -> Option (Span, String)
 field_of e plan = 'done
-  Expr::Field {
+  Expr.Field {
     recv,
     name,
     span,

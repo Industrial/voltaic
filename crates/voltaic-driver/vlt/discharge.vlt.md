@@ -218,7 +218,7 @@ cheap e =
 lower_else : &mut Expr -> &Plan -> ()
 lower_else e plan = 'done
   at = e.span!
-  Expr::Binary {
+  Expr.Binary {
     lhs,
     rhs,
     ..

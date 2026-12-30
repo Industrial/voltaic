@@ -10,10 +10,10 @@ import voltaic_ast.ConstructorFields
 import voltaic_lexer.{Trivia, TriviaKind}
 
 import crate.expr_text.expr_text
-import crate.format.{ArityScope, import_group}
+import crate.format.{ArityScope, dotted, import_group}
 import crate.item_text.{fn_text, item_text_led}
 import crate.stmt_text.{indent_text, trivia_text}
-import crate.type_text.{signature_spacing, signature_types, type_words}
+import crate.type_text.{signature_spacing, signature_types, tree_text, type_words}
 
 pub(crate) owned_signature : &FnDecl -> String -> String
 owned_signature decl signature =
@@ -59,12 +59,12 @@ instance_text decl indent source =
 
 pub(crate) target_text : &TypeApp -> String
 target_text target =
-  out = target.head.text.clone!
+  out = dotted (&target.head.text) target.head.span
   it = (&target.args).into_iter!
   loop
     Some arg = it.next! else break
     out.push ' '
-    out.push_str (&arg.text)
+    out.push_str (&dotted (&arg.text) arg.span)
   out
 ```
 
@@ -481,14 +481,14 @@ member_text_led member lead indent source =
   | member is ClassMember.AssocType { name, generics, value, .. }        =
     params = generics.as_ref!.map_or "" String.as_str
     defined =
-      | value is Some ty = format " = {(type_words (&ty.text))}"
+      | value is Some ty = format " = {(type_words (&tree_text ty))}"
       | value is None    = String.new!
     format "{out}{pad}type {name.text}{params}{defined}"
   | member is ClassMember.AssocConst { name, ty, value, visibility, .. } =
     assigned =
       | value is Some v = format " = {(expr_text v 0 indent source)}"
       | value is None   = String.new!
-    format "{out}{pad}{(visibility_text visibility)}const {name.text} : {(type_words (&ty.text))}{assigned}"
+    format "{out}{pad}{(visibility_text visibility)}const {name.text} : {(type_words (&tree_text ty))}{assigned}"
   | member is ClassMember.Method decl                                    = format "{out}{pad}{(fn_text decl indent source)}"
 
 pub(crate) same_line : &str -> usize -> usize -> bool

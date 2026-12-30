@@ -254,7 +254,7 @@ owner_of f last =
 
 receiver_type : &Pattern -> Option String
 receiver_type p = 'done
-  Pattern::Receiver {
+  Pattern.Receiver {
     ty,
     ..
   } = p else break 'done None
@@ -509,7 +509,7 @@ head scope id member = 'done
 
 legacy_path : &Expr -> bool
 legacy_path e = 'done
-  Expr::Path {
+  Expr.Path {
     text,
     span,
   } = e else break 'done false

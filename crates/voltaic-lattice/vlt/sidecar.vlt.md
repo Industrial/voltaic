@@ -298,7 +298,7 @@ annotated typed row owner =
     loop
       | not rest.is_arrow! =
         break
-      Ty::Con {
+      Ty.Con {
         args,
         ..
       } = rest.clone! else break
