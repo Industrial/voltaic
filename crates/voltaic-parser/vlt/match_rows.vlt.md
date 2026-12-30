@@ -55,7 +55,7 @@ match_rows rows end =
       | row.0 is Some cond =
         mut operands = cond.operands
         first        = operands.remove 0
-        ConditionOperand::Pattern {
+        ConditionOperand.Pattern {
           pattern,
           source,
         } = first else unreachable "a folded row opens on a pattern test"

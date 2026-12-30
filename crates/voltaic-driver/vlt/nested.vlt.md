@@ -38,7 +38,7 @@ callee_of _ = None
 pub(crate) inner_of : &Stmt -> Option Expr
 inner_of stmt = 'done
   | &stmt.expr is Expr.Binding b =
-    Expr::Call {
+    Expr.Call {
       callee,
       args,
       ..

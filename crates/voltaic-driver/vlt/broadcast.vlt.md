@@ -48,7 +48,7 @@ arrays of a known length, `scaled` for a collection and a scalar.
 ```voltaic
 pub(crate) lower_site : &mut Expr -> &Plan -> ()
 lower_site e plan = 'done
-  Expr::Binary {
+  Expr.Binary {
     op,
     lhs,
     rhs,

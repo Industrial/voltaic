@@ -554,7 +554,7 @@ lent_in : &Expr -> &Program -> &Path -> &voltaic_lattice.Query -> Vec (Span, boo
 lent_in call program from query = 'done
   | call is Expr.Dot { name, args, span, .. } = lent_from args.as_slice! (method_parameters (&name.text) (*span) query) query
   | _                                         =
-    Expr::Call {
+    Expr.Call {
       callee,
       args,
       ..
@@ -589,7 +589,7 @@ parameters_of name program from query = 'done
     found = Vec.new!
     at    = declared.1.clone!
     loop
-      Ty::Con {
+      Ty.Con {
         name = arrow,
         args,
       } = at.clone! else break
@@ -646,7 +646,7 @@ readable_parameters arrow receiver =
   found = Vec.new!
   at    = arrow.clone!
   loop
-    Ty::Con {
+    Ty.Con {
       name,
       args,
     } = at.clone! else break
@@ -672,7 +672,7 @@ no argument of most method calls, takes the type of its binder (`bound_type`).
 lent_as : &Expr -> &Option Ty -> &voltaic_lattice.Query -> Option (bool, bool)
 lent_as arg param query = 'done
   declared = param.as_ref!?
-  Ty::Con {
+  Ty.Con {
     name,
     args,
   } = declared else break 'done None
@@ -844,7 +844,7 @@ takes_arguments t =
 written_in : &Expr -> &Program -> &Path -> &voltaic_lattice.Query -> Vec (Span, Span)
 written_in call program from query = 'done
   found = Vec.new!
-  Expr::Call {
+  Expr.Call {
     callee,
     args,
     ..

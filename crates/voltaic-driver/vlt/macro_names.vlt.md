@@ -240,7 +240,7 @@ macro_site e known =
 recognised : &Expr -> &MacroScope -> Option Expr
 recognised e known = 'done
   | e is Expr.Call { callee, args, is_dollar, span } and *is_dollar and callee.as_ref! is Expr.MacroCall { .. } =
-    Expr::MacroCall {
+    Expr.MacroCall {
       name,
       args = held,
       ..

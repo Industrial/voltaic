@@ -85,7 +85,7 @@ literal_of : &Expr -> &Plan -> Option (Span, String)
 literal_of e plan = 'done
   | e is Expr.Num { text, span }                               = Some (*span, text.replace "_" "")
   | e is Expr.Unary { op, operand, .. } and *op == UnaryOp.Neg =
-    Expr::RustHatch {
+    Expr.RustHatch {
       span,
       ..
     } = operand.as_ref! else break 'done None

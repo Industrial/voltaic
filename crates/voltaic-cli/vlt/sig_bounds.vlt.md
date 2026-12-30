@@ -24,7 +24,7 @@ assoc_of krate block variables start reached crate_name family =
   loop
     Some member_id = it.next! else break
     | krate.index.get member_id is Some member =
-      ItemEnum::AssocType {
+      ItemEnum.AssocType {
         type_,
         ..
       } = &member.inner else continue
@@ -63,7 +63,7 @@ closure_of bounds =
   it = bounds.iter!
   loop
     Some bound = it.next! else break
-    GenericBound::TraitBound {
+    GenericBound.TraitBound {
       trait_,
       ..
     } = bound else continue
@@ -77,7 +77,7 @@ closure_of bounds =
 
 pub(crate) arrow_text : &Crate -> &GenericArgs -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 arrow_text krate called variables own reached crate_name family =
-  GenericArgs::Parenthesized {
+  GenericArgs.Parenthesized {
     inputs,
     output,
   } = called else return None
@@ -106,7 +106,7 @@ is_from krate named = (krate.paths.get (&named.id)).is_some_and (s -> s.path.joi
 pub(crate) converted_from : &Crate -> &rustdoc_types.Path -> &[(Id, String)] -> &str -> &[(String, String)] -> String
 converted_from krate named reached crate_name family =
   | &named.args is Some written =
-    GenericArgs::AngleBracketed {
+    GenericArgs.AngleBracketed {
       args,
       ..
     } = written.as_ref! else return "*".to_string!
@@ -231,7 +231,7 @@ path_text : &Crate -> &rustdoc_types.Path -> &[String] -> &Own -> &[(Id, String)
 path_text krate p variables self_text reached crate_name family =
   head = type_head krate p reached crate_name family
   | &p.args is Some written =
-    GenericArgs::AngleBracketed {
+    GenericArgs.AngleBracketed {
       args,
       constraints,
     } = written.as_ref! else return None

@@ -88,7 +88,7 @@ open_error whole =
   loop
     | not ret.is_arrow! =
       break
-    Ty::Con {
+    Ty.Con {
       args,
       ..
     } = ret.clone! else break

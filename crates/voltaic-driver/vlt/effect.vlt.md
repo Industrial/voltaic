@@ -149,7 +149,7 @@ effect_site e plan = 'done
     close body plan
     ()
   | _                                                       =
-    Expr::Call {
+    Expr.Call {
       callee,
       args,
       span,

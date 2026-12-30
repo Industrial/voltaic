@@ -176,7 +176,7 @@ pub(crate) data Machine
 
   pub(crate) transition : &Next -> Span -> Expr
   transition next span = 'done
-    Next::Goto {
+    Next.Goto {
       target,
       fields,
       bump,

@@ -87,7 +87,7 @@ finds the type Lattice gave the operand of a `?`.
 ```voltaic
 declared_error : &Ty -> &Declarations -> Option String
 declared_error written known = 'done
-  Ty::Con {
+  Ty.Con {
     name,
     args,
   } = known.expand written else break 'done None
@@ -103,7 +103,7 @@ raised_error store outcome known at = 'done
     | &c.obligation is Obligation.Payload { recv, shape, .. } =
       | not is_result shape = ()
       | _                   =
-        Ty::Con {
+        Ty.Con {
           name,
           args,
         } = known.expand (&outcome.resolved recv) else break 'done None
@@ -119,7 +119,7 @@ raised_error store outcome known at = 'done
 ```voltaic
 nominal : &Ty -> Option String
 nominal t = 'done
-  Ty::Con {
+  Ty.Con {
     name,
     args,
   } = t else break 'done None

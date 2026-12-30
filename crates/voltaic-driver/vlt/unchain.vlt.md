@@ -94,7 +94,7 @@ chain_of expr = 'done
       | inner.0 != "filter" and inner.0 != "map" =
         break
       [function] = real inner.2 else break 'done None
-      Expr::Lambda {
+      Expr.Lambda {
         params,
         body,
         ..
@@ -130,7 +130,7 @@ method_call : &Expr -> Option (&str, &Expr, &[Expr])
 method_call expr = 'done
   | expr is Expr.Dot { recv, name, args, .. } = Some (name.text.as_str!, recv.as_ref!, args.as_slice!)
   | expr is Expr.Call { callee, args, .. }    =
-    Expr::MethodRef {
+    Expr.MethodRef {
       name,
       ..
     } = bare callee else break 'done None

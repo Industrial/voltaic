@@ -414,7 +414,7 @@ std_sidecar path text =
     *held = Some (key, read.clone!)
     read
 
-type StdHeld = Option ((PathBuf, usize, Option std::time::SystemTime), (voltaic_lattice::Sidecar, Vec (String, String)))
+type StdHeld = Option ((PathBuf, usize, Option (std.time.SystemTime)), (voltaic_lattice.Sidecar, Vec (String, String)))
 
 rust """
   static STD_SIDECAR: std::sync::Mutex<StdHeld> = std::sync::Mutex::new(None);

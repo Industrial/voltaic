@@ -107,7 +107,7 @@ effect_parameters definitions program outcome =
         it2 = f.sig.params.iter!.enumerate!
         loop
           Some p = it2.next! else break
-          Ty::Con {
+          Ty.Con {
             args,
             ..
           } = rest.clone! else break
@@ -161,7 +161,7 @@ be computed again outside this loop; `parameters_of` looks up one function's
 parameters.
 
 ```voltaic
-pub type RowTable = Vec (String, crate::row::Row)
+pub type RowTable = Vec (String, crate.row.Row)
 
 pub row_scope : &[Inferred] -> &[crate.error_union.ErrorUnion] -> &Program -> &crate.driver.Outcome -> (RowTable, Vec (String, RowTable))
 row_scope definitions unions program outcome =
@@ -273,7 +273,7 @@ receiver_type f owner path known =
     it = path.iter!.skip 1
     loop
       Some step = it.next! else break
-      Ty::Con {
+      Ty.Con {
         name,
         ..
       } = known.expand (&(referent $ &at)) else break 'done None

@@ -21,7 +21,7 @@ await_tail f head plan = 'done
       | (output_of $ &ret.text) is Some element =
         | &mut f.clauses[0].body is ClauseBody.Plain block =
           | block.stmts.last! is Some last =
-            Expr::Do {
+            Expr.Do {
               body,
               span,
               ..

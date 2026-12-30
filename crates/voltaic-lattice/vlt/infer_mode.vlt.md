@@ -63,7 +63,7 @@ spellings count, `.name recv` and `recv.name ()`. `collect_calls_block` and
 ```voltaic
 pub INDEXED : &str = "[]"
 
-pub type Reached = (String, Vec String, voltaic_ast::Span)
+pub type Reached = (String, Vec String, voltaic_ast.Span)
 
 pub reached_on : &[voltaic_ast.Clause] -> Vec Reached
 reached_on clauses =
@@ -641,7 +641,7 @@ ends_in_unit t arity =
     loop
       | left == 0 =
         break
-      Ty::Con {
+      Ty.Con {
         name,
         args,
       } = at.clone! else break 'done false

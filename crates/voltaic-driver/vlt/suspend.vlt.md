@@ -84,7 +84,7 @@ pub(crate) suspended : Expr -> Span -> &[Operation] -> &mut Prepared -> Expr
 suspended row at operations ready = 'done
   | &row is Expr.Binding bound =
     | &bound.pattern is Pattern.Binding _ =
-      Expr::Call {
+      Expr.Call {
         callee,
         args,
         ..
@@ -242,7 +242,7 @@ The hooks behind it and behind the next check.
 ```voltaic
 pub(crate) resume_site : &mut Expr -> &RefCell (Vec Span) -> ()
 resume_site e sites = 'done
-  Expr::Call {
+  Expr.Call {
     callee,
     args,
     span,
@@ -265,7 +265,7 @@ resume_site e sites = 'done
 
 pub(crate) resumed_site : &mut Expr -> &RefCell (Vec (String, Span)) -> ()
 resumed_site e found = 'done
-  Expr::Dot {
+  Expr.Dot {
     recv,
     name,
     span,

@@ -358,7 +358,7 @@ keep_spine callee args result subst =
     it = args.iter!
     loop
       Some passed = it.next! else break
-      Ty::Con {
+      Ty.Con {
         args = parts,
         ..
       } = cursor.clone! else break 'done ()
@@ -396,7 +396,7 @@ lent_arguments callee args known release subst =
       found.push passed.clone!
       ()
     | _                    =
-      Ty::Con {
+      Ty.Con {
         args = parts,
         ..
       } = cursor.clone! else break
@@ -431,17 +431,27 @@ refers wanted =
 `is_contradiction` decides which failures are reported: a scalar conflict always, and a
 ground conflict only when its constraint unifies written types directly. Anything else may
 be a gap in Lattice's model of Rust, and rustc is left to judge it
-([doc 86 §3](<../../../docs/86 - Voltaic 2.md#3-the-judgement>)). `arrow_of` builds the
-curried arrow of an argument list and a result.
+([doc 86 §3](<../../../docs/86 - Voltaic 2.md#3-the-judgement>)). One such gap is a deref
+coercion: `derefs` says the two names are an owned type and the type it derefs to (`DEREFS`,
+such as `String` and `str`), which unification cannot reconcile but rustc does where a
+`&String` meets a written `&str` ([#773](https://github.com/Industrial/voltaic/issues/773)).
+`arrow_of` builds the curried arrow of an argument list and a result.
 
 ```voltaic
 pub is_contradiction : &Store -> &Failure -> bool
 is_contradiction store failure =
-  | failure.mismatch.is_scalar_conflict!     = true
-  | not failure.mismatch.is_ground_conflict! = false
-  | _                                        =
+  | failure.mismatch.is_scalar_conflict!                                                                  = true
+  | not failure.mismatch.is_ground_conflict! or derefs (&failure.mismatch.left) (&failure.mismatch.right) = false
+  | _                                                                                                     =
     | store.at failure.at is Some held = held.obligation.is_written!
     | _                                = false
+
+derefs : &Ty -> &Ty -> bool
+derefs left right =
+  | left is Ty.Con { name = one, .. } and right is Ty.Con { name = other, .. } = DEREFS.iter!.any (pair -> pair.0 == one.as_str! and pair.1 == other.as_str! or pair.0 == other.as_str! and pair.1 == one.as_str!)
+  | _                                                                          = false
+
+const DEREFS : [(&str, &str); 4] = [("String", "str"), ("PathBuf", "Path"), ("OsString", "OsStr"), ("CString", "CStr")]
 
 pub arrow_of : &[Ty] -> &Ty -> Ty
 arrow_of args result =
@@ -605,6 +615,15 @@ test "two names that are the same type through an alias do not conflict"
   known   = crate.declarations.collect $ &program
   outcome = solve_with (&s) $ &known
   assert outcome.is_solved! "an alias is transparent, as it is to rustc"
+
+test "a written &str over a body's &String is a deref coercion, not a contradiction"
+  mut s = Store.new!
+  s.require (Obligation.Unify
+    left: Ty.applied "&" (vec $ Ty.named "String")
+    right: Ty.applied "&" (vec $ Ty.named "str")) (0, 5) crate.reason.Reason.Ascribed
+  outcome = solve $ &s
+  assert (not outcome.is_solved!) "Lattice does not model the coercion"
+  assert (outcome.contradictions (&s)).is_empty! "rustc accepts &String where &str is written"
 
 test "a genuine ground conflict is reported as a contradiction"
   mut s = Store.new!

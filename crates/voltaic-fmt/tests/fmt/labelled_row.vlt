@@ -1,0 +1,17 @@
+pick : i32 -> i32
+pick n =
+  | n > 0 =
+    'done
+      | n > 5 = break 'done 1
+      | _     = ()
+      2
+  | _     = 0
+
+sort : Option i32 -> i32
+sort o =
+  | o is Some n =
+    'done
+      | n > 5 = break 'done 1
+      | _     = ()
+      2
+  | o is None   = 0

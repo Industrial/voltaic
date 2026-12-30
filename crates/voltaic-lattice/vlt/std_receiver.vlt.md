@@ -103,7 +103,7 @@ reached_head path owner known imports =
     it = path.iter!
     loop
       Some step = it.next! else break
-      Ty::Con {
+      Ty.Con {
         name,
         args,
       } = known.expand (&at) else break 'done None

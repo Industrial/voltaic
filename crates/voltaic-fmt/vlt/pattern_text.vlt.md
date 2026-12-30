@@ -9,6 +9,7 @@
 import voltaic_ast.{Pattern, RecordPatternField}
 
 import crate.format.dotted
+import crate.type_text.tree_text
 
 pub pattern_text : &Pattern -> String
 pattern_text pattern =
@@ -48,7 +49,7 @@ pattern_text pattern =
   | pattern is Pattern.Or alts                             =
     printed : Vec String = (alts.iter!.map beside_a_keyword).collect!
     printed.join " or "
-  | pattern is Pattern.Receiver { binder, ty, .. }         = format "({binder.text} {(voltaic_parser.juxtaposed (&ty.text))})"
+  | pattern is Pattern.Receiver { binder, ty, .. }         = format "({binder.text} {(voltaic_parser.juxtaposed (&tree_text ty))})"
   | pattern is Pattern.Binary { fields, tail, .. }         =
     parts : Vec String = (fields.iter!.map (f -> format "{(pattern_text (&f.value))}:{f.width}{(f.order.suffix!)}")).collect!
     | tail is Some rest = parts.push (pattern_text rest)
@@ -56,14 +57,14 @@ pattern_text pattern =
 
 pub(crate) binding_pattern_text : &Pattern -> usize -> String
 binding_pattern_text pattern indent =
-  | pattern is Pattern.Record { path, fields, rest, .. } =
+  | pattern is Pattern.Record { path, fields, rest, span } =
     | fields.is_empty! = pattern_text pattern
     | _                =
       pad = "  ".repeat $ indent + 1
       lines : Vec String = (fields.iter!.map (field -> format "{pad}{(record_field_text field)},")).collect!
       | *rest = lines.push (format "{pad}..")
-      format "{path} {{\n{(.join "\n" lines)}\n{("  ".repeat indent)}}}"
-  | _                                                    = pattern_text pattern
+      format "{(dotted path (*span))} {{\n{(.join "\n" lines)}\n{("  ".repeat indent)}}}"
+  | _                                                      = pattern_text pattern
 
 pub(crate) beside_a_keyword : &Pattern -> String
 beside_a_keyword pattern =

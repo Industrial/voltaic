@@ -234,7 +234,7 @@ machine_of f oracle machine = 'done
         span: pair.0.span)
     | &f.clauses[0].body is ClauseBody.Plain block =
       last = block.stmts.last!
-      Expr::Do {
+      Expr.Do {
         body,
         span,
         ..

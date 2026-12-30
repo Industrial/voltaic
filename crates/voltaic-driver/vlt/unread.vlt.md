@@ -34,7 +34,7 @@ unread_listing program from source =
 
 pub(crate) unread_site : &Expr -> &UnreadPlan -> ()
 unread_site e plan = 'done
-  Expr::Call {
+  Expr.Call {
     callee,
     ..
   } = e else break 'done ()

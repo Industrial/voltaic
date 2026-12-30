@@ -69,7 +69,7 @@ assignment reads and writes without evaluating anything twice.
 ```voltaic
 over_assigned : &str -> &Expr -> Option String
 over_assigned text e = 'done
-  Expr::Over {
+  Expr.Over {
     selector,
     function,
     place,

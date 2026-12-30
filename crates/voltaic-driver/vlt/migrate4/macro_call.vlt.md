@@ -74,7 +74,7 @@ construction, is bracketed like any argument that is not an atom.
 ```voltaic
 respellable : &MacroScope -> &Expr -> &str -> bool
 respellable scope e text = 'done
-  Expr::MacroCall {
+  Expr.MacroCall {
     name,
     args,
     span,
@@ -126,7 +126,7 @@ strictly_inside inner outer = outer.0 <= inner.0 and inner.1 <= outer.1 and inne
 
 spelled_call : &str -> &Expr -> &[Expr] -> String
 spelled_call text e calls = 'done
-  Expr::MacroCall {
+  Expr.MacroCall {
     name,
     args,
     ..

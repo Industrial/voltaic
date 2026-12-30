@@ -69,7 +69,7 @@ is_boundary _ = false
 
 pub(crate) lower_try : &mut Expr -> Flavour -> ()
 lower_try e flavour = 'done
-  Expr::Try {
+  Expr.Try {
     inner,
     span,
   } = e else break 'done ()

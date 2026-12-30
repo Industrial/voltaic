@@ -344,7 +344,7 @@ peeled t count =
       loop
         | count > 0 and params.len! == count =
           break
-        Ty::Con {
+        Ty.Con {
           args = inner,
           ..
         } = rest.clone! else break

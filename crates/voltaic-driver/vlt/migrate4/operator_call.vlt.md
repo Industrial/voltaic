@@ -68,7 +68,7 @@ it is one atom: no space outside brackets and string literals.
 ```voltaic
 operator_called : &str -> &Expr -> String
 operator_called text e = 'done
-  Expr::UserBinary {
+  Expr.UserBinary {
     target,
     lhs,
     rhs,

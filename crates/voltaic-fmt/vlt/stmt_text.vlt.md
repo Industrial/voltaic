@@ -203,6 +203,9 @@ bracketed_binder text =
 ```
 
 `block_text` prints an indented block, and `case_text` a `case` with its arms aligned.
+`on_its_row` is whether a row's body can be printed on the row. A labelled block never
+is: `| c = 'done` on the header would leave the rows after it unparseable, so its label
+goes on its own line under the row (#778).
 
 ```voltaic
 pub(crate) block_text : &Block -> usize -> &str -> String
@@ -233,6 +236,7 @@ case_text scrutinee arms indent source =
         condition_text (&Condition operands: operands) indent source
     body =
       | &arm.body is Expr.Block { label = None, body, .. }                                                                            = format " =\n{(block_text body (indent + 1) source)}"
+      | &arm.body is Expr.Block { label = Some _, .. }                                                                                = format " =\n{(indent_text (indent + 1))}{(code_text (&arm.body) (indent + 1) source)}"
       | &arm.body is other and (continues_its_line source (other.span!.0) or on_its_row other (at == last and arm.trailing.is_some!)) = format " = {(code_text other indent source)}"
       | &arm.body is other                                                                                                            = format " =\n{(indent_text (indent + 1))}{(code_text other (indent + 1) source)}"
     comment = (comment_text $ &arm.trailing).map_or String.new! (c -> format "  {c}")
@@ -242,6 +246,7 @@ case_text scrutinee arms indent source =
 pub(crate) on_its_row : &Expr -> bool -> bool
 on_its_row expr commented_last =
   | expr is Expr.Do { .. } or Expr.BindBlock { .. } or Expr.TryBlock { .. } or Expr.AsyncBlock { .. } or Expr.UnsafeBlock { .. } = false
+  | expr is Expr.Block { label = Some _, .. }                                                                                    = false
   | _                                                                                                                            = not commented_last and not expr.is_statement_form! and not opens_a_block expr
 
 pub(crate) aligned_rows : &[(String, Option String)] -> String
@@ -428,7 +433,7 @@ ladder_text expr indent source =
 
 pub(crate) ladder_rows : &Expr -> usize -> &str -> &mut Vec (String, Option String) -> ()
 ladder_rows expr indent source rows =
-  Expr::If {
+  Expr.If {
     condition,
     then_block,
     r#otherwise,

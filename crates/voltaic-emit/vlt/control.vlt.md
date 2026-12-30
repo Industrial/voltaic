@@ -533,7 +533,7 @@ emit_control out expr indent tail =
 
 pub(crate) emit_control_inline : &mut Sink<'_> -> &Expr -> usize -> bool -> ()
 emit_control_inline out expr indent tail =
-  Expr::If {
+  Expr.If {
     condition,
     then_block,
     r#otherwise,

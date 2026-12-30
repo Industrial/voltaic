@@ -118,7 +118,7 @@ is left alone.
 ```voltaic
 pub(crate) exit_site : &mut Expr -> &Exits -> ()
 exit_site e watch = 'done
-  Expr::Return {
+  Expr.Return {
     value = Some held,
     ..
   } = e else break 'done ()
