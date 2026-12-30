@@ -16,9 +16,14 @@ equals the Rust after (`AlphaIdentical`, doc 142 §2.3).
 `SHADOW_RENAME` is the entry [`page`](page.vlt.md)'s registry takes, gated
 `AlphaIdentical`. The file before the rewrite is exactly what `VLT0302` refuses, so the
 gate reads that side with `VLT0302` admitted: the rule only refuses and adds no Rust, so
-the original's Rust is the program 3.x built. It also admits `VLT1003`, the 3.x shadow, which
-reads that side with every `=` binding as 3.x read it, since #511 has since made an
-inner-scope `=` assign (both halves). `rewrite` is its run, which sees Voltaic text only and refuses a file
+the original's Rust is the program the compiler builds. #511 has landed, so the compiler
+already reads an inner-scope `=` over an outer name, or a bare field's name, as an
+assignment, and `shadow_rename` decides shadow or assignment the same way: both halves read
+the file as 4.0 does, the field half over the program after `scope`'s `Flip` and the inner
+half keeping only the shadows that still bind (`binding_only`), and the gate compares the
+Rust the compiler really builds on both sides (#775). Renaming an assignment made it a
+fresh binding, which changed the program while a gate that read the side before as 3.x
+passed it. `rewrite` is its run, which sees Voltaic text only and refuses a file
 that does not parse, since a binder it cannot see is one it cannot rename. A file with
 nothing to rename comes back unchanged with no renames, and a name is renamed the same
 way everywhere in a file, so the map is one to one.
@@ -26,8 +31,10 @@ way everywhere in a file, so the map is one to one.
 `SHADOW_RENAME` runs both halves, the field shadows first, and its map is the two maps
 together, which must not give one name two new names. `INNER_SHADOW_RENAME` is the
 inner-shadow half alone, for a corpus whose field shadows are its point, such as the
-`VLT0302` fixtures: it is the entry #511's corpus rename was run with, and is not
-registered.
+`VLT0302` fixtures, and for a file an older generation's pass has just written, which still
+means what 3.x meant: it renames every inner shadow and admits `VLT1003`, the 3.x shadow,
+which reads the side before with every `=` binding. It is the entry #511's corpus rename was
+run with, and is not registered.
 
 `shadow_rename` does the work on a file's text, literate or not, and answers `None` when
 nothing in it needs renaming or it does not parse. The spans it finds are in the code the
@@ -45,7 +52,7 @@ pub SHADOW_RENAME : Rewrite = Rewrite
   ticket: 516
   reads: Reads.Resolver
   gate: GateShape.AlphaIdentical
-  admits: &[voltaic_diag.Code.FieldShadow, voltaic_diag.Code.ShadowedBinding]
+  admits: &[voltaic_diag.Code.FieldShadow]
   run: rewrite
 
 pub INNER_SHADOW_RENAME : Rewrite = Rewrite
@@ -58,7 +65,7 @@ pub INNER_SHADOW_RENAME : Rewrite = Rewrite
 
 inner_only : &Path -> &str -> Result Rewritten Refusal
 inner_only _path text =
-  found = inner_rename (Path.new "rewrite.vlt") text
+  found = inner_rename (Path.new "rewrite.vlt") text false
   | found is Some done = Ok done
   | _                  = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
@@ -71,7 +78,7 @@ rewrite _path text =
     fields =
       | shadow_rename (Path.new "rewrite.vlt") text is Some done = done
       | _                                                        = (text.to_string!, Vec.new!)
-    inner   = (~inner_rename (Path.new "rewrite.vlt") $ &fields.0)?
+    inner   = (~inner_rename (Path.new "rewrite.vlt") (&fields.0) true)?
     renames = fields.1
     | &inner is Some done and done.renames.iter!.any (pair -> renames.iter!.any (held -> held.0 == pair.0)) = Err (Refusal
       line: None
@@ -88,6 +95,7 @@ shadow_rename path text =
   code = crate.literate.voltaic_text path $ text.to_string!
   | (voltaic_parser.parse_source $ &code) is Ok parsed =
     mut program = parsed
+    _           = crate.scope.scopes_of (&mut program) crate.scope.Reading.Flip
     planned     = renames (&mut program.items) $ code.as_str!
     | planned.0.is_empty! = None
     | _                   = Some (placed text code.as_str! $ planned.0, planned.1)
@@ -242,22 +250,27 @@ the walk resolved to it, a record shorthand `S { x }` spelled out as `S { x = x_
 A name is renamed the same way everywhere in a file, so the map stays one to one. A shadow
 whose own outer binding is a shadow, an inner block rebinding a name an enclosing inner
 block already shadowed, would take the same new name and still assign, so the file is
-refused at that line and left to its author.
+refused at that line and left to its author. With `binding_only`, the registered rewrite's
+reading, only the shadows 4.0 still binds are renamed, a `mut` shape and a same-depth
+rebinding of one, and a shadow is refused as nested only when the shadow it rebinds is
+renamed too.
 
 ```voltaic
-pub(crate) inner_rename : &Path -> &str -> Result (Option Rewritten) Refusal
-inner_rename path text =
+pub(crate) inner_rename : &Path -> &str -> bool -> Result (Option Rewritten) Refusal
+inner_rename path text binding_only =
   code = crate.literate.voltaic_text path $ text.to_string!
   | (voltaic_parser.parse_source $ &code) is Ok parsed =
-    program = parsed
-    walk    = crate.scope.scopes_of (&mut program) crate.scope.Reading.Shadows
+    program  = parsed
+    mut walk = crate.scope.scopes_of (&mut program) crate.scope.Reading.Shadows
+    every    = walk.found.clone!
+    walk.found.retain (shadow -> not binding_only or shadow.binds)
     | walk.found.is_empty! = Ok None
     | _                    =
       starts = line_starts $ &code
-      | walk.found.iter!.find (shadow -> shadow.nested) is Some deep = Err (Refusal
+      | walk.found.iter!.find (shadow -> shadow.nested and (not binding_only or shadow.over.is_some_and (at -> every[at].binds))) is Some deep = Err (Refusal
         line: Some $ line_of starts.as_slice! deep.binder.0 + 1
         reason: format "manual: `{deep.name}` is rebound in an inner block inside another inner block that already rebinds it, so one new name cannot keep both: rename one of them by hand (#511)")
-      | _                                                            =
+      | _                                                                                                                                      =
         taken : Vec String = Vec.new!
         | voltaic_lexer.lex (&code) is Ok tokens =
           it = tokens.iter!
@@ -340,3 +353,20 @@ line_starts text =
 line_of : &[usize] -> usize -> usize
 line_of starts offset = (starts.partition_point (s -> *s <= offset)).saturating_sub 1
 ```
+
+`assigning_bindings` counts the bindings of a Voltaic text that the 4.0 reading takes for
+assignments, the shadows that do not bind. A rewrite that moves statements one scope deeper,
+`continue` and `return`, holds each of its edits to it: a same-depth rebinding moved under a
+row would assign to the outer name instead, and no gate that only builds the file sees that
+(#775).
+
+```voltaic
+pub(crate) assigning_bindings : &str -> usize
+assigning_bindings text =
+  | voltaic_parser.parse_source_accepting_self text is Ok parsed =
+    program = parsed
+    walk    = crate.scope.scopes_of (&mut program) crate.scope.Reading.Shadows
+    (walk.found.iter!.filter (shadow -> not shadow.binds)).count!
+  | _                                                            = 0
+```
+

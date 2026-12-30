@@ -100,6 +100,7 @@ fn a_return_out_of_tail_position_is_reported_as_manual_with_its_class() {
     ("fallthrough.vlt.md", 11, "falls through"),
     ("nested.vlt.md", 12, "shape C"),
     ("guard_typed.vlt.md", 8, "a guard binding"),
+    ("rebound.vlt.md", 11, "assignment to the outer name"),
   ];
   for (name, line, class) in cases {
     let path = fixture(name);

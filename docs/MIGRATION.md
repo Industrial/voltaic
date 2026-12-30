@@ -863,6 +863,10 @@ What each step is for, and what to know before running it:
 - **`--only <rewrite>` runs one rewrite and `--until <rewrite>` the default pass up to and
   including it**, for reviewing one change at a time. `continue` and `return` are
   reached only by `--only`.
+- **`--crates <a,b>` names crates to read as dependencies** when a file's `Cargo.toml` is
+  not above it, so `dotted` can tell a crate's path from a module's (#799). A file that
+  does not build alone, whose own diagnostics are the same before and after, is respelled
+  and reported as review rather than refused.
 - **The `continue` and `return` rewrites change the Rust** (`let … else { continue }`
   becomes `if let`, and `let … else { return v; }` a `match`), so no identity gate can
   prove them. They require only that each file still builds; your test suite is the proof,
@@ -1324,7 +1328,7 @@ the parameter list and is otherwise the same.
 | `given <'a, 'b: 'a> &'a str -> &'b str -> usize` | `&'a str -> &'b str -> usize where 'b: 'a` | `migrate4/given` |
 | `given <const N: usize> [u8; N] -> u8` | `[u8; N] -> u8` | `migrate4/given` |
 | `given <I: IntoIterator<Item = u64>> I -> u64 where I::IntoIter: Clone` | `IntoIterator (Item = u64) i => i -> u64 where i::IntoIter: Clone` | `migrate4/given` |
-| an instance for a type declared in another file, a foreign type or a type constructor (`Monad Option`) | a top-level class block, `instance` with the word deleted (#530) | **manual** |
+| an instance for a type declared in another file, a foreign type or a type constructor (`Monad Option`) | a top-level class block, `instance` with the word deleted (#530); a blanket instance, a `given` one or one of no class stays manual | `migrate4/headers` (#789) |
 | a body that names a type parameter, `U::from t` | rename it in the body by hand, then rerun | **manual** |
 
 A top-level class block for a type this file declares is `VLT0148`, reserved for the
@@ -1332,7 +1336,8 @@ crossing; the window does not raise it.
 
 Fixtures: `crates/voltaic-cli/tests/migrate4/headers/instances.vlt.md` and
 `crates/voltaic-cli/tests/migrate4/given/signatures.vlt.md`, each with its
-`.migrated.vlt.md`; `headers/elsewhere.vlt.md` and `given/body_named.vlt.md` are the
+`.migrated.vlt.md`, as are `headers/elsewhere.vlt.md` and `headers/constructors.vlt.md`;
+`headers/attributed.vlt.md` and `given/body_named.vlt.md` are the
 manual cases.
 
 #### Function types are arrows (#525)

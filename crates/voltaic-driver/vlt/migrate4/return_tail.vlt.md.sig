@@ -1,6 +1,8 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
 return_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut at + mut cursor + mut depth + mut end + mut first + mut i + mut last + mut lines + mut prior + mut quoted + mut up + diverge @ _path shared, text shared
+left_for : &[String] -> &[String] -> usize -> Refusal ! mut depth + mut i + mut prior + mut quoted + mut up + diverge @ held shared, lines owned, at owned
+REBINDS : &str
 last_site : &[String] -> usize -> Option<usize> ! none + mut at + mut depth + mut i + mut quoted + mut up + diverge @ lines shared, before shared
 remaining : &[String] -> Vec<usize> ! none + mut at + mut depth + mut i + mut quoted + mut up + diverge @ lines shared
 site_of : &[String] -> usize -> Site ! none + mut depth + mut i + mut quoted + mut up + diverge @ lines shared, at shared
@@ -56,5 +58,5 @@ RETURN_TAIL : Rewrite
 Arm.head field
 Arm.last field
 Arm.end field
-hash vh1:3a8a036f719f7a3ee4a8b3c3dc455bbe5d915033f6e5ae71f2a547b57efc394c RETURN_TAIL
+hash vh1:68b7e8d6b5b1aad139cc093bbc1462a4024af3aba56284b7b7675edcca7fa690 RETURN_TAIL
 hash vh1:ab3e1a0b8dcad1f33ede41f5918d9bddf336d80f0d35609e2d7368cd0ec57dc4 Arm

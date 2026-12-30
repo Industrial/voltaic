@@ -118,7 +118,7 @@ pub import check.{CARGO_CHECK_VARIABLE, CheckOutcome, Provisional, RustcPass, ca
 pub import classify.{COMPOSITION, Class, Finding, KEPT_AS_WRITTEN, Marker, Tally, Verdict, classify, classify_code, code_only, markers}
 pub import compile_dir.{Compiled, compile_dir, compile_dir_with, compile_included_with}
 pub import compile_tree.{Artifact, Emitted, GEN_CACHE_VARIABLE, GenCache, compile_tree, differs, emit_file, emit_file_beside, emit_file_cached, emit_file_with, gen_cache_dir, map_beside, orphan_sidecars, orphans, prune, vlt_tree, write_changed}
-pub import dependency.{Locked, RUSTDOC_FORMAT, dependency_signatures, imported_paths, local_text, lock_root, locked_packages, sig_file, sigs_dir, std_sig_files, target_dir, type_variables_of}
+pub import dependency.{Locked, NamedCrates, RUSTDOC_FORMAT, dependency_signatures, imported_paths, local_text, lock_root, locked_packages, sig_file, sigs_dir, std_sig_files, target_dir, type_variables_of}
 pub import discharge.{Edits, propagation_edits}
 pub import edition.{crate_edition, edition_key, manifest_edition, metadata_edition, parse_at}
 pub import fold.fold_dollars

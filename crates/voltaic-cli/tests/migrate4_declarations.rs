@@ -4,7 +4,7 @@
 //!
 //! - `migrate4/<topic>/<case>.vlt.md` holds the 3.x shapes a rewrite takes,
 //!   and `<case>.migrated.vlt.md` beside it is its expected text.
-//! - `newtype/renamed.vlt.md`, `headers/elsewhere.vlt.md` and
+//! - `newtype/renamed.vlt.md`, `headers/attributed.vlt.md` and
 //!   `given/body_named.vlt.md` are the designs' manual cases, which each
 //!   rewrite refuses.
 //!
@@ -101,9 +101,24 @@ fn same_file_instances_move_under_their_types() {
   migrates("headers", "headers", "instances");
 }
 
+/// #789, #793: an instance for a type this file does not declare has its home
+/// at the top level since #530, so the rewrite deletes the word `instance`
+/// and leaves the block where it stands.
 #[test]
-fn an_instance_for_a_type_declared_elsewhere_is_manual() {
-  refuses("headers", "headers", "elsewhere", "#530");
+fn an_instance_for_a_type_declared_elsewhere_loses_the_word() {
+  migrates("headers", "headers", "elsewhere");
+}
+
+/// #789, #793: the word goes on `instance Monad Option`, and the block that is
+/// top-level already, `Monad (Result e)`, is passed over rather than refused.
+#[test]
+fn instances_for_foreign_constructors_lose_the_word_and_a_top_level_block_stays() {
+  migrates("headers", "headers", "constructors");
+}
+
+#[test]
+fn an_attributed_instance_of_a_class_for_a_type_declared_here_is_manual() {
+  refuses("headers", "headers", "attributed", "attribute");
 }
 
 /// #698: `headers/reordered.vlt.md` would put the `Display` impl above

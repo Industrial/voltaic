@@ -44,7 +44,10 @@ after a blank line when it follows a ladder (`follows_ladder`), which keeps it o
 site in the file first and then each one above it, so a site's rest is restructured before the site
 above it moves it. Every `continue` still in the file afterwards is reported as `manual` with
 its line (`sites_left`), so a run that leaves sites says so instead of reporting nothing
-(#710).
+(#710). An edit that would add a binding the 4.0 reading takes for an assignment
+([`shadow_rename`](shadow_rename.vlt.md)'s `assigning_bindings`) is undone and its site reported apart,
+since the shadow rename no longer renames a rebinding that 4.0 already reads as an
+assignment (#775).
 
 ```voltaic
 import std.path.Path
@@ -62,27 +65,36 @@ pub CONTINUE_GUARD : Rewrite = Rewrite
 continue_rewrite : &Path -> &str -> Result Rewritten Refusal
 continue_rewrite _path text =
   mut lines : Vec String = ((text.split '\n').map (line -> line.to_string!)).collect!
+  held : Vec String = Vec.new!
   cursor = lines.len!
   loop
     Some site = last_site lines.as_slice! cursor else break
-    _changed = rewritten_site lines site
-    cursor   = site
-  left = sites_left lines.as_slice!
+    kept    = lines.clone!
+    changed = rewritten_site lines site
+    | changed and crate.migrate4.shadow_rename.assigning_bindings (&lines.join "\n") > crate.migrate4.shadow_rename.assigning_bindings (&kept.join "\n") =
+      held.push (kept[site].trim!.to_string!)
+      lines = kept
+    cursor = site
+  left = sites_left held.as_slice! lines.as_slice!
   Ok (Rewritten text: (lines.join "\n") renames: Vec.new! dropped: Vec.new! manual: left)
 
-sites_left : &[String] -> Vec Refusal
-sites_left lines = 'done
+sites_left : &[String] -> &[String] -> Vec Refusal
+sites_left held lines = 'done
   left : Vec Refusal = Vec.new!
   at = 0
   loop
-    | at >= lines.len!            =
+    | at >= lines.len!                                                                 =
       break 'done left
-    | names_continue $ &lines[at] = left.push (Refusal line: (Some $ at + 1) reason: (String.from LEFT))
-    | _                           = ()
+    | names_continue (&lines[at]) and held.iter!.any (line -> line == lines[at].trim!) = left.push (Refusal line: (Some $ at + 1) reason: (String.from REBINDS))
+    | names_continue $ &lines[at]                                                      = left.push (Refusal line: (Some $ at + 1) reason: (String.from LEFT))
+    | _                                                                                = ()
     at += 1
 
 LEFT : &str
 LEFT = "manual: a `continue` this rewrite has no shape for, nested deeper than the loop body or after a row that falls through (doc 141 §7.1): put the rest of the loop body under the condition that lets it run, by hand"
+
+REBINDS : &str
+REBINDS = "manual: moving the rest of the loop body under a row would turn a rebinding in it into an assignment to the outer name, which 4.0 reads an inner-scope `=` as (#511, #775): rename the rebinding, then rewrite the `continue` by hand"
 
 last_site : &[String] -> usize -> Option usize
 last_site lines before = 'done

@@ -602,6 +602,7 @@ voltaic-driver/vlt/migrate4/page.vlt.md	step	diverge
 voltaic-driver/vlt/migrate4/propagate.vlt.md	armed_text	diverge
 voltaic-driver/vlt/migrate4/propagate.vlt.md	first_code	diverge
 voltaic-driver/vlt/migrate4/propagate.vlt.md	propagate_rewrite	diverge
+voltaic-driver/vlt/migrate4/propagate.vlt.md	relies_on_default	diverge
 voltaic-driver/vlt/migrate4/record.vlt.md	constructs	diverge
 voltaic-driver/vlt/migrate4/record.vlt.md	field_text	diverge
 voltaic-driver/vlt/migrate4/record.vlt.md	laid_out	diverge
@@ -637,6 +638,7 @@ voltaic-driver/vlt/migrate4/return_tail.vlt.md	ladder_site	diverge
 voltaic-driver/vlt/migrate4/return_tail.vlt.md	last_in_block	diverge
 voltaic-driver/vlt/migrate4/return_tail.vlt.md	last_site	diverge
 voltaic-driver/vlt/migrate4/return_tail.vlt.md	last_statement	diverge
+voltaic-driver/vlt/migrate4/return_tail.vlt.md	left_for	diverge
 voltaic-driver/vlt/migrate4/return_tail.vlt.md	left_for_hand	diverge
 voltaic-driver/vlt/migrate4/return_tail.vlt.md	next_code	diverge
 voltaic-driver/vlt/migrate4/return_tail.vlt.md	opener	diverge

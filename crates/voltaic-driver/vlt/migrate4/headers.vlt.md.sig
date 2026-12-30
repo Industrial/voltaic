@@ -2,6 +2,10 @@
 edition 4.0
 headers_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut end + mut i + mut j + mut named + mut start + diverge @ _path shared, text owned
 nested : &[&str] -> usize -> bool @ lines shared, at shared
+worded : &[&str] -> usize -> bool @ lines shared, at shared
+top_level : &[Item] -> &InstanceDecl -> bool @ items shared, decl shared
+kinded_named : &Item -> &str -> bool @ __vlt_a0 shared, name shared
+foreign_refusal : &InstanceDecl -> usize -> Option<Refusal> ! none @ decl shared, at owned
 manual : usize -> &str -> Refusal @ at shared, reason shared
 header_line : &str -> usize -> usize @ text shared, offset shared
 indent_of : &str -> usize @ line shared
@@ -14,6 +18,6 @@ moved_block : &[&str] -> &InstanceDecl -> &voltaic_ast::DataDecl -> &[String] ->
 header_of : &InstanceDecl -> usize -> Result<String, Refusal> ! fail Refusal + mut named @ decl shared, at shared
 given_clause : &str -> usize -> Result<Vec<String>, Refusal> ! fail Refusal @ list shared, at shared
 member_line_of : &str -> bool -> usize -> Result<String, Refusal> ! fail Refusal @ line shared, local shared, _at shared
-rebuilt : &[&str] -> &[(usize, usize)] -> &[(usize, Vec<String>)] -> String ! mut i + diverge @ lines shared, removed shared, placed shared
+rebuilt : &[&str] -> &[(usize, usize)] -> &[(usize, Vec<String>)] -> &[usize] -> String ! mut i + diverge @ lines shared, removed shared, placed shared, respelled shared
 HEADERS : Rewrite
-hash vh1:e6ca58ff04609f65f627e06a799761152f4dd1aeedcfe1982fd623a06b50d102 HEADERS
+hash vh1:e407632f52f356210c6fe7df93a8e6e65c083de032af1dcb6922b746f42ba5e4 HEADERS

@@ -18,7 +18,9 @@ the first rewrite that refused
 ([doc 142 §2.4](<../../../docs/142 - 142 - The Turn to Voltaic 4.md#24-one-run>)). A
 literate `.vlt.md` page is only ever 3.x, so it goes to the 4.0 rewrites directly, which
 change its code blocks and leave its prose byte-identical. `--only` and `--until` run a
-slice of the registry.
+slice of the registry. `--crates a,b` reads the crates it names as dependencies of every
+file, for a test crate whose manifest is stored under another name and copied into place by
+its harness (#799).
 
 ```voltaic
 import std.path.Path
@@ -56,6 +58,7 @@ pub(crate) data MigrateArgs
   pub(crate) json          bool
   pub(crate) only          (Option String)
   pub(crate) upto          (Option String)
+  pub(crate) crates        (Vec String)
 ```
 
 `migrate_command` gathers the sources and hands an optional pass's flag to its module.
@@ -85,6 +88,7 @@ migrate_command args =
   | parsed.headers                                                                                                                                                               = ~unheader_files files.as_slice! parsed.dry_run
   | _                                                                                                                                                                            =
     kept = uncrossed parsed.inputs.as_slice! files
+    _named = voltaic_driver.NamedCrates.enter parsed.crates.clone!
     only = parsed.only.as_deref!
     upto = parsed.upto.as_deref!
     rewrites = voltaic_driver.selected only upto
@@ -853,6 +857,8 @@ parse_migrate_args args =
   upto           = None
   wants_only     = false
   wants_until    = false
+  crates         = Vec.new!
+  wants_crates   = false
 
   it = args.into_iter!
   loop
@@ -869,6 +875,9 @@ parse_migrate_args args =
     | wants_until    =
       upto        = Some $ arg.clone!
       wants_until = false
+    | wants_crates   =
+      crates.extend ((arg.split ',').filter_map (name -> crate_name name))
+      wants_crates = false
     | _              =
       | arg.as_str! is "--dry-run"                   =
         dry_run = true
@@ -900,6 +909,8 @@ parse_migrate_args args =
         wants_only = true
       | arg.as_str! is "--until"                     =
         wants_until = true
+      | arg.as_str! is "--crates"                    =
+        wants_crates = true
       | arg.as_str! is flag and flag.starts_with '-' =
         help = usage!
         return Err $ format "error: unknown flag `{flag}`\n\n{help}"
@@ -908,6 +919,7 @@ parse_migrate_args args =
   | wants_review              = Err $ String.from "error: --review needs a path for the checklist"
   | wants_original            = Err $ String.from "error: --original needs the path of the voltaic binary the source was written for (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree)"
   | wants_only or wants_until = Err $ String.from "error: --only and --until need the name of a 4.0 rewrite"
+  | wants_crates              = Err $ String.from "error: --crates needs the crates to read as dependencies, separated by commas"
   | inputs.is_empty!          =
     help = usage!
     Err $ format "error: migrate needs a .vlt, a .vlt.md, a .sdx or a directory\n\n{help}"
@@ -927,7 +939,22 @@ parse_migrate_args args =
     original: original
     json: json
     only: only
-    upto: upto)
+    upto: upto
+    crates: crates)
+
+crate_name : &str -> Option String
+crate_name name =
+  trimmed = name.trim!
+  | trimmed.is_empty! = None
+  | _                 = Some $ trimmed.replace "-" "_"
+
+test "--crates takes a list of crates, spelled as Rust spells them"
+  args   = ["--crates".to_string!, "up,probe-two".to_string!, "src".to_string!]
+  parsed = (parse_migrate_args $ &args).expect "should parse"
+  assert_eq parsed.crates (vec (String.from "up") (String.from "probe_two"))
+  dangling = ["src".to_string!, "--crates".to_string!]
+  err      = (parse_migrate_args $ &dangling).expect_err "should fail"
+  assert (err.contains "--crates") "{err}"
 
 test "migrate needs an input"
   empty : Vec String = Vec.new!

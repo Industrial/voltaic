@@ -31,7 +31,10 @@ it says otherwise ([doc 142 §2.3](<../../../../docs/142 - 142 - The Turn to Vol
 Every shape but `Tests` also requires the sidecar unchanged, read under the same shape, so
 a renamed parameter is not a changed signature. A `NamedDifference` carries its
 `Difference`: a name for the report and the predicate a differing pair of Rust lines must
-pass.
+pass. `Respelled` is `Identical` for a file that builds alone; for one that does not, a test
+fixture whose harness supplies a sibling or a sidecar, it asks that both sides fail with the
+same diagnostics (`unbuilt`), and compares no sidecar, which is what a purely lexical
+respelling such as `dotted` can be held to there (#799).
 
 ```voltaic
 @derive Debug Clone Copy PartialEq Eq
@@ -54,6 +57,7 @@ pub data GateShape
   | ItemSet
   | BoundsHoisted
   | Tests
+  | Respelled
 
 @derive Debug Clone PartialEq Eq
 pub data Refusal
@@ -332,7 +336,10 @@ forgiven the other way, present after and absent before, is a field of such a na
 (`without_gained`): `newtype` turns an `errors` block into a `data`, whose variants publish
 their fields where the block's did not. The `ItemSet` shape compares the
 sidecars as sets of lines (`in_line_order`), since moving an instance under its type moves
-its entries too.
+its entries too. An unsolved inference variable is printed `?N`, numbered in the order the
+solver met it, so an edit above a signature renumbers it without changing it: both sides
+are compared with each line's variables renumbered by first appearance (`holes_renamed`,
+#793).
 
 ```voltaic
 pub shaped : GateShape -> &[voltaic_diag.Code] -> &[(String, String)] -> &Path -> &str -> &str -> Gate
@@ -340,8 +347,17 @@ shaped shape admits renames path original migrated =
   | shape is GateShape.Tests = built path migrated
   | _                        =
     both = transpiled_admitting admits path original migrated
-    | both is Err verdict = verdict
     | both is Ok pair     = shaped_rust shape renames (&pair.0) $ &pair.1
+    | both is Err verdict =
+      | shape is GateShape.Respelled and unbuilt path original migrated = Gate.Identical
+      | _                                                               = verdict
+
+unbuilt : &Path -> &str -> &str -> bool
+unbuilt path original migrated =
+  | transpile path original is Err was =
+    | transpile path migrated is Err now = was.len! == now.len! and (was.iter!.zip now.iter!).all (pair -> pair.0.code == pair.1.code and pair.0.message.replace "::" "." == pair.1.message.replace "::" ".")
+    | _                                  = false
+  | _                                  = false
 
 built : &Path -> &str -> Gate
 built path migrated =
@@ -351,6 +367,7 @@ built path migrated =
 pub shaped_rust : GateShape -> &[(String, String)] -> &str -> &str -> Gate
 shaped_rust shape renames before after =
   | shape is GateShape.Identical             = compare before after
+  | shape is GateShape.Respelled             = compare before after
   | shape is GateShape.AlphaIdentical        = alpha_identical renames before after
   | shape is GateShape.NamedDifference named = named_difference named.accepts before after
   | shape is GateShape.ItemSet               = in_order before after
@@ -366,16 +383,17 @@ in_order before after =
 
 sidecar_kept : GateShape -> &[voltaic_diag.Code] -> &Rewritten -> &Path -> &str -> &str -> fn (&Path -> &str -> Result String String) -> Result () Refusal
 sidecar_kept shape admits done path before after sidecar =
-  | shape is GateShape.Tests = Ok ()
-  | _                        =
+  | shape is GateShape.Tests                                         = Ok ()
+  | shape is GateShape.Respelled and (transpile path before).is_err! = Ok ()
+  | _                                                                =
     reading =
       | admits.contains (&voltaic_diag.Code.ShadowedBinding) = Some $ crate.scope.ShadowReading.enter!
       | _                                                    = None
     was = (sidecar path before).map_err whole_file
     drop reading
     written  = (sidecar path after).map_err whole_file
-    kept     = without_dropped (&was) (&written) $ done.dropped.as_slice!
-    now      = without_gained (&written) (&was) $ done.dropped.as_slice!
+    kept     = holes_renamed $ &without_dropped (&was) (&written) done.dropped.as_slice!
+    now      = holes_renamed $ &without_gained (&written) (&was) done.dropped.as_slice!
     kept_set = in_line_order $ kept
     now_set  = in_line_order $ &now
     verdict =
@@ -422,6 +440,37 @@ names_in_fact line name =
   | line.starts_with "instance "  = (line.split ' ').any (word -> word == name)
   | line.starts_with "hash "      = line.ends_with (&format " {name}") or line.contains (&format " {name}::")
   | _                             = false
+
+holes_renamed : &str -> String
+holes_renamed text =
+  lines : Vec String = ((text.split '\n').map holes_in_line).collect!
+  lines.join "\n"
+
+holes_in_line : &str -> String
+holes_in_line line =
+  seen : Vec String = Vec.new!
+  out = String.new!
+  digits = String.new!
+  hole = false
+  it = line.chars!
+  loop
+    Some c = it.next! else break
+    | hole and c.is_ascii_digit! = digits.push c
+    | _                          =
+      | hole = out.push_str (&hole_number (&mut seen) (&digits))
+      digits.clear!
+      hole = c == '?'
+      out.push c
+  | hole = out.push_str (&hole_number (&mut seen) (&digits))
+  out
+
+hole_number : &mut Vec String -> &str -> String
+hole_number seen digits =
+  | digits.is_empty!                                        = String.new!
+  | seen.iter!.position (held -> held == digits) is Some at = at.to_string!
+  | _                                                       =
+    seen.push digits.to_string!
+    (seen.len! - 1).to_string!
 
 in_line_order : &str -> String
 in_line_order text =
@@ -749,4 +798,9 @@ test "the slices a run can apply"
   assert_eq ((selected (Some "probe_rename") None).expect "the probe is registered").len! 1
   assert (selected (Some "no_such_rewrite") None).is_err!
   assert (selected None $ Some "probe_rename").is_err!
+
+test "a sidecar's inference variables are compared up to their numbers"
+  assert_eq (holes_renamed "scale : ?72 -> T -> Self\nfirst : ?9 -> ?72 -> ?9") (holes_renamed "scale : ?68 -> T -> Self\nfirst : ?3 -> ?4 -> ?3")
+  assert $ holes_renamed "f : ?1 -> ?1" != holes_renamed "f : ?1 -> ?2"
+  assert_eq (holes_renamed "ok ? x") "ok ? x"
 ```

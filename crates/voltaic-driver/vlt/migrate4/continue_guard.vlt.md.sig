@@ -1,8 +1,9 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
 continue_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut at + mut blank + mut cursor + mut depth + mut end + mut first + mut i + mut lines + mut pos + mut quoted + diverge @ _path shared, text shared
-sites_left : &[String] -> Vec<Refusal> ! mut at + diverge @ lines shared
+sites_left : &[String] -> &[String] -> Vec<Refusal> ! mut at + diverge @ held shared, lines shared
 LEFT : &str
+REBINDS : &str
 last_site : &[String] -> usize -> Option<usize> ! none + mut at + diverge @ lines shared, before shared
 names_continue : &str -> bool @ line shared
 rewritten_site : &mut Vec<String> -> usize -> bool ! mut at + mut blank + mut depth + mut end + mut first + mut i + mut lines + mut pos + mut quoted + diverge @ lines owned, at owned
@@ -43,5 +44,5 @@ unit_for : &str -> String @ line shared
 CONTINUE_GUARD : Rewrite
 Row.head field
 Row.last field
-hash vh1:de23fb3bd80577a79e8348feb6e303750bf7b745cdc6ed2e3ef152d954eb9ab1 CONTINUE_GUARD
+hash vh1:444a23b25804886f91960a105a70ebd26f12c8770b48422900b13e3bc7478996 CONTINUE_GUARD
 hash vh1:8b53027f16dedc9978e93ed3826a37006d318c17db783d1c3704adc1f605412b Row
