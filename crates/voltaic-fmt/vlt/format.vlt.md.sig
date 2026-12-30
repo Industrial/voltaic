@@ -33,6 +33,7 @@ label_of : ArityTable -> Span -> Option<String> ! none + diverge @ it shared, sp
 labelled : ArityTable -> &[ArgLabel] -> ArityTable @ it owned, found shared
 from_items : &[Item] -> ArityTable @ items shared
 dotted : &str -> Span -> String @ text shared, span shared
+dotted_type : &str -> Span -> String ! diverge @ text shared, span shared
 bang_call : &[Expr] -> bool @ args shared
 bare_lambda : Span -> bool ! diverge @ span shared
 worded : usize -> usize -> &str -> bool @ from owned, to owned, word shared
@@ -71,9 +72,9 @@ instance Render Pattern
 instance Drop ArityScope
 Render.render requires &self -> usize -> &str -> String
 hash vh1:57b4275c4230540597da025f0048e77519fb2aa86e39ec1f07dd110513c9e691 Render
-hash vh1:d7854fd5f49f308fc78f4e8e907867bad9147d2d03d97aaae50561a155f3a94b format
-hash vh1:81953af26caa9a80f6d256ff214960013c484d62206ccadfe82b60355374f022 format_keeping_ladders
-hash vh1:465fa82b1da8f312724dca8e4a28890045d2cc1ad472bade3203ba565df2c631 format_items
+hash vh1:ea19a3490df395253979a2a630802059945e5920fad7e46b365efc9352796e90 format
+hash vh1:53bf04d546be11547357a4b226c46adce7b1b8ff042e4fe7f8960c951b740b19 format_keeping_ladders
+hash vh1:1b69548798bb5c12c0bea09f8787b341015bb5ebad5d351f74a4fa134de4632d format_items
 hash vh1:dba6300ed262b6baeab9771222d7bcad4cf22f83f58e4f09f240986853f8a048 trimmed_tail
 hash vh1:e277a50f174f8e660f5e823c115b8272bdda6a95c19d4e9cf305321c2c8e06d7 merged_imports
 hash vh1:d4320f4855ea06200ace4ad722d869f560b534bb753a7aa28e1886bf490f3e08 import_run
@@ -98,6 +99,7 @@ hash vh1:b3d8c44a93e02179e31b76ed564562fc7ba5b8e55ed1247e902cd030462c6fdf ArityT
 hash vh1:8602b675d109f1269a88a73fe43e16ae52a9b354cc6be6bdf25dd135e24b7cb0 ArityTable::labelled
 hash vh1:c1f92aeaf0cc4b224c63b1df2b87f22bf0b9af1e086477e8d2abf7966dc33a5b ArityTable::from_items
 hash vh1:7089af6a27628baae9450d4e76abd0612e9ea75419418a7edf03365847fca798 dotted
+hash vh1:650571799434523e71717cfdb63ed6bd9ca87059444d64aa1e28f19782149987 dotted_type
 hash vh1:5d21a156fb6eabcb597021f9ef416ec86688fda3dcefe714e98ae1dd25d9c87d bang_call
 hash vh1:e2f6b1624ac80df86364284d334e2179667d1133f86392eee97e15a2ed405b29 bare_lambda
 hash vh1:4733d0b7a0d373c03bed8e3a2903f119f2f913989102adcb41ab3a07764fd459 worded

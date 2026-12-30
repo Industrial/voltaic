@@ -1,6 +1,6 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut dry_run + mut from + mut headers + mut imports + mut interpolation + mut json + mut last + mut left + mut members + mut only + mut original + mut partly + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut upto + mut wants_only + mut wants_original + mut wants_review + mut wants_until + mut whole + mut written + diverge @ args shared
+migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut dry_run + mut from + mut headers + mut imports + mut interpolation + mut json + mut last + mut left + mut members + mut only + mut original + mut partly + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut upto + mut wants_crates + mut wants_only + mut wants_original + mut wants_review + mut wants_until + mut whole + mut written + diverge @ args shared
 written_and_partly : &[Value] -> (usize, usize) ! mut partly + mut whole @ entries shared
 checked : &Path -> &Verdict -> String @ path shared, verdict shared
 file_json : &str -> &Verdict -> Map<String, Value> @ shown shared, verdict shared
@@ -49,7 +49,8 @@ crossed : &Path -> bool ! io @ path shared
 crossed_row : &str -> &str -> bool @ line shared, name shared
 is_source : &Path -> bool @ path shared
 sdx_note : &Path -> Option<String> ! none @ path shared
-parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String + mut dry_run + mut headers + mut imports + mut interpolation + mut json + mut members + mut only + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut upto + mut wants_only + mut wants_original + mut wants_review + mut wants_until @ args shared
+parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String + mut dry_run + mut headers + mut imports + mut interpolation + mut json + mut members + mut only + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut upto + mut wants_crates + mut wants_only + mut wants_original + mut wants_review + mut wants_until @ args shared
+crate_name : &str -> Option<String> ! none @ name shared
 REMOVED_IN : &str
 RELOWERED : &str
 MigrateArgs.inputs field
@@ -68,9 +69,10 @@ MigrateArgs.original field
 MigrateArgs.json field
 MigrateArgs.only field
 MigrateArgs.upto field
+MigrateArgs.crates field
 hash vh1:67eb55047cab106c05dacc1f1b4b1d1cc887fc0ae6bc9ec32e9b91a270222368 REMOVED_IN
-hash vh1:c95c0bd97f12308446f96407b306b3ae15aa1d947e1ad39cd0830260d420aed0 MigrateArgs
-hash vh1:5c5ee77de6c1dad95949af4f7f2b2daec8e7a71692e8aa4e172b405d2c61c472 migrate_command
+hash vh1:5306e12a566689840e7f16440539a7438adf9a8c961ab4b6397832ff66cfd00e MigrateArgs
+hash vh1:10db57d6448f2d8298a5c59e585a2da09ed844331cd08beae2a3142af30b3a09 migrate_command
 hash vh1:5283ded0cda3fcf5c067511c3e12d2f84dfd8138bfad9449619bf55386179b9e checked
 hash vh1:662915f8f865e5de613b210a0a318c524ce96611cf9367467ad1e6060674cab0 RELOWERED
 hash vh1:cb7284a2ab1edd55182cf0ff92219f869f75aa37fe40811da82ed8cb1c7c7a37 rewritten
@@ -85,4 +87,4 @@ hash vh1:6d3a218ad5359bfc7ad10183496f624b737227c932b742dbbb6c42d15c6ebaf5 source
 hash vh1:da6fe567139105cbd5efa80ac1dd38ca9636f2bcc360eae0c8488e74b71a53d5 crossed
 hash vh1:512094ceb1ddff5a2469db27ad3c14e9bf3e91b982b2414be23b3593547dd7a9 is_source
 hash vh1:7913b4b4b0b909e846e27a9dfcaa46cb2967020e8c6bfc8d9d292ca4cd7b20ad sdx_note
-hash vh1:7e1e836f9b6718d80a30a388055a509ffd7827a2a0451ba975ef63cbd00bf0d4 parse_migrate_args
+hash vh1:b7a11a0f5991f4d9d3e65fec7204f3aaaf8b31504ecd4e946b26d50596d7666b parse_migrate_args
