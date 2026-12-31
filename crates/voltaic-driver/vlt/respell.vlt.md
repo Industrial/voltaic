@@ -63,11 +63,11 @@ attribute_line line =
     Some $ format "{indent}{marker}{text}"
 
 respelled_tokens source =
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     edits : Vec (usize, usize, String) = Vec.new!
     token_edits (&tokens) source false $ &mut edits
     spliced source $ &edits
-  | _                                     = source.to_string!
+  | _                                                                                                  = source.to_string!
 ```
 
 `token_edits` walks the tokens once and collects edits. At each token it tries the
@@ -209,7 +209,7 @@ closed tokens =
 
 receivers_first : &str -> String
 receivers_first source =
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     edits : Vec (usize, usize, String) = Vec.new!
     moved : Vec (String, usize, usize) = Vec.new!
     i = 0
@@ -232,7 +232,7 @@ receivers_first source =
         i += 1
       edits.sort_by_key (e -> e.0)
       spliced source $ &edits
-  | _                                     = source.to_string!
+  | _                                                                                                  = source.to_string!
 
 type Fronted = ((usize, usize, String), (String, usize, usize))
 
@@ -465,13 +465,13 @@ there.
 pub relowered : &str -> Vec (&'static str)
 relowered source =
   attributed = attributes_respelled source
-  | (voltaic_lexer.lex $ &attributed) is Ok tokens =
+  | (voltaic_lexer.lex $ &attributed).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     found : Vec (&'static str) = Vec.new!
     relowered_among (&tokens) attributed $ found
     found.sort!
     found.dedup!
     found
-  | _                                              = Vec.new!
+  | _                                                                                                         = Vec.new!
 
 relowered_among : &[Token] -> &str -> &mut Vec (&'static str) -> ()
 relowered_among tokens source found =

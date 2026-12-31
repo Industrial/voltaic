@@ -263,10 +263,10 @@ test "each lint gets its own spellings"
 
 pub(crate) comment_pragma_sites : &str -> Vec (Span, Lint)
 comment_pragma_sites source =
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
 
     ((tokens.iter!.flat_map (t -> t.leading.iter!.chain t.trailing.as_ref!)).filter_map (trivium -> (comment_pragma trivium).map (lint -> (trivium.span, lint)))).collect!
-  | _                                     = Vec.new!
+  | _                                                                                                  = Vec.new!
 
 pub(crate) line_of : &str -> usize -> usize
 line_of source offset =
@@ -324,7 +324,7 @@ suppressed_spans program lint =
 
 pub(crate) unwrap_call_sites : &str -> Option (&Program) -> Vec Span
 unwrap_call_sites source program =
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
 
     suppressed : Vec usize = (((tokens.iter!.flat_map (t -> t.leading.iter!.chain t.trailing.as_ref!)).filter (trivium -> allow_pragma trivium Lint.Unwrap)).map (trivium -> line_of source trivium.span.0)).collect!
 
@@ -333,7 +333,7 @@ unwrap_call_sites source program =
     (((((tokens.windows 2).filter (pair -> pair[0].kind == TokenKind.Dot)).filter_map (pair ->
       | &pair[1].kind is TokenKind.Ident name and (name == "unwrap" or name == "expect") = Some pair[1].span
       | _                                                                                = None)).filter (span -> not suppressed.contains (&line_of source span.0))).filter (span -> not ranges.iter!.any (r -> r.0 <= span.0 and span.1 <= r.1))).collect!
-  | _                                     = Vec.new!
+  | _                                                                                                  = Vec.new!
 
 pub(crate) const UNWRAP_MESSAGE : &str = "`unwrap` and `expect` panic — the ergonomic path is `?`, `??` or `catch` (doc 03 §12.7)"
 ```

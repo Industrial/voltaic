@@ -1,21 +1,25 @@
-error[VLT0114]: `given` is reserved for constraint clauses and cannot be a name
-  --> reserved_given.vlt.md:8:6
+error[VLT0114]: `given` reads as a constraint clause here, so it cannot be a name in this position
+  --> reserved_given.vlt.md:9:6
   |
-8 | pick given = given
+9 | pick given x = given + x
   |      ^^^^^
-  = help: `given` introduces the constraints of a signature or an instance (`f : a -> a given Show a`), so it cannot name a binding, a parameter or a function. Pick another name, such as `given_value` or `granted`
+  = help: `given` before a name opens the constraints of a signature or an instance (`f : a -> a given Show a`). It is an ordinary name everywhere else, as in `given = 2`; rename this one, such as `given_value` or `granted`
 
-error[VLT0114]: `given` is reserved for constraint clauses and cannot be a name
-  --> reserved_given.vlt.md:12:3
-   |
-12 |   given = 2
-   |   ^^^^^
-  = help: `given` introduces the constraints of a signature or an instance (`f : a -> a given Show a`), so it cannot name a binding, a parameter or a function. Pick another name, such as `given_value` or `granted`
+error[VLT0106]: a module-scope binding needs `const` or `static` and a type: `const x : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly
+  --> reserved_given.vlt.md:9:12
+  |
+9 | pick given x = given + x
+  |            ^
 
-error[VLT0114]: `given` is reserved for constraint clauses and cannot be a name
-  --> reserved_given.vlt.md:13:11
-   |
-13 |   print "{given}"
-   |           ^^^^^
-  = help: `given` introduces the constraints of a signature or an instance (`f : a -> a given Show a`), so it cannot name a binding, a parameter or a function. Pick another name, such as `given_value` or `granted`
+error[VLT0103]: expected a parameter name, a literal pattern, a range, `_`, `(`, `[`, or `=`
+  --> reserved_given.vlt.md:9:22
+  |
+9 | pick given x = given + x
+  |                      ^
+
+error[VLT0101]: expected `=` after the equation's parameters, or an indented `|` guard list
+  --> reserved_given.vlt.md:10:1
+  |
+9 | pick given x = given + x
+  |                         ^
 

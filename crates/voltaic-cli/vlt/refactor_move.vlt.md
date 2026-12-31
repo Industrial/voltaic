@@ -297,14 +297,14 @@ an end past the line break that ends the definition and one blank line after it.
 ```voltaic
 identifiers : &str -> Vec String
 identifiers text =
-  | voltaic_lexer.lex text is Ok tokens =
+  | (voltaic_lexer.lex text).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     found : Vec String = Vec.new!
     it = tokens.iter!
     loop
       Some token = it.next! else break
       | &token.kind is voltaic_lexer.TokenKind.Ident name and not found.contains name = found.push name.clone!
     found
-  | _                                   = Vec.new!
+  | _                                                                                                = Vec.new!
 
 is_published : &str -> bool
 is_published piece = piece.lines!.any (l -> l.starts_with "pub ")

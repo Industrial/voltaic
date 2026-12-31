@@ -82,11 +82,11 @@ macro_body_note : &str -> Span -> Vec String
 macro_body_note vlt_source at =
   | not vlt_source.contains '!' = Vec.new!
   | _                           =
-    | voltaic_lexer.lex vlt_source is Ok tokens =
+    | (voltaic_lexer.lex vlt_source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
       inside = tokens.iter!.any (t -> t.kind is voltaic_lexer.TokenKind.MacroBody { .. } and t.span.0 <= at.0 and at.0 < t.span.1)
       | not inside = Vec.new!
       | _          = vec $ "this is inside a macro body, which Voltaic copies through as Rust: write Rust there, `f(x)` and not `f x`, or pass Voltaic expressions as `\\->` arguments, as in `vec! \\-> f x \\-> g y`".to_string!
-    | _                                         = Vec.new!
+    | _                                                                                                      = Vec.new!
 
 macro_hint : &RustcMessage -> &str -> Span -> Option String
 macro_hint message vlt_source at =

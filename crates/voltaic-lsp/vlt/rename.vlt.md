@@ -155,7 +155,7 @@ macro body.
 ```voltaic
 unfollowed : &str -> &str -> &[Span] -> &[Span] -> Vec Span
 unfollowed source name recorded declared =
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     found : Vec Span = Vec.new!
     dotted           = false
     each = tokens.iter!
@@ -176,7 +176,7 @@ unfollowed source name recorded declared =
             | in_hole text at and not recorded.contains (&span) = found.push span
         | is_opaque (&token.kind) and mentions text name = found.push token.span
     found
-  | _                                     = Vec.new!
+  | _                                                                                                  = Vec.new!
 ```
 
 `is_text` and `is_opaque` classify those tokens. `mentioned_at` finds the name as a

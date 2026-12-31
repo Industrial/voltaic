@@ -320,7 +320,7 @@ pub(crate) data Lexer
   line_starts_with_with : bool
   line_starts_with_with =
     head = (toks.iter!.rev!.take_while (t -> not t.kind.is_structural!)).last!
-    head.is_some_and (t -> t.kind == TokenKind.Kw Keyword.With)
+    head.is_some_and (t -> t.kind == TokenKind.Kw Keyword.With or t.kind == TokenKind.Ident "with".to_string!)
 
   next_line_continues : &mut Self -> bool
   next_line_continues =

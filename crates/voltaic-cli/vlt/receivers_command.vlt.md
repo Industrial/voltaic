@@ -102,7 +102,7 @@ classes_pass path source dry_run wide =
 class_edits : &str -> bool -> Vec (usize, usize, String)
 class_edits source wide =
   found : Vec (usize, usize, String) = Vec.new!
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     in_class = false
     i        = 0
     loop
@@ -146,7 +146,7 @@ class_edits source wide =
             | at > 0 = found.push (tokens[at].span.0, tokens[at].span.1, String.from "Self")
         i = e + 1
     found
-  | _                                     = found
+  | _                                                                                                  = found
 ```
 
 `receivers_data` respells the members of data blocks: all at once when the gate allows
@@ -233,7 +233,7 @@ data Sig
 pieces : &str -> Vec Piece
 pieces source =
   found : Vec Piece = Vec.new!
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     i = 0
     loop
       | i >= tokens.len!           =
@@ -250,7 +250,7 @@ pieces source =
         | signature (&tokens) i e is Some sig = found.push $ piece source (&tokens) i e $ &sig
         i = e + 1
     found
-  | _                                     = found
+  | _                                                                                                  = found
 
 signature : &[Token] -> usize -> usize -> Option Sig
 signature tokens from to =

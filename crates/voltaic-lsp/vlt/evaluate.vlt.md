@@ -133,7 +133,7 @@ from its own crate. The expressions inside bodies follow, from `inner`.
 pub(crate) candidates : &str -> &str -> Vec Candidate
 candidates source lock =
   | voltaic_parser.parse_source source is Ok parsed =
-    | voltaic_lexer.lex source is Ok toks =
+    | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok toks =
       program = parsed
       voltaic_driver.settle_members $ &mut program
       query   = Query.of $ &program
@@ -173,7 +173,7 @@ candidates source lock =
             hoisted: String.new!)
       found.extend (inner (&program) (&query) (&toks) source defined.as_slice! (&ambient.0) lock)
       found
-    | _                                   = Vec.new!
+    | _                                                                                                = Vec.new!
   | _                                               = Vec.new!
 ```
 

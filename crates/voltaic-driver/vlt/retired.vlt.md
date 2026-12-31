@@ -26,7 +26,10 @@ in source order. Two kinds of spelling are found two ways:
   prefix `!` against `and`, `or` and `not`; a lambda opened with `\`; and `f ()` against
   `f!`.
 
-A word that follows `.` is a member's name and never a spelling of the word.
+The culled words are lexed as names since #524–#527, so the scan reads them through
+`voltaic_parser.contextual_keywords`, the same reading the parser makes: a word is refused
+exactly where the parser takes it for the 3.x construct, and `union = 1`, `x.with` or
+`fn = 2` are ordinary names.
 
 Seven retired spellings are not refused here yet, because the compiler's own source and its
 corpora still write them where the migrator cannot rewrite them alone: a record built with
@@ -50,7 +53,9 @@ import crate.visit.{Pass, rewrite_program}
 pub retired : &Program -> &str -> Vec ParseError
 retired program text =
   found : Vec ParseError = Vec.new!
-  | voltaic_lexer.lex text is Ok tokens = token_refusals tokens.as_slice! $ &mut found
+  | voltaic_lexer.lex text is Ok tokens =
+    worded = voltaic_parser.contextual_keywords $ &tokens
+    token_refusals worded.as_slice! $ &mut found
   copy = program.clone!
   sites : RefCell (Vec Expr) = RefCell.new $ Vec.new!
   rewrite_program (&mut copy) (Pass.Retired $ &sites)

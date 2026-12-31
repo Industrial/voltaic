@@ -275,8 +275,8 @@ unpiped source =
 
 unpiped_once : &str -> Option String
 unpiped_once source =
-  | voltaic_lexer.lex source is Ok tokens = ~pipe_among source $ &tokens
-  | _                                     = None
+  | voltaic_lexer.lex source is Ok lexed = ~pipe_among source $ &(voltaic_parser.contextual_keywords $ &lexed)
+  | _                                    = None
 
 pipe_among : &str -> &[Token] -> Option String
 pipe_among source tokens = 'done

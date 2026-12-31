@@ -22,7 +22,7 @@ prefix_help callee op operand = format "did you mean `({op}{operand})`? Write `{
 
 pub(crate) prefix_sites : &str -> Option (&Program) -> Vec (Span, String, String, String)
 prefix_sites source program =
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     functions = declared_functions program
     members   = declared_members program
     found     = Vec.new!
@@ -53,7 +53,7 @@ prefix_sites source program =
             shown = source[from..callee.span.1].to_string!
             found.push (op.span, shown, text.to_string!, operand)
     found
-  | _                                     = Vec.new!
+  | _                                                                                                  = Vec.new!
 ```
 
 The names the program declares, for the test above.

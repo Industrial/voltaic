@@ -18,7 +18,7 @@ hash_help hole = format "write `{{{hole}}}` for the hole; if the `\#` is meant, 
 
 pub(crate) hash_sites : &str -> Vec (Span, String)
 hash_sites source =
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     found = Vec.new!
     it = tokens.iter!
     loop
@@ -37,7 +37,7 @@ hash_sites source =
                 | _               = source[inner[0].span.0..inner[inner.len! - 1].span.1].to_string!
               found.push (token.span, hole)
     found
-  | _                                     = Vec.new!
+  | _                                                                                                  = Vec.new!
 
 test "a Voltaic 2 hole is found"
   assert_eq (hash_sites "main = print \"a #{{n}}\"\n").len! 1

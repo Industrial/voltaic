@@ -127,6 +127,92 @@ self_keyworded_parts parts =
   out
 ```
 
+`contextual_keywords` gives each contextual word its keyword where its neighbours say it
+spells the construct, and leaves it a name everywhere else
+([doc 141 §9](<../../../docs/141 - Names, Records and Declarations.md#9-the-proposed-final-keyword-list-for-527>)).
+The lexer hands every one of them over as an identifier (`Keyword::contextual`), and this is
+the only place that decides, so the parser and `retired`'s refusals read the same words.
+
+A word is a name after `.`, `::` or `@`, and before a token that can only follow a name:
+`=`, `:`, `,`, a closing bracket, `.`, a binary operator, or a glued `!`. At the end of a
+line it is a name too, except `continue` and `return`, which stand alone, and `async`, `move` and
+`unsafe`, which open a block under them. `fn` is the keyword only before `(`, `as` only
+after an operand, and the declaration words `instance`, `newtype`, `errors`, `union`
+and `static` only at the start of a line or after `pub` or `unsafe`.
+
+```voltaic
+pub contextual_keywords : &[Token] -> Vec Token
+contextual_keywords toks =
+  out : Vec Token = Vec.new!
+  at : usize      = 0
+  loop
+    Some token = toks.get at else break
+    mut shown = token.clone!
+    before =
+      | at == 0 = None
+      | _       = toks.get (at - 1)
+    after = toks.get (at + 1)
+    | &token.kind is TokenKind.Ident text and Keyword.contextual text is Some word and reads_as_keyword word before after =
+      shown.kind = TokenKind.Kw word
+    | &token.kind is TokenKind.Str { parts, raw }                                                                         =
+      shown.kind = TokenKind.Str
+        parts: contextual_parts parts
+        raw: raw.clone!
+    | _                                                                                                                   = ()
+    out.push shown
+    at += 1
+  out
+
+contextual_parts : &[StrPart] -> Vec StrPart
+contextual_parts parts =
+  out : Vec StrPart = Vec.new!
+  walk = parts.iter!
+  loop
+    Some part = walk.next! else break
+    | part is StrPart.Interp { tokens, spec } = out.push $ StrPart.Interp tokens: (contextual_keywords tokens) spec: spec.clone!
+    | _                                       = out.push $ part.clone!
+  out
+
+reads_as_keyword : Keyword -> Option (&Token) -> Option (&Token) -> bool
+reads_as_keyword word before after =
+  member     = before.is_some_and (b -> b.kind is TokenKind.Dot or TokenKind.ColonColon or TokenKind.At or TokenKind.AtAt)
+  line_start = before.is_none! or before.is_some_and heads_a_declaration
+  loose_as   = word == Keyword.As and not before.is_some_and (b -> ends_an_operand $ &b.kind)
+  stray      = declaration_word word and not line_start
+  | member or loose_as or stray = false
+  | word == Keyword.Fn          = after.is_some_and (n -> n.kind == TokenKind.LParen)
+  | _                           = after.is_some_and (n -> not ends_a_name word n)
+
+declaration_word : Keyword -> bool
+declaration_word word = word is Keyword.Instance or Keyword.Newtype or Keyword.Errors or Keyword.Union or Keyword.Static
+
+heads_a_declaration : &Token -> bool
+heads_a_declaration b =
+  | b.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.RParen = true
+  | b.kind == TokenKind.Kw Keyword.Pub                                                      = true
+  | &b.kind is TokenKind.Ident text                                                         = text.as_str! is "unsafe" or "pub"
+  | _                                                                                       = false
+
+ends_an_operand : &TokenKind -> bool
+ends_an_operand kind =
+  | kind is TokenKind.Ident _ or TokenKind.Int _ or TokenKind.Float _ or TokenKind.Str { .. } or TokenKind.RawStr { .. } or TokenKind.Char _ or TokenKind.Byte _ = true
+  | kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace or TokenKind.Question or TokenKind.Bang                                                   = true
+  | kind is TokenKind.Kw (Keyword.SelfType or Keyword.True or Keyword.False)                                                                                     = true
+  | _                                                                                                                                                            = false
+
+ends_a_name : Keyword -> &Token -> bool
+ends_a_name word n =
+  | n.kind is TokenKind.Newline or TokenKind.Dedent or TokenKind.Eof                                                                                   = not (word is Keyword.Continue or Keyword.Return or Keyword.Async or Keyword.Unsafe or Keyword.Move)
+  | n.kind is TokenKind.Bang                                                                                                                           = not n.ws_before
+  | n.kind is TokenKind.Eq or TokenKind.ColonEq or TokenKind.Colon or TokenKind.Comma or TokenKind.Semi or TokenKind.Dot or TokenKind.Question         = true
+  | n.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace or TokenKind.FatArrow or TokenKind.Dollar                                     = true
+  | n.kind is TokenKind.EqEq or TokenKind.Ne or TokenKind.Le or TokenKind.Ge or TokenKind.Gt or TokenKind.Plus or TokenKind.Slash or TokenKind.Percent = true
+  | n.kind is TokenKind.Caret or TokenKind.OrOr or TokenKind.AndAnd or TokenKind.Shr or TokenKind.DotDot or TokenKind.DotDotEq                         = true
+  | n.kind is TokenKind.ComposeBack or TokenKind.Coalesce or TokenKind.CoalesceEq or TokenKind.PlusEq or TokenKind.MinusEq or TokenKind.StarEq         = true
+  | n.kind is TokenKind.SlashEq or TokenKind.PercentEq or TokenKind.CaretEq or TokenKind.AmpEq or TokenKind.OrEq or TokenKind.ShlEq or TokenKind.ShrEq = true
+  | _                                                                                                                                                  = false
+```
+
 `binary_power` gives each binary operator token its `BinaryOp` and its left and right
 binding powers, and `above_bitor` is the power just above `|`. `PREFIX_POWER` binds a prefix
 operator tighter than any binary one.
@@ -213,6 +299,46 @@ test "maps tokens to their operators"
 pub(crate) const PREFIX_POWER : u8 = 25
 ```
 
+A contextual word read as its construct where the grammar wanted a name is `VLT0114`
+naming the word, not the generic error the rule that failed would report. `word_as_name`
+builds it, and `word_named` turns one of the four generic `expected …` errors into it when
+the error stands on such a word, or on a name after one that opens its line, as in
+`unsafe x = 1`. Every more specific error is kept as it is, and so is `expected an
+expression` on the word itself: in `\x -> return x` the word was meant as its construct,
+and the construct is what cannot stand there.
+
+```voltaic
+pub(crate) word_as_name : Keyword -> Span -> ParseError
+word_as_name word span =
+  spelled = word.text!
+  ParseError.with_help Code.ReservedWord (format "`{spelled}` reads as a keyword here, so it cannot be a name in this position") (format "`{spelled}` left the keyword list in Voltaic 4 and is an ordinary name except directly before what its construct takes: rename it here, or write it where a name is plainly meant, as in `{spelled} = …` or `x.{spelled}`") span
+
+pub(crate) word_named : &[Token] -> ParseError -> ParseError
+word_named toks e =
+  generic = e.code is Code.ExpectedToken or Code.ExpectedExpression or Code.ExpectedName or Code.ExpectedType
+  at      = toks.iter!.position (t -> t.span.0 == e.span.0)
+  on_word = at.is_some_and (i -> (contextual_word $ &toks[i]).is_some!)
+  meant   = on_word and e.code == Code.ExpectedExpression
+  found   = at.and_then (i -> contextual_at toks i)
+  | generic and not meant and found is Some (word, span) = word_as_name word span
+  | _                                                    = e
+
+contextual_at : &[Token] -> usize -> Option (Keyword, Span)
+contextual_at toks i =
+  | contextual_word (&toks[i]) is Some word = Some (word, toks[i].span)
+  | i == 0                                  = None
+  | _                                       =
+    named = &toks[i].kind is TokenKind.Ident _
+    opens = i == 1 or toks[i - 2].kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent
+    | named and opens = (contextual_word $ &toks[i - 1]).map (word -> (word, toks[i - 1].span))
+    | _               = None
+
+contextual_word : &Token -> Option Keyword
+contextual_word token =
+  | &token.kind is TokenKind.Kw word and (Keyword.from_text word.text!).is_none! = Some $ *word
+  | _                                                                            = None
+```
+
 `parse` refuses input that nests brackets past `MAX_NESTING` or uses a reserved
 `__vlt_` name or the retired `self` keyword, then runs a `Parser`. `parse_seeded` starts
 it knowing the units another file declares, which this file imports (#530).
@@ -233,13 +359,15 @@ parse_seeded toks src_len seeds =
     reserved.extend (retired_self_uses toks)
     | not reserved.is_empty! = Err reserved
     | _                      =
-      mut parser = crate.parser.Parser.new toks
+      worded     = contextual_keywords toks
+      mut parser = crate.parser.Parser.new $ &worded
       parser.units = crate.unit.UnitTable.seeded seeds
       ~parser.run src_len
 
 pub parse_legacy : &[Token] -> usize -> Result Program (Vec ParseError)
 parse_legacy toks src_len =
-  mut parser = crate.parser.Parser.new toks
+  worded     = contextual_keywords toks
+  mut parser = crate.parser.Parser.new $ &worded
   parser.legacy_data = true
   ~parser.run src_len
 ```

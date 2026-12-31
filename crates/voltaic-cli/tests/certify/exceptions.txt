@@ -1782,8 +1782,11 @@ voltaic-parser/vlt/signature.vlt.md	type_app	diverge
 voltaic-parser/vlt/signature.vlt.md	type_app	panic
 voltaic-parser/vlt/signature.vlt.md	type_vars	diverge
 voltaic-parser/vlt/support.vlt.md	above_bitor	panic
+voltaic-parser/vlt/support.vlt.md	contextual_keywords	diverge
+voltaic-parser/vlt/support.vlt.md	contextual_parts	diverge
 voltaic-parser/vlt/support.vlt.md	parse	diverge
 voltaic-parser/vlt/support.vlt.md	parse_seeded	diverge
+voltaic-parser/vlt/support.vlt.md	parse_legacy	diverge
 voltaic-parser/vlt/support.vlt.md	parse_source_accepting_self	diverge
 voltaic-parser/vlt/support.vlt.md	parse_source_legacy	diverge
 voltaic-parser/vlt/support.vlt.md	power	panic

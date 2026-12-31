@@ -746,17 +746,17 @@ fn every_coloured_keyword_is_still_in_the_grammar() {
     // or function named `par` elsewhere is legal and mis-coloured, `from`'s
     // cost again.
     "par",
-    // #506's `and` and `not`, the twelfth and thirteenth: the 4.0 boolean
-    // words. Doc 139 §3.3 keeps them contextual through the window — `not` is
-    // the operator when an operand follows it, `and` when operands stand on
-    // both sides — and the integrator reserves them at refusal (batch 10),
-    // when `Keyword::from_text` gains them and they can leave this list.
+    // #506's `and` and `not`, the twelfth and thirteenth: two of the twenty
+    // keywords of Voltaic 4 (#527), which the lexer still hands over as names
+    // (`voltaic_lexer::BOOLEAN_WORDS`, doc 139 section 3.3) so that the migrator
+    // reads a 3.x binding called `not`. Every other word #524–#527 took off the
+    // reserved list is in `voltaic_lexer::CONTEXTUAL_WORDS`, which `known` reads.
     "and", "not",
   ];
 
   // The oracle's own floor: a `from_text` that stopped matching would
   // otherwise make every word below look dead.
-  for live in ["with", "else", "is", "loop", "type", "do"] {
+  for live in ["where", "else", "is", "loop", "type", "do"] {
     assert!(
       voltaic_lexer::Keyword::from_text(live).is_some(),
       "`{live}` should still be a Keyword, or this test is not reading the lexer it thinks \
@@ -770,7 +770,10 @@ fn every_coloured_keyword_is_still_in_the_grammar() {
   );
 
   let known = |word: &str| {
-    voltaic_lexer::Keyword::from_text(word).is_some() || COLOURED_BUT_NOT_A_KEYWORD.contains(&word)
+    voltaic_lexer::Keyword::from_text(word).is_some()
+      || voltaic_lexer::CONTEXTUAL_WORDS.contains(&word)
+      || voltaic_lexer::BOOLEAN_WORDS.contains(&word)
+      || COLOURED_BUT_NOT_A_KEYWORD.contains(&word)
   };
 
   let mut dead = Vec::new();
@@ -829,6 +832,66 @@ fn every_coloured_keyword_is_still_in_the_grammar() {
   );
 }
 
+/// And the keyword set and the contextual words are all coloured (#527).
+///
+/// The two tests above compare the highlighters with the grammar and with the
+/// lexer's reserved words. This one starts from the lexer's lists instead: the
+/// eighteen reserved words, the boolean words `and` and `not`, and every
+/// contextual word, so a word that leaves the reserved list stays coloured where
+/// it is still syntax. Vim and TextMate cannot tell a contextual word's keyword
+/// reading from its name reading, so they colour it always.
+#[test]
+fn the_keywords_and_the_contextual_words_are_coloured() {
+  let vim = std::fs::read_to_string(editors_dir().join("vim/syntax/vlt.vim"))
+    .expect("should read the Vim syntax file");
+  let vim_words: Vec<&str> = vim
+    .lines()
+    .map(str::trim_start)
+    .filter(|l| {
+      l.starts_with("syn keyword vltKeyword")
+        || l.starts_with("syn keyword vltBoolean")
+        || l.starts_with("syn keyword vltSelf")
+    })
+    .flat_map(|l| l.split_whitespace().skip(3))
+    .collect();
+  let textmate =
+    std::fs::read_to_string(editors_dir().join("vscode/syntaxes/voltaic.tmLanguage.json"))
+      .expect("should read the TextMate grammar");
+
+  let reserved = [
+    "data", "class", "type", "where", "pub", "import", "module", "test", "rust", "do", "loop",
+    "break", "else", "is", "or",
+  ];
+  let mut missing = Vec::new();
+  for word in reserved
+    .iter()
+    .chain(voltaic_lexer::BOOLEAN_WORDS)
+    .chain(voltaic_lexer::CONTEXTUAL_WORDS)
+  {
+    assert!(
+      voltaic_lexer::Keyword::from_text(word).is_some()
+        || voltaic_lexer::BOOLEAN_WORDS.contains(word)
+        || voltaic_lexer::CONTEXTUAL_WORDS.contains(word),
+      "`{word}` should be a keyword or a contextual word"
+    );
+    if !vim_words.contains(word) {
+      missing.push(format!("  {word}: editors/vim/syntax/vlt.vim"));
+    }
+    if !textmate.contains(&format!("|{word}|"))
+      && !textmate.contains(&format!("({word}|"))
+      && !textmate.contains(&format!("|{word})"))
+    {
+      missing.push(format!(
+        "  {word}: editors/vscode/syntaxes/voltaic.tmLanguage.json"
+      ));
+    }
+  }
+  assert!(
+    missing.is_empty(),
+    "a keyword or contextual word is not coloured:\n{}",
+    missing.join("\n")
+  );
+}
 /// And every **operator** a highlighter colours lexes as one token.
 ///
 /// [`every_coloured_keyword_is_still_in_the_grammar`] closes the reverse
