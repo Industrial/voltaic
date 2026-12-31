@@ -112,21 +112,13 @@ pub(crate) data Command
     | state is State.Planned { plan, id } = Some $ format "error: `{name}` is not implemented yet — it is plan {plan | 02} (`{id}`)"
 
 @cfg test
-FMT : Command = Command {
-  name = "fmt",
-  summary = "format a .vlt in place",
-  state = State.Planned {
-    plan = 34,
-    id = "formatter",
-  },
-}
+FMT : Command = Command
+  name: "fmt"
+  summary: "format a .vlt in place"
+  state: State.Planned plan: 34 id: "formatter"
 
 @cfg test
-BUILD : Command = Command {
-  name = "build",
-  summary = "transpile",
-  state = State.Ready,
-}
+BUILD : Command = Command name: "build" summary: "transpile" state: State.Ready
 
 test "a ready command has nothing to announce"
   assert_eq BUILD.not_yet! None
@@ -138,22 +130,14 @@ test "a planned command names its plan"
   assert (message.contains "formatter") "{message}"
 
 test "the help and version aliases are accepted"
-  help = Command {
-    name = "--help",
-    summary = "",
-    state = State.Ready,
-  }
+  help = Command name: "--help" summary: "" state: State.Ready
   it = ["--help", "-h", "help"].into_iter!
   loop
     Some arg = it.next! else break
     assert (help.matches arg) "{arg}"
   assert $ not help.matches "--helpful"
 
-  version = Command {
-    name = "--version",
-    summary = "",
-    state = State.Ready,
-  }
+  version = Command name: "--version" summary: "" state: State.Ready
   assert $ version.matches "--version" and version.matches "-V"
   assert (not version.matches "-v") "lowercase -v is not a version flag"
 
@@ -177,91 +161,76 @@ pub(crate) data State
 `COMMANDS` is the surface: twenty-one entries, in the order the usage prints them.
 
 ```voltaic
-pub(crate) const COMMANDS : &[Command] = &[Command {
-  name = "build",
-  summary = "transpile a .vlt to .vrs",
-  state = State.Ready,
-}, Command {
-  name = "check",
-  summary = "transpile, then report rustc's errors against the .vlt; --watch reports Lattice at once and rustc after; --hints par lists the comprehensions that could run in parallel; rustc is skipped while nothing it reads changes (--no-skip, --verify-skip, --explain-skip)",
-  state = State.Ready,
-}, Command {
-  name = "cargo-check",
-  summary = "cargo check <args>, reporting its errors against the .vlt; --plain is not forwarded",
-  state = State.Ready,
-}, Command {
-  name = "dap",
-  summary = "a Debug Adapter Protocol proxy in front of lldb-dap, with breakpoints and stack frames on .vlt lines; --adapter",
-  state = State.Ready,
-}, Command {
-  name = "diff",
-  summary = "--semantic <base>: per definition of the files changed since a git revision, unchanged (text moved, hash held), renamed, changed, added, removed or api; --json",
-  state = State.Ready,
-}, Command {
-  name = "eval",
-  summary = "compile and run one expression, printing its judgement and value; --load, --session, --json",
-  state = State.Ready,
-}, Command {
-  name = "explain",
-  summary = "print a function's skeleton: its binds, calls, branches, loops and closures, with .vlt spans; --json, --all",
-  state = State.Ready,
-}, Command {
-  name = "fmt",
-  summary = "format .vlt files in place, or --check them",
-  state = State.Ready,
-}, Command {
-  name = "gen",
-  summary = "transpile a .vlt tree, or every crate with --workspace, rewriting only what changed; --check, --rustfmt",
-  state = State.Ready,
-}, Command {
-  name = "hash",
-  summary = "print a content hash per definition, unchanged by renaming a local, reformatting or a comment; --emit, --check, --json, --normalised",
-  state = State.Ready,
-}, Command {
-  name = "lift",
-  summary = "turn a Rust file into Voltaic, keeping what it cannot express in `rust` blocks and checking that the result builds to the same Rust; --idiomatic also rewrites `?` chains, comprehensions and format arguments where that is proven; --out, --check, --unverified, --json",
-  state = State.Ready,
-}, Command {
-  name = "migrate",
-  summary = "rewrite Voltaic 1 (0.x) or Voltaic 2 source as Voltaic 3, gated on the generated Rust (equal after whitespace, parentheses, braces, commas and import order; --strict demands byte identity); --dry-run classifies only, --review <file> writes a checklist, --json reports it as data, --original <binary> builds the old Rust with the compiler the source was written for (0.x or 2.0.0); one rewrite pass per run in place of the default: --interpolation, --propagate, --imports, --members, --receivers, --it, --headers, --simplify; a file already 3.x, and every .vlt.md page, then takes the registered 4.0 rewrites, each gated, --only <rewrite> or --until <rewrite> running a slice, --crates <a,b> naming crates to read as dependencies",
-  state = State.Ready,
-}, Command {
-  name = "new",
-  summary = "create a Voltaic project in an empty directory: Cargo.toml, build.rs and a literate src/app.vlt.md with its tests; --plain writes src/app.vlt; --json",
-  state = State.Ready,
-}, Command {
-  name = "refactor",
-  summary = "rename a name, move a definition to another file or reorder definitions, writing only when the generated Rust is proven identical up to the change; --dry-run, --json",
-  state = State.Ready,
-}, Command {
-  name = "repl",
-  summary = "an interactive session: every input is compiled and run, and earlier definitions stay in scope",
-  state = State.Ready,
-}, Command {
-  name = "semver",
-  summary = "the smallest version bump two versions of a crate's interface files allow; --base <rev>, --check <bump>, --json",
-  state = State.Ready,
-}, Command {
-  name = "sig",
-  summary = "print the judgement Lattice inferred for every definition; --json, --verify, --emit, --check, --semver, --require-signatures and --deny; --import reads the dependencies' rustdoc JSON",
-  state = State.Ready,
-}, Command {
-  name = "ts",
-  summary = "emit TypeScript types and guards for the data, type and const declarations of a .vlt, in serde's default JSON encoding; --out, --json",
-  state = State.Ready,
-}, Command {
-  name = "watch",
-  summary = "rebuild on change",
-  state = State.Ready,
-}, Command {
-  name = "--version",
-  summary = "print the version",
-  state = State.Ready,
-}, Command {
-  name = "--help",
-  summary = "print this message",
-  state = State.Ready,
-}]
+pub(crate) const COMMANDS : &[Command] = &[
+  Command name: "build" summary: "transpile a .vlt to .vrs" state: State.Ready,
+  (Command
+    name: "check"
+    summary: "transpile, then report rustc's errors against the .vlt; --watch reports Lattice at once and rustc after; --hints par lists the comprehensions that could run in parallel; rustc is skipped while nothing it reads changes (--no-skip, --verify-skip, --explain-skip)"
+    state: State.Ready),
+  (Command
+    name: "cargo-check"
+    summary: "cargo check <args>, reporting its errors against the .vlt; --plain is not forwarded"
+    state: State.Ready),
+  (Command
+    name: "dap"
+    summary: "a Debug Adapter Protocol proxy in front of lldb-dap, with breakpoints and stack frames on .vlt lines; --adapter"
+    state: State.Ready),
+  (Command
+    name: "diff"
+    summary: "--semantic <base>: per definition of the files changed since a git revision, unchanged (text moved, hash held), renamed, changed, added, removed or api; --json"
+    state: State.Ready),
+  (Command
+    name: "eval"
+    summary: "compile and run one expression, printing its judgement and value; --load, --session, --json"
+    state: State.Ready),
+  (Command
+    name: "explain"
+    summary: "print a function's skeleton: its binds, calls, branches, loops and closures, with .vlt spans; --json, --all"
+    state: State.Ready),
+  Command name: "fmt" summary: "format .vlt files in place, or --check them" state: State.Ready,
+  (Command
+    name: "gen"
+    summary: "transpile a .vlt tree, or every crate with --workspace, rewriting only what changed; --check, --rustfmt"
+    state: State.Ready),
+  (Command
+    name: "hash"
+    summary: "print a content hash per definition, unchanged by renaming a local, reformatting or a comment; --emit, --check, --json, --normalised"
+    state: State.Ready),
+  (Command
+    name: "lift"
+    summary: "turn a Rust file into Voltaic, keeping what it cannot express in `rust` blocks and checking that the result builds to the same Rust; --idiomatic also rewrites `?` chains, comprehensions and format arguments where that is proven; --out, --check, --unverified, --json"
+    state: State.Ready),
+  (Command
+    name: "migrate"
+    summary: "rewrite Voltaic 1 (0.x) or Voltaic 2 source as Voltaic 3, gated on the generated Rust (equal after whitespace, parentheses, braces, commas and import order; --strict demands byte identity); --dry-run classifies only, --review <file> writes a checklist, --json reports it as data, --original <binary> builds the old Rust with the compiler the source was written for (0.x or 2.0.0); one rewrite pass per run in place of the default: --interpolation, --propagate, --imports, --members, --receivers, --it, --headers, --simplify; a file already 3.x, and every .vlt.md page, then takes the registered 4.0 rewrites, each gated, --only <rewrite> or --until <rewrite> running a slice, --crates <a,b> naming crates to read as dependencies"
+    state: State.Ready),
+  (Command
+    name: "new"
+    summary: "create a Voltaic project in an empty directory: Cargo.toml, build.rs and a literate src/app.vlt.md with its tests; --plain writes src/app.vlt; --json"
+    state: State.Ready),
+  (Command
+    name: "refactor"
+    summary: "rename a name, move a definition to another file or reorder definitions, writing only when the generated Rust is proven identical up to the change; --dry-run, --json"
+    state: State.Ready),
+  (Command
+    name: "repl"
+    summary: "an interactive session: every input is compiled and run, and earlier definitions stay in scope"
+    state: State.Ready),
+  (Command
+    name: "semver"
+    summary: "the smallest version bump two versions of a crate's interface files allow; --base <rev>, --check <bump>, --json"
+    state: State.Ready),
+  (Command
+    name: "sig"
+    summary: "print the judgement Lattice inferred for every definition; --json, --verify, --emit, --check, --semver, --require-signatures and --deny; --import reads the dependencies' rustdoc JSON"
+    state: State.Ready),
+  (Command
+    name: "ts"
+    summary: "emit TypeScript types and guards for the data, type and const declarations of a .vlt, in serde's default JSON encoding; --out, --json"
+    state: State.Ready),
+  Command name: "watch" summary: "rebuild on change" state: State.Ready,
+  Command name: "--version" summary: "print the version" state: State.Ready,
+  Command name: "--help" summary: "print this message" state: State.Ready]
 
 test "every command has a summary"
   it = COMMANDS.into_iter!

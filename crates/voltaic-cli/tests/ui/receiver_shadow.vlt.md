@@ -16,10 +16,9 @@ data Bag
   whole : Bag
   whole =
     it = 3
-    Bag {
-      items = items.clone!,
-      base = base + it,
-    }
+    Bag
+      items: items.clone!
+      base: base + it
 
 main : ()
 main = ()

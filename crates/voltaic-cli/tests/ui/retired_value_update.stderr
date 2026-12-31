@@ -1,0 +1,7 @@
+error[VLT0118]: `p { x = 99 }` is retired: a record is built from its type
+  --> retired_value_update.vlt.md:14:13
+   |
+14 | moved p = p {
+   |             ^
+  = help: write the type and spread the value, `Point x: 99 ...p`, or assign the field: `r = p` then `r.x = 99`
+

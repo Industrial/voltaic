@@ -1,9 +1,9 @@
 //! The one canonical layout of a record, declared or built.
 //!
-//! `{` on the header's line, one field per line with a trailing comma, and `}`
-//! dedented back to the header. Since 0.3.0 it is written at every width: a
-//! record is never joined onto one line, and the comma-first layout Haskell
-//! writes is reflowed rather than kept.
+//! A declaration is its header and one field per line. A construction is built
+//! with labels, `Point x: 3.0 y: 4.0` (#515): Voltaic 4 refuses the braced one,
+//! whose layout (`{` on the header's line, a field per line, `}` dedented) the
+//! `migrate4/record` fixtures still exercise. No line is written comma first.
 
 use std::path::PathBuf;
 

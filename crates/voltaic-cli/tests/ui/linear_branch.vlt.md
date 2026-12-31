@@ -15,9 +15,7 @@ data Transaction
 
 settle : u32 -> u32
 settle id =
-  tx = Transaction {
-    id,
-  }
+  tx = Transaction id: id
   | id > 3 = tx.commit!
   | _      = 0
 

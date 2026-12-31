@@ -12,10 +12,9 @@ data User
 
 count : usize
 count =
-  made = User {
-    name = Default.default!,
-    email = Default.default!,
-  }
+  made = User
+    name: Default.default!
+    email: Default.default!
   std.mem.size_of_val $ &made
 
 main : ()

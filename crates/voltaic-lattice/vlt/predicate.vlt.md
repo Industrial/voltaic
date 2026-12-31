@@ -48,10 +48,7 @@ pub data Application
       lost = arg.all_fits!.into_iter!
       loop
         Some fit = lost.next! else break
-        | fit.kind.is_empty! = found.push (Fit {
-          term = fit.term,
-          kind = UNRESOLVED.to_string!,
-        })
+        | fit.kind.is_empty! = found.push (Fit term: fit.term kind: UNRESOLVED.to_string!)
         | _                  = found.push fit
     found
 ```
@@ -147,12 +144,11 @@ pub data Term
         applied_local.remove pair.0
       | _          = applied_local.insert pair.0.clone! total
       ()
-    Term {
-      weights = weights_local,
-      applied = applied_local,
-      constant = it.constant + other.constant,
-      fits = fits_local,
-    }
+    Term
+      weights: weights_local
+      applied: applied_local
+      constant: it.constant + other.constant
+      fits: fits_local
 
   pub scaled : &Self -> i64 -> Self
   scaled factor =
@@ -176,12 +172,11 @@ pub data Term
         Some pair = each.next! else break
         applied_local.insert pair.0.clone! (*pair.1 * factor)
         ()
-      Term {
-        weights = weights_local,
-        applied = applied_local,
-        constant = it.constant * factor,
-        fits = it.fits.clone!,
-      }
+      Term
+        weights: weights_local
+        applied: applied_local
+        constant: it.constant * factor
+        fits: it.fits.clone!
 
   with_fits : &Self -> &BTreeSet Fit -> Self
   with_fits more =
@@ -194,28 +189,21 @@ pub data Term
     | it.is_constant! and constant >= 0 and constant <= 127 = it.clone!
     | _                                                                 =
       out = it.clone!
-      out.fits.insert (Fit {
-        term = it.trusted!,
-        kind = kind.to_string!,
-      })
+      out.fits.insert (Fit term: it.trusted! kind: kind.to_string!)
       out
 
   pub trusted : Self
   trusted =
-    mut out = Term {
-      weights = it.weights.clone!,
-      applied = BTreeMap.new!,
-      constant = it.constant,
-      fits = BTreeSet.new!,
-    }
+    mut out = Term
+      weights: it.weights.clone!
+      applied: BTreeMap.new!
+      constant: it.constant
+      fits: BTreeSet.new!
     each = it.applied.iter!
     loop
       Some pair = each.next! else break
       args = (pair.0.args.iter!.map (a -> a.trusted!)).collect! : Vec Term
-      out.applied.insert (Application {
-        function = pair.0.function.clone!,
-        args,
-      }) (*pair.1)
+      out.applied.insert (Application function: pair.0.function.clone! args: args) (*pair.1)
     out
 
   pub kind_in : &Self -> &[(String, String)] -> Option String
@@ -233,28 +221,21 @@ pub data Term
   pub typed : &Self -> &[(String, String)] -> &str -> Self
   typed env fallback =
     own = (it.kind_in env).unwrap_or_else (-> fallback.to_string!)
-    mut out = Term {
-      weights = it.weights.clone!,
-      applied = BTreeMap.new!,
-      constant = it.constant,
-      fits = BTreeSet.new!,
-    }
+    mut out = Term
+      weights: it.weights.clone!
+      applied: BTreeMap.new!
+      constant: it.constant
+      fits: BTreeSet.new!
     each = it.applied.iter!
     loop
       Some pair = each.next! else break
       args = (pair.0.args.iter!.map (a -> a.typed env "")).collect! : Vec Term
-      out.applied.insert (Application {
-        function = pair.0.function.clone!,
-        args,
-      }) (*pair.1)
+      out.applied.insert (Application function: pair.0.function.clone! args: args) (*pair.1)
     each = it.fits.iter!
     loop
       Some fit = each.next! else break
       | not fit.kind.is_empty! = out.fits.insert fit.clone!
-      | _                      = out.fits.insert (Fit {
-        term = fit.term.clone!,
-        kind = (fit.term.kind_in env).unwrap_or_else (-> own.clone!),
-      })
+      | _                      = out.fits.insert (Fit term: fit.term.clone! kind: ((fit.term.kind_in env).unwrap_or_else (-> own.clone!)))
     out
 
   pub all_fits : Vec Fit
@@ -342,10 +323,7 @@ pub data Term
       Some fit = each.next! else break
       moved = fit.term.substituted map
       out.fits.extend moved.all_fits!
-      out.fits.insert (Fit {
-        term = moved.trusted!,
-        kind = fit.kind.clone!,
-      })
+      out.fits.insert (Fit term: moved.trusted! kind: fit.kind.clone!)
     out
 ```
 
@@ -353,23 +331,13 @@ pub data Term
 
 ```voltaic
 pub Term.literal : i64 -> Self
-Term.literal constant = Term {
-  weights = BTreeMap.new!,
-  applied = BTreeMap.new!,
-  constant,
-  fits = BTreeSet.new!,
-}
+Term.literal constant = Term weights: BTreeMap.new! applied: BTreeMap.new! constant: constant fits: BTreeSet.new!
 
 pub Term.variable : &str -> Self
 Term.variable name =
   weights = BTreeMap.new!
   weights.insert name.to_string! 1
-  Term {
-    weights,
-    applied = BTreeMap.new!,
-    constant = 0,
-    fits = BTreeSet.new!,
-  }
+  Term weights: weights applied: BTreeMap.new! constant: 0 fits: BTreeSet.new!
 
 pub Term.length_of : &str -> Self
 Term.length_of name = Term.variable $ &format "{LEN}{name}"
@@ -377,16 +345,8 @@ Term.length_of name = Term.variable $ &format "{LEN}{name}"
 pub Term.application : &str -> Vec Term -> Self
 Term.application function args =
   applied = BTreeMap.new!
-  applied.insert (Application {
-    function = function.to_string!,
-    args,
-  }) 1
-  Term {
-    weights = BTreeMap.new!,
-    applied,
-    constant = 0,
-    fits = BTreeSet.new!,
-  }
+  applied.insert (Application function: function.to_string! args: args) 1
+  Term weights: BTreeMap.new! applied: applied constant: 0 fits: BTreeSet.new!
 ```
 
 A term prints as its parts joined with ` + `, a weight other than one written in front.
@@ -470,11 +430,11 @@ pub data Bits
   pub substituted : &Self -> &BTreeMap String Term -> Self
   substituted map =
     | it is Bits.Word name and map.get name is Some term = Bits.of_term term
-    | it is Bits.Operation { op, left, right }           = Bits.Operation {
-      op = op.clone!,
-      left = Box.new $ left.substituted map,
-      right = Box.new $ right.substituted map,
-    }
+    | it is Bits.Operation { op, left, right }           =
+      Bits.Operation
+        op: op.clone!
+        left: Box.new $ left.substituted map
+        right: Box.new $ right.substituted map
     | _                                                    = it.clone!
 
 pub Bits.of_term : &Term -> Self
@@ -520,11 +480,7 @@ pub data Predicate
   pub negated : &Self -> Self
   negated =
     | it is Predicate.Compare { left, op, right } = Predicate.compare left.clone! (*op).negated! right.clone!
-    | it is Predicate.Bitwise { left, op, right } = Predicate.Bitwise {
-      left = left.clone!,
-      op = (*op).negated!,
-      right = right.clone!,
-    }
+    | it is Predicate.Bitwise { left, op, right } = Predicate.Bitwise left: left.clone! op: (*op).negated! right: right.clone!
     | it is Predicate.All every                   = Predicate.Any $ (every.iter!.map (p -> p.negated!)).collect!
     | it is Predicate.Any every                   = Predicate.All $ (every.iter!.map (p -> p.negated!)).collect!
 
@@ -623,11 +579,7 @@ pub data Predicate
   pub substituted : &Self -> &BTreeMap String Term -> Self
   substituted map =
     | it is Predicate.Compare { left, op, right } = Predicate.compare (left.substituted map) (*op) (right.substituted map)
-    | it is Predicate.Bitwise { left, op, right } = Predicate.Bitwise {
-      left = left.substituted map,
-      op = *op,
-      right = right.substituted map,
-    }
+    | it is Predicate.Bitwise { left, op, right } = Predicate.Bitwise left: (left.substituted map) op: (*op) right: (right.substituted map)
     | it is Predicate.All every                   = Predicate.All $ (every.iter!.map (p -> p.substituted map)).collect!
     | it is Predicate.Any every                   = Predicate.Any $ (every.iter!.map (p -> p.substituted map)).collect!
 
@@ -668,11 +620,7 @@ pub Predicate.never : Self
 Predicate.never = Predicate.Any $ Vec.new!
 
 pub Predicate.compare : Term -> Comparison -> Term -> Self
-Predicate.compare left op right = Predicate.Compare {
-  left,
-  op,
-  right,
-}
+Predicate.compare left op right = Predicate.Compare left: left op: op right: right
 ```
 
 A predicate prints with `and` and `or`, and `conjunct` parenthesises a disjunction inside

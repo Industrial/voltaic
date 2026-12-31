@@ -1,0 +1,25 @@
+data Pair
+  first  f64
+  second f64
+
+pairs : f64 -> [Pair; 4]
+pairs x = [
+  Pair first: 0.0 second: 0.0,
+  (Pair
+    first: x.mul_add 2.0 1.0
+    second: x.mul_add 3.0 1.0),
+  (Pair
+    first: x.mul_add 4.0 1.0
+    second: x.mul_add 5.0 1.0),
+  Pair first: 3.0 second: 3.0]
+
+held : f64 -> Option (Pair, i32)
+held x = Some ((Pair
+  first: x.mul_add 2.0 1.0
+  second: x.mul_add 3.0 1.0), 1)
+
+swap : &mut Pair -> f64 -> ()
+swap p x =
+  lowered = Pair first: (x.mul_add 2.0 1.0) second: (x.mul_add 3.0 1.0)
+  *p = lowered
+  ()

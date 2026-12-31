@@ -64,9 +64,9 @@ touch_block : &Block -> &mut Vec<String> -> &[String] -> bool ! diverge @ block 
 touch_condition : &Condition -> &mut Vec<String> -> &[String] -> bool ! diverge @ condition shared, out shared, steady shared
 touch_rows : &[Guard] -> &mut Vec<String> -> &[String] -> bool ! diverge @ rows shared, out shared, steady shared
 touch : &Expr -> &mut Vec<String> -> &[String] -> bool ! diverge @ e shared, out owned, steady owned
-hash vh1:4ccd47d33e0fbda18a696da220bd8ea330b113829cba45de1c7d8440eeecd33a hypotheses
-hash vh1:329c941355ad71d886562bbcc59816ae768ecb644fdd83b187ae96f587b44450 hypotheses_checked
-hash vh1:b2eac92a1c4d0d4b025354ed694f46497363587e7ada6a8b112036c0072e1ae6 hypotheses_known
+hash vh1:5e8a676a499288e4430cdad3e0b738054e98843bc036bbcd098306278555c882 hypotheses
+hash vh1:cb8976559872e9ef4d2f2313c5b94d36c371b4478cd7466f48f22845f2c3c199 hypotheses_checked
+hash vh1:5888219ba2a9cf95c4902b34c804329c81f64d1fb72b09ad1d4cd1377e3142ae hypotheses_known
 hash vh1:1323ba840ca3a0d4bdf94b3d78988d614ac35547696d7db7ce4e9932b55244aa kinds
 hash vh1:43725fde4371a158b9fda43dbafa4d26150343d6f65ed6cf4201fdb016f14d9b kinds_at
 hash vh1:c6c2bbb9c0347d65ce80831a538f8c72d627ff0a64aec099321350e90f44cc4f ranges_at

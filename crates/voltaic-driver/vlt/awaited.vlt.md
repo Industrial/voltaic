@@ -115,6 +115,10 @@ window. Only a call to a function known to be async seeds the inference, because
 a colourless call ([doc 107](<../../../docs/107 - 109 - Colourless Async.md>)) is not an
 await of a future and must leave its function's colour to [`colourless`](colourless.vlt.md).
 A local bound under `@async` is a future too, so awaiting it makes its function async.
+A member of a class block is read the same way (`marked`): `@async` above its signature
+makes it async, and so does awaiting a function the file knows is async. Awaiting a call
+into a dependency, such as `tokio.task.spawn_blocking`, seeds nothing, since the compiler
+cannot tell that call's future from a colourless call, so such a member takes `@async`.
 
 ```voltaic
 pub(crate) infer_async : &mut Program -> ()
@@ -123,14 +127,15 @@ infer_async program =
   it = program.items.iter_mut!
   loop
     Some item = it.next! else break
-    | item is Item.Fn f =
-      | consumed $ &mut f.leading =
-        f.sig.is_async = true
-      clauses = f.clauses.iter_mut!
-      loop
-        Some clause = clauses.next! else break
-        | &mut clause.body is ClauseBody.Plain block = known.extend (deferred_blocks block)
+    | item is Item.Fn f           =
+      marked f $ &mut known
       | f.sig.is_async = known.push f.name.text.clone!
+    | item is Item.Instance block =
+      members = block.members.iter_mut!
+      loop
+        Some member = members.next! else break
+        | member is ClassMember.Method f = marked f $ &mut known
+    | _                           = ()
   loop
     mut grew = false
     walk = program.items.iter_mut!
@@ -142,6 +147,24 @@ infer_async program =
         grew = true
     | not grew =
       break
+  blocks = program.items.iter_mut!
+  loop
+    Some item = blocks.next! else break
+    | item is Item.Instance block =
+      members = block.members.iter_mut!
+      loop
+        Some member = members.next! else break
+        | member is ClassMember.Method f and not f.sig.is_async and f.clauses.iter!.any (c -> clause_awaits c $ known.as_slice!) =
+          f.sig.is_async = true
+
+marked : &mut FnDecl -> &mut Vec String -> ()
+marked f known =
+  | consumed $ &mut f.leading =
+    f.sig.is_async = true
+  clauses = f.clauses.iter_mut!
+  loop
+    Some clause = clauses.next! else break
+    | &mut clause.body is ClauseBody.Plain block = known.extend (deferred_blocks block)
 
 consumed : &mut Vec voltaic_ast.Trivia -> bool
 consumed leading =

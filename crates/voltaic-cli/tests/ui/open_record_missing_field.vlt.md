@@ -14,10 +14,7 @@ label r = r.name.clone!
 
 main : ()
 main =
-  p = Point {
-    x = 1.0,
-    y = 2.0,
-  }
+  p = Point x: 1.0 y: 2.0
   print "{(label (&p))}"
   ()
 ```

@@ -1,7 +1,7 @@
 error[VLT0311]: `User`'s field `age` is `u32`, and `years` reads it as `u64`: its parameter is `{ age u64 .. }`
-  --> open_record_field_type.vlt.md:19:12
+  --> open_record_field_type.vlt.md:18:12
    |
-19 |   print "{(years (&u))}"
+18 |   print "{(years (&u))}"
    |            ^^^^^
   --> open_record_field_type.vlt.md:10:9
    |

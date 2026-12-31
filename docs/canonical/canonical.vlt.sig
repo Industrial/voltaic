@@ -6,7 +6,7 @@ to_parent : u32 -> u32 @ n owned
 to_path : u32 -> u32 @ n owned
 add : u32 -> u32 -> u32 @ a shared, b shared
 increment : u32 -> u32 @ n shared
-double : i32 -> i32 @ n shared
+double : i32 -> i32 ! async @ n shared
 square : u32 -> u32 @ n shared
 pick : Option<T> -> Option<T> ! none @ o owned
 largest : Option<T> -> T @ o shared

@@ -19,21 +19,18 @@ flat_map (it Effect a e) f =
   | it.value is Ok v =
     f v
   | it.value is Err x =
-    Effect {
-      value = Err x,
-    }
+    Effect
+      value: Err x
 
 @voltaic::lowering closure static
 instance Monad (Effect e)
-  pure a = Effect {
-    value = Ok a,
-  }
+  pure a = Effect
+    value: Ok a
   bind m f = m.flat_map f
 
 load : Effect u32 String
-load = Effect {
-  value = Ok 40,
-}
+load = Effect
+  value: Ok 40
 
 both : Monad m => m a -> m b -> m (a, b)
 both ma mb = do

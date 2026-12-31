@@ -1,11 +1,11 @@
 error[VLT0602]: `tx`, a linear `Transaction`, is put into a collection, which cannot promise to consume it
-  --> linear_collection.vlt.md:16:17
+  --> linear_collection.vlt.md:14:17
    |
-16 |   pending = vec tx
+14 |   pending = vec tx
    |                 ^^
   --> linear_collection.vlt.md:13:3
    |
-13 |   tx = Transaction {
+13 |   tx = Transaction id: 1
    |   ^^ `tx` is bound here
   = help: a generic parameter, a closure or a collection cannot promise to consume what it receives, so a `@linear` value is never handed to one. Pass it to a function whose parameter is the type itself (#144).
 

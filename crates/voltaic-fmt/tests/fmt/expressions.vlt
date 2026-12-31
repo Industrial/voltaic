@@ -44,7 +44,7 @@ main =
   u = (risky else 0)
   v = len xs
   -- Forms printed from the tree rather than respelled.
-  w = Point { x = 3.0, y = 4.0 }
+  w = Point x: 3.0 y: 4.0
   y = [ q * 2 | q in xs, q > 0 ]
   z = \q -> q + 1
   aa = (> 0)

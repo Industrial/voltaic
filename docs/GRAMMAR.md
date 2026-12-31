@@ -49,12 +49,17 @@ instance (#782) and a constructor-class instance for a type its own file declare
 **Batch 10, the refusal (2026-12-30).** `crates/voltaic-driver/vlt/retired.vlt.md` refuses
 the marked spellings at every entry point but `voltaic migrate`'s, except these, which stay
 accepted because the compiler's own source and its corpora still write them where the
-migrator cannot rewrite them alone: a braced record literal or update (#515), the `instance`
+migrator cannot rewrite them alone: the `instance`
 header and word (#523, #530), `given <…>` (#523), `return` and an `else return v` tail
 (#526), a written `const` (#521), a written `async` (#520), the closing `()` line (#508), a
 bare `f ()` whose callee is a name rather than a member or a bracket (#509: `f!` is a macro
 call unless `f` is known to be a function), and a written `?` the compiler supplies (#513),
-which stays a warning. Their rows keep the mark until a later batch refuses them.
+which stays a warning. Their rows keep the mark until a later batch refuses them. The braced
+record literal and update (#515) joined the refusal on 2026-12-31, once `voltaic fmt` could
+hold a labelled record inside a list or a tuple and before a statement opening with `*`. A
+written `async` stays because `voltaic-mcp`'s tools await `tokio` futures, which the
+compiler cannot see, so they need `@async` on a class member, which the committed seed does
+not read yet.
 
 **The keywords (#527).** Voltaic 4 has twenty: `data class type where pub import module test
 rust do loop break else is or and not Self true false`. The lexer reserves eighteen, and
@@ -195,8 +200,8 @@ checked against the host language instead of against this project's history.
 | Indexing | `PASSTHROUGH` | `examples/arrays.vlt.md` |
 | Tuple indexing `.0` | `PASSTHROUGH` | `examples/destructuring.vlt.md` |
 | Ranges | `PASSTHROUGH` | `examples/control.vlt.md` |
-| Struct and record literals | `SUGARED` | **Batch 10 retires** the braced literal `Point { x = 1 }` (#515), as `VLT0118`. `examples/record.vlt.md` — braces with `=` for values. **4.0 (#515, doc 141 §2):** built like a labelled call, `Point x: 1 y: 2` on one line or the constructor alone with one `label: value` per indented line beneath it, `x: x` the shorthand; the same `Expr::Record`, so the Rust is unchanged (`crates/voltaic-cli/tests/run/record_labelled.vlt.md`). A positional or tuple-labelled construction is `VLT0146` (`crates/voltaic-cli/tests/ui/record_positional.vlt.md`). Patterns keep their braces |
-| Record update with a base | `SUGARED` | **Batch 10 retires** the braced update `q { y = 7 }` (#515), as `VLT0118`. `crates/voltaic-cli/tests/run/record_labelled.vlt.md` — #515, doc 141 §2.2. `Point y: 7 ...q` lowers to `Point { y: 7, ..q }`, the spread last; the braced `q { y = 7 }` keeps working in the window |
+| Struct and record literals | `SUGARED` | **Batch 10 retires** the braced literal `Point { x = 1 }` (#515), as `VLT0118` (`crates/voltaic-cli/tests/ui/retired_braced_record.vlt.md`). `examples/record.vlt.md`. **4.0 (#515, doc 141 §2):** built like a labelled call, `Point x: 1 y: 2` on one line or the constructor alone with one `label: value` per indented line beneath it, `x: x` the shorthand; the same `Expr::Record`, so the Rust is unchanged (`crates/voltaic-cli/tests/run/record_labelled.vlt.md`). A positional or tuple-labelled construction is `VLT0146` (`crates/voltaic-cli/tests/ui/record_positional.vlt.md`). Patterns keep their braces |
+| Record update with a base | `SUGARED` | **Batch 10 retires** the braced update `q { y = 7 }` (#515), as `VLT0118` (`crates/voltaic-cli/tests/ui/retired_value_update.vlt.md`). `crates/voltaic-cli/tests/run/record_labelled.vlt.md` — #515, doc 141 §2.2. `Point y: 7 ...q` lowers to `Point { y: 7, ..q }`, the spread last |
 | Array literals and repeats | `SUGARED` | `examples/arrays.vlt.md` — `[v; n]`, and `:: Vec<T>` for the growable form (plan 29) |
 | Closures | `SUGARED` | **Batch 10 retires** the backslash, `\x -> e` (#507), as `VLT0118`. `examples/expressions.vlt.md` — `\x -> e`; **4.0 (#507, doc 139 §4):** `x -> e` with no backslash at the start of an expression slot (after `(`, `[`, `,`, `=`, `$`, `->`, `else` or `move`), found by a scan to the `->`; a typed parameter is bracketed, `(c : char) -> …`. A bare lambda as a juxtaposed argument, or an unbracketed typed parameter, is `VLT0171` (`crates/voltaic-cli/tests/run/bare_lambda_positions.vlt.md`, `crates/voltaic-cli/tests/ui/lambda_bare_argument.vlt.md`) |
 | The composed selector, `(.a.b.c)` | `SUGARED` | `examples/optic.vlt.md` — plan 88. `(.name)` selected **one** field; this selects a path, at any depth, and is what a sort key or a `map` actually wants. Graded here because leaf 0 found the old reading was not *absent* but **wrong**: `(.addr.city)` parsed as a selector of `addr` followed by a *method call* on the closure it produced, emitting `(\|__vlt_1\| __vlt_1.addr()).city(o)` — not Rust, no Voltaic diagnostic, and `E0282` from rustc. Milestone 9's worst class, found by writing the second dot. The **functional** setter is a different matter and is declined rather than missing: see `docs/DECLINED.md` |

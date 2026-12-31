@@ -1019,11 +1019,13 @@ voltaic-fmt/vlt/expr_text.vlt.md	chain_text	diverge
 voltaic-fmt/vlt/expr_text.vlt.md	comma_list	diverge
 voltaic-fmt/vlt/expr_text.vlt.md	comprehension_text	diverge
 voltaic-fmt/vlt/expr_text.vlt.md	dollar_text	diverge
+voltaic-fmt/vlt/expr_text.vlt.md	elements_text	diverge
 voltaic-fmt/vlt/expr_text.vlt.md	expr_text	diverge
 voltaic-fmt/vlt/expr_text.vlt.md	field_callee_text	diverge
 voltaic-fmt/vlt/expr_text.vlt.md	folds_a_dollar	diverge
 voltaic-fmt/vlt/expr_text.vlt.md	function_text	diverge
 voltaic-fmt/vlt/expr_text.vlt.md	head_text	diverge
+voltaic-fmt/vlt/expr_text.vlt.md	held_record	diverge
 voltaic-fmt/vlt/expr_text.vlt.md	is_compound	diverge
 voltaic-fmt/vlt/expr_text.vlt.md	label_operand	diverge
 voltaic-fmt/vlt/expr_text.vlt.md	labelled_text	diverge

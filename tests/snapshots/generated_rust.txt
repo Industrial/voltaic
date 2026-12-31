@@ -8824,6 +8824,7 @@ fn main() {
     greet("ada");
 }
 === crates/voltaic-cli/tests/migrate4/macro_call/multi_line.migrated.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # Macro calls whose last argument runs onto the lines below
 //!
 //! An indented block under `vec! \->` becomes `vec $` with the block beneath, and a braced
@@ -9696,6 +9697,7 @@ fn pick(n: i64) -> Ledger {
     }
 }
 === crates/voltaic-cli/tests/migrate4/record/operands.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # A construction beside `and`, and a ladder as a field's value
 //!
 //! Two shapes the whole-corpus dry run found. A braced construction followed on its line by
@@ -9721,6 +9723,7 @@ fn pick(n: i64) -> Ledger {
     }
 }
 === crates/voltaic-cli/tests/migrate4/record/value_update.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # A value-only update the `record` rewrite cannot write
 //!
 //! `p { x = 99 }` names no type, and both 4.0 spellings need one or two statements
@@ -9779,6 +9782,75 @@ fn listed() -> Vec<i32> {
 
 fn listed() -> Vec<i32> {
     vec!(1, 2)
+}
+=== crates/voltaic-cli/tests/migrate4/retired/retired_braced_record.migrated.vlt.md
+//! # The retired braced record
+//!
+//! A record is built with labels in Voltaic 4 (#515). `voltaic migrate` writes a construction
+//! whose values are each one operand on one line, and a longer one with a field per line
+//! beneath its head.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+struct Line {
+    from: Point,
+    to: Point,
+    label: String,
+}
+
+fn origin() -> Point {
+    Point { x: 0, y: 0 }
+}
+
+fn line() -> Line {
+    Line {
+        from: Point { x: 0, y: 0 },
+        to: Point { x: 1, y: 1 },
+        label: String::from("the diagonal"),
+    }
+}
+
+fn main() {
+    println!("{} {} {}", origin().x, line().to.y, line().label);
+}
+=== crates/voltaic-cli/tests/migrate4/retired/retired_braced_record.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The retired braced record
+//!
+//! A record is built with labels in Voltaic 4 (#515). `voltaic migrate` writes a construction
+//! whose values are each one operand on one line, and a longer one with a field per line
+//! beneath its head.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+struct Line {
+    from: Point,
+    to: Point,
+    label: String,
+}
+
+fn origin() -> Point {
+    Point { x: 0, y: 0 }
+}
+
+fn line() -> Line {
+    Line {
+        from: Point { x: 0, y: 0 },
+        to: Point { x: 1, y: 1 },
+        label: String::from("the diagonal"),
+    }
+}
+
+fn main() {
+    println!("{} {} {}", origin().x, line().to.y, line().label);
 }
 === crates/voltaic-cli/tests/migrate4/retired/retired_colon_equals.migrated.vlt.md
 //! # The retired `:=`
@@ -10714,6 +10786,7 @@ fn main() {
     println!("{}", deep(1));
 }
 === crates/voltaic-cli/tests/migrate4/shadow_shorthand.migrated.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # A field's name reused by a local that a record shorthand reads
 //!
 //! `shifted` binds a local `x`, typed so that 4.0 cannot read it as an assignment to the field (#775), which is the name of a field of `Point`, and builds a `Point`
@@ -10744,7 +10817,7 @@ fn main() {
     ();
 }
 === crates/voltaic-cli/tests/migrate4/shadow_shorthand.vlt.md
-!! rejected VLT0302
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate4/shapes.migrated.vlt.md
 //! # Every shape a page holds
 //!
@@ -14051,10 +14124,7 @@ impl Counter {
     }
 
     fn new(count: u32) -> Counter {
-        Counter {
-            count: count,
-            step: 2,
-        }
+        Counter { count, step: 2 }
     }
 }
 
@@ -17577,11 +17647,7 @@ fn rebuilt(label: String) -> Outer {
         inner: Named { label },
         size: 1,
     };
-    {
-        let mut __vlt_r = first;
-        __vlt_r.size = 2;
-        __vlt_r
-    }
+    Outer { size: 2, ..first }
 }
 
 fn area(s: &Shape) -> f64 {
@@ -21888,6 +21954,23 @@ fn listed() -> Vec<i32> {
 }
 === crates/voltaic-cli/tests/ui/retired_braced_data.vlt.md
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/retired_braced_record.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The retired braced record
+//!
+//! A record is built with labels in Voltaic 4 (#515): `Point x: 1 y: 2`, or `Point` with
+//! one `label: value` per line beneath it. The braced construction is `VLT0118`, and
+//! `voltaic migrate --only record` respells it.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+fn origin() -> Point {
+    Point { x: 0, y: 0 }
+}
 === crates/voltaic-cli/tests/ui/retired_broadcast.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # The removed broadcast operators
@@ -22203,6 +22286,28 @@ fn at_origin(__vlt_a0: (i32, i32)) -> bool {
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_until.vlt.md
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/retired_value_update.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The retired value update
+//!
+//! `p { x = 99 }` updates a value whose type the source does not name, and Voltaic 4
+//! retires it (#515): write the type and spread the value, `Point x: 99 ...p`, or bind a
+//! copy and assign its field. It is `VLT0118`, and `voltaic migrate` leaves it for a hand
+//! edit with both spellings in the note.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+fn moved(p: Point) -> Point {
+    {
+        let mut __vlt_r = p;
+        __vlt_r.x = 99;
+        __vlt_r
+    }
+}
 === crates/voltaic-cli/tests/ui/retired_while.vlt.md
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_with.vlt.md
@@ -26391,6 +26496,43 @@ fn lengths(s: Segment, shape: Shape) -> u32 {
     y += 1;
     x + y + tx + ty + fx + along.to.x
 }
+=== crates/voltaic-fmt/tests/fmt/record_elements.vlt
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Pair {
+    first: f64,
+    second: f64,
+}
+
+fn pairs(x: f64) -> [Pair; 4] {
+    [Pair {
+        first: 0.0,
+        second: 0.0,
+    }, Pair {
+        first: x.mul_add(2.0, 1.0),
+        second: x.mul_add(3.0, 1.0),
+    }, Pair {
+        first: x.mul_add(4.0, 1.0),
+        second: x.mul_add(5.0, 1.0),
+    }, Pair {
+        first: 3.0,
+        second: 3.0,
+    }]
+}
+
+fn held(x: f64) -> Option<(Pair, i32)> {
+    Some((Pair {
+        first: x.mul_add(2.0, 1.0),
+        second: x.mul_add(3.0, 1.0),
+    }, 1))
+}
+
+fn swap(p: &mut Pair, x: f64) {
+    let lowered = Pair {
+        first: x.mul_add(2.0, 1.0),
+        second: x.mul_add(3.0, 1.0),
+    };
+    *p = lowered;
+}
 === crates/voltaic-fmt/tests/fmt/record_patterns_inline.canonical.vlt
 // E3 lays out a record pattern one field per line only in a binding. Every
 // other position keeps it on one line: a pattern row and an `is` test (both
@@ -26510,9 +26652,9 @@ fn sort(o: Option<i32>, x: f64) -> Pair {
 }
 === crates/voltaic-fmt/tests/fmt/records.canonical.vlt
 !! retired VLT0118, read as `voltaic migrate` reads it
-// A record has one canonical layout: `{` on the header's line, one field per
-// line with a trailing comma, and `}` back at the header's depth. A `deriving`
-// clause stays indented beneath it.
+// A record has one canonical layout: a declaration is its header and one field
+// per line, its types in a column, and a construction is built with labels,
+// `Point x: 3.0 y: 4.0`, a spread `...p` last.
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct NarInfoFile {
@@ -26547,9 +26689,9 @@ fn main() {
 }
 === crates/voltaic-fmt/tests/fmt/records.vlt
 !! retired VLT0118, read as `voltaic migrate` reads it
-// A record has one canonical layout: `{` on the header's line, one field per
-// line with a trailing comma, and `}` back at the header's depth. A `deriving`
-// clause stays indented beneath it.
+// A record has one canonical layout: a declaration is its header and one field
+// per line, its types in a column, and a construction is built with labels,
+// `Point x: 3.0 y: 4.0`, a spread `...p` last.
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct NarInfoFile {
@@ -28968,13 +29110,13 @@ impl Cursor {
     }
 }
 === crates/voltaic-lattice/tests/records/deep.vlt.md
-!! rejected VLT0128
+!! rejected VLT0118
 === crates/voltaic-lattice/tests/records/generic_field.vlt.md
 !! rejected VLT0118
 === crates/voltaic-lattice/tests/records/literals.vlt.md
 !! rejected VLT0118
 === crates/voltaic-lattice/tests/records/mismatch.vlt.md
-!! rejected VLT0128
+!! rejected VLT0118
 === crates/voltaic-lattice/tests/rows/colourless.vlt.md
 //! # colourless
 //!

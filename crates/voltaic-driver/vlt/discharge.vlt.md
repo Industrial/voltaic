@@ -273,63 +273,35 @@ lower_else e plan = 'done
         picked =
           | chosen == Lowering.UnwrapOr and not cheap rhs.as_ref! = Lowering.UnwrapOrElse
           | _                                                     = chosen
-        held = std.mem.replace lhs.as_mut! (Expr.Unit {
-          span = at,
-        })
-        spare = std.mem.replace rhs.as_mut! (Expr.Unit {
-          span = at,
-        })
+        held  = std.mem.replace lhs.as_mut! (Expr.Unit span: at)
+        spare = std.mem.replace rhs.as_mut! (Expr.Unit span: at)
         *e =
-          | picked is Lowering.UnwrapOr     = Expr.Dot {
-            recv = Box.new held,
-            name = Ident {
-              text = "unwrap_or".to_string!,
-              span = at,
-            },
-            args = vec spare,
-            span = at,
-          }
+          | picked is Lowering.UnwrapOr     =
+            Expr.Dot
+              recv: Box.new held
+              name: Ident text: "unwrap_or".to_string! span: at
+              args: vec spare
+              span: at
           | picked is Lowering.UnwrapOrElse =
             closure =
               | handler = spare
-              | fails   = Expr.Lambda {
-                params = vec (Param {
-                  name = Ident {
-                    text = "_".to_string!,
-                    span = at,
-                  },
-                  ty = None,
-                  span = at,
-                }),
-                body = Box.new spare,
-                is_move = false,
-                span = at,
-              }
-              | _       = Expr.Lambda {
-                params = Vec.new!,
-                body = Box.new spare,
-                is_move = false,
-                span = at,
-              }
-            Expr.Dot {
-              recv = Box.new held,
-              name = Ident {
-                text = "unwrap_or_else".to_string!,
-                span = at,
-              },
-              args = vec closure,
-              span = at,
-            }
+              | fails   =
+                Expr.Lambda
+                  params: vec (Param name: (Ident text: "_".to_string! span: at) ty: None span: at)
+                  body: Box.new spare
+                  is_move: false
+                  span: at
+              | _       = Expr.Lambda params: Vec.new! body: (Box.new spare) is_move: false span: at
+            Expr.Dot
+              recv: Box.new held
+              name: Ident text: "unwrap_or_else".to_string! span: at
+              args: vec closure
+              span: at
           | _                               =
             joint =
               | fails = BinaryOp.Catch
               | _     = BinaryOp.Coalesce
-            Expr.Binary {
-              op = joint,
-              lhs = Box.new held,
-              rhs = Box.new spare,
-              span = at,
-            }
+            Expr.Binary op: joint lhs: (Box.new held) rhs: (Box.new spare) span: at
         ()
       | _                                                   = ()
       ()

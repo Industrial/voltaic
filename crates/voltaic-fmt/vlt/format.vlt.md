@@ -187,7 +187,10 @@ rust """
 The printers need each function's arity, to know whether `f a $ b` folds into one call, and
 each argument label. These live in a thread-local `ArityTable` while a program is printed:
 `ArityScope::enter` installs one and its `Drop` restores the previous, so a nested
-`format` cannot leak its table into the outer one.
+`format` cannot leak its table into the outer one. `ArityScope::flatten` sets the flag that
+asks every labelled record for its one-line form, and answers the flag it replaced, which
+[`stmt_text`](stmt_text.vlt.md) sets while it prints a statement that a statement
+opening with an operator follows.
 
 ```voltaic
 pub(crate) data ArityScope
@@ -222,6 +225,12 @@ ArityScope.in_block = IN_SCOPE.with_borrow (table -> table.in_block)
 pub(crate) ArityScope.block : bool -> bool
 ArityScope.block inside = IN_SCOPE.with_borrow_mut (table -> std.mem.replace (&mut table.in_block) inside)
 
+pub(crate) ArityScope.flat : bool
+ArityScope.flat = IN_SCOPE.with_borrow (table -> table.flat)
+
+pub(crate) ArityScope.flatten : bool -> bool
+ArityScope.flatten inside = IN_SCOPE.with_borrow_mut (table -> std.mem.replace (&mut table.flat) inside)
+
 instance Drop ArityScope
   drop : &mut Self -> ()
   drop it =
@@ -242,6 +251,7 @@ pub(crate) data ArityTable
   source        String
   kept          (Vec Span)
   in_block      bool
+  flat          bool
 
   pub(crate) written : &Self -> Span -> String
   written span =

@@ -25,4 +25,4 @@ attribute : String -> Span -> Trivia @ text owned, span owned
 spacer : Span -> Trivia @ span owned
 KANI_BOUND : usize
 hash vh1:1850c8bc14edfc7bd4bfcdcce8030e54fc6664cde5ce3d69e943b6ecc6499ea0 KANI_BOUND
-hash vh1:f1f84b082326f293e131f1f60edc7755a9e12d50779d02700ddf156c1c4a36be kani
+hash vh1:ca1a4cd0494a9c97e568a9eff23a59495bcf0b9bde4fdc00058050b61e7a29dc kani

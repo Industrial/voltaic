@@ -23,20 +23,19 @@ in source order. Two kinds of spelling are found two ways:
   [doc 141](<../../../docs/141 - Names, Records and Declarations.md>),
   [doc 140](<../../../docs/140 - 141 - What Is Implicit.md>));
 - the ones a token shares with a 4.0 spelling are found in the tree: `&&`, `||` and a
-  prefix `!` against `and`, `or` and `not`; a lambda opened with `\`; and `f ()` against
-  `f!`.
+  prefix `!` against `and`, `or` and `not`; a lambda opened with `\`; `f ()` against
+  `f!`; and a record built with braces, `Point { x = 1 }`, against `Point x: 1`.
 
 The culled words are lexed as names since #524–#527, so the scan reads them through
 `voltaic_parser.contextual_keywords`, the same reading the parser makes: a word is refused
 exactly where the parser takes it for the 3.x construct, and `union = 1`, `x.with` or
 `fn = 2` are ordinary names.
 
-Seven retired spellings are not refused here yet, because the compiler's own source and its
-corpora still write them where the migrator cannot rewrite them alone: a record built with
-braces (#515), `instance` (#523, kept until #527 by doc 138's batch row), `return` (#526),
-a `mut` binding (#518), a written `const` (#521), `async` on a signature (#520) and
-`given` (#523), with a closure type written Rust's way in a bound, `F: FnOnce(A) -> B`,
-which `given`'s rewrite cannot yet respell. The retired `@!voltaic::propagate`, and a
+Six retired spellings are not refused here yet, because the compiler's own source and its
+corpora still write them where the migrator cannot rewrite them alone: `instance` (#523,
+kept until #527 by doc 138's batch row), `return` (#526), a `mut` binding (#518), a
+written `const` (#521), `async` on a signature (#520) and `given` (#523), with a closure type written Rust's way in a
+bound, `F: FnOnce(A) -> B`, which `given`'s rewrite cannot yet respell. The retired `@!voltaic::propagate`, and a
 written `?` the compiler supplies itself, are refused after analysis, by
 [`lint`](lint.vlt.md)'s `propagation_refusals` (#513).
 
@@ -69,11 +68,11 @@ retired program text =
 
 pub(crate) retired_site : &mut Expr -> &RefCell (Vec Expr) -> ()
 retired_site e found =
-  | e is Expr.Binary { op = BinaryOp.And, .. } or Expr.Binary { op = BinaryOp.Or, .. } = found.borrow_mut!.push e.clone!
-  | e is Expr.Unary { op = UnaryOp.Not, .. } or Expr.Lambda { .. }                     = found.borrow_mut!.push e.clone!
-  | e is Expr.Call { args, .. } and args.len! == 1                                     = found.borrow_mut!.push e.clone!
-  | e is Expr.Dot { args, .. } and args.len! == 1                                      = found.borrow_mut!.push e.clone!
-  | _                                                                                  = ()
+  | e is Expr.Binary { op = BinaryOp.And, .. } or Expr.Binary { op = BinaryOp.Or, .. }   = found.borrow_mut!.push e.clone!
+  | e is Expr.Unary { op = UnaryOp.Not, .. } or Expr.Lambda { .. } or Expr.Record { .. } = found.borrow_mut!.push e.clone!
+  | e is Expr.Call { args, .. } and args.len! == 1                                       = found.borrow_mut!.push e.clone!
+  | e is Expr.Dot { args, .. } and args.len! == 1                                        = found.borrow_mut!.push e.clone!
+  | _                                                                                    = ()
 
 refusal : &str -> &str -> Span -> ParseError
 refusal message help span = ParseError
@@ -90,7 +89,11 @@ when the callee is a method, a bracketed expression or a path to a lowercase nam
 passes the unit value to a constructor, which 4.0 writes the same way. A bare name is not
 refused, because `name!` is a macro call unless the compiler knows `name` is a function,
 and one defined in a `rust` block or a dependency it does not know, so `counter ()` is
-still how such a call is written.
+still how such a call is written. A record whose head is followed by `{` is the braced
+construction, refused at its brace (`brace_of`); when the head is not a constructor,
+`p { x = 99 }`, it is the retired value update, whose 4.0 spellings need the type
+(`constructed`,
+[doc 141 §2.6](<../../../docs/141 - Names, Records and Declarations.md#26-diagnostics>)).
 
 ```voltaic
 tree_refusal : &str -> &Expr -> Option ParseError
@@ -107,7 +110,27 @@ tree_refusal text e =
   | e is Expr.Lambda { span, .. } and text.get (span.0..span.0 + 1) == Some "\\"                                       = Some $ refusal "the backslash is retired" "write the lambda without it: `x -> x * 2`, `a b -> a + b`, and `-> e` when it takes nothing. `voltaic migrate` respells it" (span.0, span.0 + 1)
   | e is Expr.Call { callee, args, .. } and called callee.as_ref! and spaced_unit text (callee.span!.1) args.as_slice! = Some $ refusal UNIT_MESSAGE UNIT_HELP args[0].span!
   | e is Expr.Dot { name, args, .. } and spaced_unit text name.span.1 args.as_slice!                                   = Some $ refusal UNIT_MESSAGE UNIT_HELP args[0].span!
+  | e is Expr.Record { head, .. } and not constructed head.as_ref!                                                     = (brace_of text e).map (at -> refusal "`p {{ x = 99 }}` is retired: a record is built from its type" "write the type and spread the value, `Point x: 99 ...p`, or assign the field: `r = p` then `r.x = 99`" (at, at + 1))
+  | e is Expr.Record { .. }                                                                                            = (brace_of text e).map (at -> refusal "a record built with braces is retired" "a record is built with labels in Voltaic 4: `Point x: 10 y: 20`, or `Point` with one `label: value` per line beneath it, and a spread `...base` last. `voltaic migrate --only record` respells it" (at, at + 1))
   | _                                                                                                                  = None
+
+brace_of : &str -> &Expr -> Option usize
+brace_of text e =
+  | e is Expr.Record { head, span, .. } =
+    from  = head.span!.1
+    after = (text.get (from..span.1)).unwrap_or ""
+    gap   = after.len! - after.trim_start!.len!
+    | after.trim_start!.starts_with '{' = Some $ from + gap
+    | _                                 = None
+  | _                                   = None
+
+constructed : &Expr -> bool
+constructed head =
+  | head is Expr.Ident one          = not lowercase (&one.text)
+  | head is Expr.Field { name, .. } = not lowercase (&name.text)
+  | head is Expr.Path { text, .. }  = not lowercase ((text.rsplit "::").next!.unwrap_or "")
+  | head is Expr.SelfType { .. }    = true
+  | _                               = false
 
 spaced_unit : &str -> usize -> &[Expr] -> bool
 spaced_unit text from args =
@@ -172,9 +195,11 @@ export marker `pub f : extern "C" i32 -> i32`
 `move` is refused on a closure, where inference writes it
 ([doc 140 §8](<../../../docs/140 - 141 - What Is Implicit.md#8-519--move-is-inferred>)),
 but not after `async`, where `async move` is a block; and `fn` only glued to its bracket,
-since `fn (a -> b)` is Voltaic 4's pointer. `async` on a signature is not refused yet: a
-member of a class block is not inferred `async` from what it awaits, and takes no
-`@async`, so `voltaic-mcp`'s tools still write it
+since `fn (a -> b)` is Voltaic 4's pointer. `async` on a signature is not refused yet.
+[`awaited`](awaited.vlt.md) now infers it for a member of a class block and reads `@async`
+above one, but the committed seed does neither, and `voltaic-mcp`'s tools, whose awaits
+are `tokio` futures the compiler cannot see, are bootstrapped by that seed, so they still
+write it until the seed is refreshed
 ([§9](<../../../docs/140 - 141 - What Is Implicit.md#9-520--async-is-inferred-from-the-effect-row>)).
 
 ```voltaic

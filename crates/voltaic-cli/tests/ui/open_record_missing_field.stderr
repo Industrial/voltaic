@@ -1,7 +1,7 @@
 error[VLT0311]: `Point` has no field `name`, and `label` reads it: its parameter is `{ name String .. }`
-  --> open_record_missing_field.vlt.md:21:12
+  --> open_record_missing_field.vlt.md:18:12
    |
-21 |   print "{(label (&p))}"
+18 |   print "{(label (&p))}"
    |            ^^^^^
   --> open_record_missing_field.vlt.md:12:9
    |

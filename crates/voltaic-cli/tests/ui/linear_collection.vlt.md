@@ -10,9 +10,7 @@ data Transaction
 
 main : ()
 main =
-  tx = Transaction {
-    id = 1,
-  }
+  tx = Transaction id: 1
   pending = vec tx
   print "{(pending.len!)}"
   ()

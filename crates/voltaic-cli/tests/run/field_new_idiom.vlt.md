@@ -17,10 +17,7 @@ data Counter
     count += count_local
 
 Counter.new : u32 -> Counter
-Counter.new count = Counter {
-  count = count,
-  step = 2,
-}
+Counter.new count = Counter count: count step: 2
 
 main =
   mut c = Counter.new 3

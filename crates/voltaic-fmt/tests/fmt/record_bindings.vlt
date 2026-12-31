@@ -28,7 +28,7 @@ lengths s shape =
     ..
   } = to
   Segment { from = Point { x = fx, .. }, to = _ } = s
-  Point {} = Point { x = 0, y = 0 }
+  Point {} = Point x: 0 y: 0
   Point { .. } = from
   Shape::Line { along, .. } = shape else return 0
   x += 1

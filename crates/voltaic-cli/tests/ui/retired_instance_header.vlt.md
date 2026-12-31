@@ -16,9 +16,7 @@ instance Shape Square
 
 main : ()
 main =
-  s = Square {
-    side = 2.0,
-  }
+  s = Square side: 2.0
   print "{(.area s)}"
   ()
 ```

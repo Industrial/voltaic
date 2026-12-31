@@ -13,9 +13,7 @@ keep item = ()
 
 main : ()
 main =
-  tx = Transaction {
-    id = 1,
-  }
+  tx = Transaction id: 1
   keep tx
   ()
 ```

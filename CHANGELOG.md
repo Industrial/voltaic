@@ -292,6 +292,15 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   as a read of the receiver's field. The `migrate4/record` rewrite
   relabels a file and refuses the value-only update `p { x = 99 }`
   as manual; the emitter drops brackets around a spread, which Rust never needs.
+  **Refused since batch 10:** the braced construction and the value-only update are
+  `VLT0118`, and the compiler's own source and its corpora are written with labels.
+  `voltaic fmt` brackets a record laid out beneath its head when a `,` follows it in a
+  list or a tuple, putting each element on a line of its own when two are laid out, and
+  keeps a record on one line before a statement that opens with `*`, `-` or `&`, which
+  would otherwise read as an operator continuing it. The rewrite no longer mistakes a
+  `--` inside a string for a comment. `voltaic lift` writes a struct construction with
+  labels too, and lifts one with a spread (`..base`) instead of keeping it in a `rust`
+  block, so its records pass `voltaic check`.
 - **A body that ends in a statement returns `()`** (#508, doc 139 §5). The closing `()`
   line a unit function needed and the signature `main : ()` are both optional: Lattice
   types a block whose last line is a binding, a nested item, or a `loop` left by a plain
@@ -357,7 +366,7 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   and an iterator is also recognised by a std `next` method of its own.
 - **#513, the switch:** under `@!voltaic::propagate` a call whose value goes to a `Result`- or `Option`-typed parameter, an ascription or an `is` test keeps its value instead of propagating (doc 140 §7.1); an unsigned function gets its inferred error union (doc 105 §6, doc 140 §7.2); `VLT0717` *PropagationAmbiguous* warns where the value could be the `Result` or its payload (a `{x:?}`-only binding, a non-printing macro argument). Rewrite page `migrate4/propagate`, not yet registered.
 - **#680:** a function that takes a fallible callback is no longer read as fallible from its sidecar, so its call sites get no wrong `?`.
-- **#520:** `async` is inferred for a free function that awaits a call to an async function of its file; `@async` marks a function that awaits nothing and, above a local binding, a block that is a future value (doc 140 §9). Rewrite page `migrate4/async` (file `migrate4/async_inferred.vlt.md`, since `async` is a keyword and cannot name a module), not yet registered.
+- **#520:** `async` is inferred for a free function that awaits a call to an async function of its file; `@async` marks a function that awaits nothing and, above a local binding, a block that is a future value (doc 140 §9). Rewrite page `migrate4/async` (file `migrate4/async_inferred.vlt.md`, since `async` is a keyword and cannot name a module), not yet registered. A member of a class block is inferred the same way and reads `@async` above its signature, and `voltaic sig` prints `async` in the row of a function or member marked `@async` (#688).
 - **#521, `const` inferred:** a private free function whose row is empty, whose parameters and result are written primitive types, and whose body uses only the const-safe list is emitted `const fn`; a published function never is (Q15), and no `#[must_use]` is emitted. A module-scope value is written `NAME : T = v` with no keyword and is a `const` (`pub` stays `pub const`); `VLT0150` *ModuleValueNotConst* refuses one rustc could not compute (help: `@lazy`) and one of an interior-mutable type, which is never `const`. The 3.x migration gate against recorded Rust forgives an inferred `const fn`, which no run-time call can observe.
 - **Plain `=` reassigns from an inner scope (#511).** `x = v` at the same depth binds a new
   name; in an inner scope (a loop or guard body, a nested block, a closure body) over a name

@@ -43,12 +43,8 @@ checked x y = both x y
 
 main : ()
 main =
-  s = Square {
-    side = 2.0,
-  }
-  c = Circle {
-    r = 1.0,
-  }
+  s = Square side: 2.0
+  c = Circle r: 1.0
   print "{(s.describe!)} {(s.area!)}"
   print "{(c.describe!)} {(c.area!)}"
   print "{(s.label!)}"
@@ -56,10 +52,9 @@ main =
   print "{(checked (Ok 1) (Ok 2)) | ?}"
   refused : Result u8 String = Err $ String.from "no"
   print "{(up.result_monad.checked (Ok 1) refused) | ?}"
-  door : Door Closed = Door {
-    name = String.from "back",
-    opened = 2,
-  }
+  door : Door Closed = Door
+    name: String.from "back"
+    opened: 2
   opened = door.open!
   print "{opened.name} {opened.opened}"
   near = up.uses.shut $ String.from "front"
@@ -74,10 +69,9 @@ main =
   pace = 1500.0 m / 300.0 s
   lap = up.uses.lap!
   print "{sprint.0} {pace.0} {lap.0}"
-  city = City {
-    name = String.from "Utrecht",
-    people = 1,
-  }
+  city = City
+    name: String.from "Utrecht"
+    people: 1
   print "{(greet (&city))} {(up.uses.greeted!)}"
   ()
 ```

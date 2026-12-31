@@ -9,9 +9,7 @@ data Transaction
   id u32
 
 begin : u32 -> Transaction
-begin id = Transaction {
-  id,
-}
+begin id = Transaction id: id
 
 main : ()
 main =
