@@ -16,7 +16,7 @@ class Scale t
 data Square
   side f64
 
-  std::fmt::Display
+  std.fmt.Display
     fmt : &Self -> &mut std::fmt::Formatter '_ -> std::fmt::Result
     fmt it f = write! \-> f \-> "square of {it.side}"
 

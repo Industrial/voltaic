@@ -95,8 +95,7 @@ retires (#523) but still builds. On this file `voltaic migrate`'s `headers`
 rewrite refuses at the `Pair` block, because moving `T: Clone` out of the `impl`
 header changes the Rust, so it leaves both blocks as they are and keeps the
 rewrites before it. In a file whose only instance is the `Display` one, it moves
-the block under `data Holder`, but writes the class as `std::fmt::Display`; respell
-that path `std.fmt.Display` by hand.
+the block under `data Holder` as a `std.fmt.Display` block.
 
 - Functions, with `pub`, `const`, `async` and `unsafe`, attributes and `///`
   comments.

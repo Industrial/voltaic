@@ -293,3 +293,23 @@ fn propagate_before_propagate_default() {
     "the attribute stays"
   );
 }
+
+/// `headers` writes the class path of a moved instance with `.`, so a full run
+/// leaves no `::` for batch 10's refusal to find (#505).
+#[test]
+fn dotted_before_headers() {
+  commutes(
+    "commute/dotted_headers.vlt.md",
+    "dotted",
+    "headers",
+    &["dotted", "headers"],
+  );
+  let (stated, _) = both_orders("commute/dotted_headers.vlt.md", "dotted", "headers");
+  assert!(
+    stated.text.contains("\n  std.fmt.Display\n"),
+    "{}",
+    stated.text
+  );
+  let code = stated.text.split("```voltaic").nth(1).unwrap_or_default();
+  assert!(!code.contains("::"), "{code}");
+}

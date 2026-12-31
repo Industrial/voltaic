@@ -179,7 +179,10 @@ owning_data items decl = 'done
 `moved_block` checks that the header can be written under the type, then writes the
 attribute and comment lines above it, the header, and the members, each two columns
 deeper than they stood. `header_of` turns a `given` list of simple bounds into the clause,
-`given <A: Display>` into `Display a =>`, and keeps a written `=>` clause as it is.
+`given <A: Display>` into `Display a =>`, and keeps a written `=>` clause as it is. It
+writes every path in the header with `.`: the syntax tree keeps a path as `std::fmt::Display`
+whichever way the source spelled it, and `headers` runs after `dotted`, so a `::` written
+here would be the one `::` left in a migrated file, which the compiler refuses.
 `rebuilt` deletes the old blocks and the blank line after each, then inserts each new block
 after the last line of its type, behind a blank line.
 
@@ -211,11 +214,11 @@ moved_block lines decl owner classes start at end =
 header_of : &InstanceDecl -> usize -> Result String Refusal
 header_of decl at = 'done
   | &decl.r#class is Some implemented =
-    args : Vec String = (implemented.args.iter!.map (a -> a.text.clone!)).collect!
-    named             = implemented.head.text.clone!
+    args : Vec String = (implemented.args.iter!.map (a -> a.text.replace "::" ".")).collect!
+    named             = implemented.head.text.replace "::" "."
     | not args.is_empty! =
       named = format "{named} {(args.join " ")}"
-    clause : Vec String = (decl.constraints.iter!.map (c -> format "{c.trait_name.text} {c.var.text}")).collect!
+    clause : Vec String = (decl.constraints.iter!.map (c -> format "{(c.trait_name.text.replace "::" ".")} {c.var.text}")).collect!
     | &decl.r#given is Some list = clause.extend (given_clause list at)
     | clause.is_empty!           =
       break 'done Ok named
@@ -238,7 +241,7 @@ given_clause list at = 'done
         shown = bound.trim!
         | shown.contains '<' or shown.contains '(' or shown.is_empty! =
           break 'done Err $ manual at "this `given` bound has type arguments; write it as a clause entry with the variable last, `Into String a =>`"
-        out.push $ format "{shown} {var}"
+        out.push $ format "{(shown.replace "::" ".")} {var}"
   Ok out
 
 member_line_of : &str -> bool -> usize -> Result String Refusal
