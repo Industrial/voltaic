@@ -34,7 +34,7 @@ begins. Every tick advances the current cycle.
 ```voltaic
 pub(crate) check_watch : &Path -> bool -> voltaic_driver.Skip -> Result () String
 check_watch input plain skip =
-  target      = (Target.resolve input)?
+  target      = Target.resolve input
   debounce    = Duration.from_millis $ debounce_ms!
   channel     = mpsc.channel!
   tx          = channel.0

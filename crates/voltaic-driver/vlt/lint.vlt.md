@@ -5,8 +5,8 @@ and `expect`, suppressions written as comments where the attribute is now the
 spelling, an argument that starts with a prefix operator right after a callee
 ([`prefix_argument`](prefix_argument.vlt.md)), string holes in the old spelling
 ([`hash_hole`](hash_hole.vlt.md)) and, when the file parsed, an inner `=`
-that binds a misspelt new name (`VLT1008`), a written `?` the compiler supplies and
-Lattice's judgement ([`judge`](judge.vlt.md)). [doc 32, Unwrap Discouragement](<../../../docs/32 - 38 - Unwrap Discouragement.md>) is the design of the first.
+that binds a misspelt new name (`VLT1008`) and Lattice's judgement
+([`judge`](judge.vlt.md)). [doc 32, Unwrap Discouragement](<../../../docs/32 - 38 - Unwrap Discouragement.md>) is the design of the first.
 
 ```voltaic
 import voltaic_diag.Span
@@ -46,8 +46,6 @@ lint path source program =
   | program is Some tree =
     typos = (crate.scope.typo_bindings tree).into_iter!.map (site -> warning (DiagnosticCode.from Code.TypoBinding) (typo_message source $ &site) site.0 (typo_help $ &site))
     found.extend typos
-    written = (supplied_questions tree path source).into_iter!.map (span -> warning (DiagnosticCode.from Code.RetiredSpelling) QUESTION_MESSAGE.to_string! span QUESTION_HELP.to_string!)
-    found.extend written
     found.extend (crate.judge.judge path source tree)
     doubted = (crate.discharge.ambiguous tree path source).into_iter!.map (span -> warning (DiagnosticCode.from Code.PropagationAmbiguous) crate.discharge.AMBIGUOUS_MESSAGE.to_string! span crate.discharge.AMBIGUOUS_HELP.to_string!)
     found.extend doubted
@@ -58,21 +56,28 @@ lint path source program =
 ```
 
 `propagation_refusals` is the retired `@!voltaic::propagate`, which `propagate_attributes`
-finds and which says nothing once errors propagate in every file: Voltaic 4 refuses it
-rather than warns of it
+finds and which says nothing once errors propagate in every file, and each written `?`
+the compiler supplies itself: Voltaic 4 refuses both rather than warns of them
 ([doc 140 §7.5](<../../../docs/140 - 141 - What Is Implicit.md#75-diagnostics>)). The
 build, the check and the directory build refuse a file that holds one, after its
-analysis; `voltaic migrate --only propagate_default` deletes it.
+analysis; `voltaic migrate --only propagate_default` deletes the attribute and
+`voltaic migrate --only propagate` the `?`.
 
-`supplied_questions` finds each written `?` the compiler supplies itself, the ones
-[`propagation_edits`](discharge.vlt.md) would let the migrator drop (`question_at` keeps
-only an offset that ends on the `?`), and `lint` reports each as the retired spelling
-`VLT0118`, a warning rather than a refusal. That is because it over-reports: a `?` on a
-call whose value is discarded, `(std.fs.create_dir_all dir).ok!?` as a statement, is one
-`propagation_edits` lists and the compiler does not supply, so deleting it changes the
-Rust, and `voltaic migrate --only propagate` keeps it for that reason. A file with an
-unsigned free function as written, before `annotate` fills its signature in, is left
-alone: there a written `?` is what infers the function's error union.
+`supplied_questions` finds each written `?` the compiler supplies itself. The candidates are
+the ones [`propagation_edits`](discharge.vlt.md) would let the migrator drop (`question_at`
+keeps only an offset that ends on the `?`), and that list is wider than what the compiler
+supplies: it holds a `?` whose call's value nothing reads, `(std.fs.create_dir_all dir)?`
+on a line of its own, one on the source of an `is` test or a ladder's scrutinee,
+`(postfix p e)? is Ok grown`, and one on an argument, `total.checked_mul each?`. Deleting
+any of those changes the Rust, so each candidate is kept only when the compiler puts it
+back: the source is surveyed again with every candidate deleted (`without`), and a
+candidate is supplied when a call that survey marks starts inside it and ends where its
+`?` stood, past any closing brackets, and is not a bare name, which the survey marks and
+the compiler never propagates (`restored`). A file with an unsigned free function
+as written, before `annotate` fills its signature in, is left alone: there a written `?`
+is what infers the function's error union. The survey reads a fresh parse, where neither a
+`$` application nor a `<-` bind is lowered yet, so a `?` the compiler supplies after
+`(f a $ &b)` or on a bound operand is not refused yet (#513).
 
 ```voltaic
 pub propagation_refusals : &Path -> &str -> &Program -> Vec Diagnostic
@@ -88,7 +93,10 @@ propagation_refusals path source program =
     help: Some help
     path: shown.clone!
     source: source.to_string!
-  ((propagate_attributes program).into_iter!.map (span -> refused Code.RetiredSpelling PROPAGATE_MESSAGE.to_string! span PROPAGATE_HELP.to_string!)).collect!
+  found : Vec Diagnostic = ((propagate_attributes program).into_iter!.map (span -> refused Code.RetiredSpelling PROPAGATE_MESSAGE.to_string! span PROPAGATE_HELP.to_string!)).collect!
+  found.extend ((supplied_questions program path source).into_iter!.map (span -> refused Code.RetiredSpelling QUESTION_MESSAGE.to_string! span QUESTION_HELP.to_string!))
+  found.sort_by_key (d -> d.span)
+  found
 ```
 
 ```voltaic
@@ -108,7 +116,56 @@ supplied_questions : &Program -> &Path -> &str -> Vec Span
 supplied_questions program path source = 'done
   | voltaic_parser.parse_source_accepting_self source is Ok written and crate.discharge.unsigned_free (&written) = break 'done Vec.new!
   edits = crate.discharge.propagation_edits program path
-  (edits.drops.into_iter!.filter_map (s -> question_at source s)).collect!
+  tries : Vec (usize, usize) = (edits.drops.into_iter!.filter (s -> (question_at source $ *s).is_some!)).collect!
+  sites : Vec Span = (tries.iter!.map (s -> (s.1 - 1, s.1))).collect!
+  | sites.is_empty! = break 'done sites
+  stripped = without source sites.as_slice!
+  Ok again = voltaic_parser.parse_source_accepting_self (&stripped) else break 'done Vec.new!
+  marks = (crate.discharge.propagation_edits (&again) path).marks
+  moved = at -> at - (sites.iter!.filter (s -> s.0 < at)).count!
+  kept  = tries.iter!.filter (s -> restored (&stripped) marks.as_slice! $ moved $ s.1 - 1)
+  (kept.map (s -> (s.1 - 1, s.1))).collect!
+
+without : &str -> &[Span] -> String
+without source sites =
+  out  = String.new!
+  from = 0
+  it = sites.iter!
+  loop
+    Some site = it.next! else break
+    out.push_str (&source[from..site.0])
+    from = site.1
+  out.push_str (&source[from..source.len!])
+  out
+
+restored : &str -> &[(usize, usize)] -> usize -> bool
+restored text marks at =
+  from = operand_start text at
+  marks.iter!.any (m -> m.0 >= from and m.0 < at and m.1 <= at and not (named text m) and (text.get (m.1..at)).is_some_and (gap -> gap.chars!.all (c -> c == ')')))
+
+operand_start : &str -> usize -> usize
+operand_start text at = 'done
+  bytes = text.as_bytes!
+  | at > 0 and bytes[at - 1] == b')' =
+    depth : usize = 0
+    i : usize     = at
+    loop
+      | i == 0 = break 'done 0
+      i -= 1
+      | bytes[i] == b')' = depth += 1
+      | bytes[i] == b'(' =
+        depth -= 1
+        | depth == 0 = break 'done i
+  i : usize = at
+  loop
+    | i == 0 or not (word_byte bytes[i - 1]) = break 'done i
+    i -= 1
+
+word_byte : u8 -> bool
+word_byte b = b.is_ascii_alphanumeric! or b == b'_' or b == b'!' or b == b'.'
+
+named : &str -> &(usize, usize) -> bool
+named text m = (text.get (m.0..m.1)).is_some_and (word -> word.chars!.all (c -> c.is_alphanumeric! or c == '_'))
 
 question_at : &str -> (usize, usize) -> Option Span
 question_at source site =

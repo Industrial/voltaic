@@ -460,7 +460,7 @@ record_of : &Ty -> &Declarations -> Option String
 record_of resolved known =
   | not resolved.is_resolved! = None
   | _                         =
-    owner = (voltaic_lattice.owner_of resolved)?
+    owner = voltaic_lattice.owner_of resolved
     | known.knows (&owner) and (known.members_of (&owner)).iter!.any (m -> m.kind == voltaic_lattice.MemberKind.Field) = Some owner
     | _                                                                                                                = None
 

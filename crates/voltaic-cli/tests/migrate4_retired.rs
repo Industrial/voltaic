@@ -58,7 +58,10 @@ fn retires(name: &str, wanted: &str, rewrites: &[Rewrite]) {
     "{name}: the 3.x page is refused with `{wanted}`; got {before:?}"
   );
   let outcome = migrate_text(&path, &page, rewrites, no_sidecar);
-  assert_eq!(outcome.stopped, None, "{name}: every rewrite passes its gate");
+  assert_eq!(
+    outcome.stopped, None,
+    "{name}: every rewrite passes its gate"
+  );
   assert_eq!(
     prose_of(&path, &outcome.text),
     prose_of(&path, &page),
@@ -71,7 +74,10 @@ fn retires(name: &str, wanted: &str, rewrites: &[Rewrite]) {
   }
   assert_eq!(outcome.text, read(&expected), "{name}");
   let after = refused(&expected, &outcome.text);
-  assert!(after.is_empty(), "{name}: the migrated page is accepted; got {after:?}");
+  assert!(
+    after.is_empty(),
+    "{name}: the migrated page is accepted; got {after:?}"
+  );
 }
 
 #[test]
@@ -81,17 +87,29 @@ fn retired_logical_operators() {
 
 #[test]
 fn retired_backslash_lambda() {
-  retires("retired_backslash_lambda", "the backslash is retired", DEFAULT_PASS);
+  retires(
+    "retired_backslash_lambda",
+    "the backslash is retired",
+    DEFAULT_PASS,
+  );
 }
 
 #[test]
 fn retired_empty_call() {
-  retires("retired_empty_call", "`()` as an empty argument list", DEFAULT_PASS);
+  retires(
+    "retired_empty_call",
+    "`()` as an empty argument list",
+    DEFAULT_PASS,
+  );
 }
 
 #[test]
 fn retired_bang_macro() {
-  retires("retired_bang_macro", "`name! \\->` is retired", DEFAULT_PASS);
+  retires(
+    "retired_bang_macro",
+    "`name! \\->` is retired",
+    DEFAULT_PASS,
+  );
 }
 
 #[test]
@@ -106,7 +124,11 @@ fn retired_double_colon() {
 
 #[test]
 fn retired_propagate_attribute() {
-  retires("retired_propagate_attribute", "delete the attribute", DEFAULT_PASS);
+  retires(
+    "retired_propagate_attribute",
+    "delete the attribute",
+    DEFAULT_PASS,
+  );
 }
 
 #[test]
@@ -140,7 +162,16 @@ fn retired_move() {
 }
 
 #[test]
+fn retired_written_question() {
+  retires("retired_written_question", "delete `?`", DEFAULT_PASS);
+}
+
+#[test]
 fn retired_continue() {
-  let rewrites: Vec<Rewrite> = DEFAULT_PASS.iter().copied().chain([CONTINUE_GUARD]).collect();
+  let rewrites: Vec<Rewrite> = DEFAULT_PASS
+    .iter()
+    .copied()
+    .chain([CONTINUE_GUARD])
+    .collect();
   retires("retired_continue", "`continue` is removed", &rewrites);
 }

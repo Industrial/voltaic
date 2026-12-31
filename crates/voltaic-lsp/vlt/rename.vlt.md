@@ -51,7 +51,7 @@ equations. Every span is kept only where the source spells the name.
 pub(crate) uses_at : &str -> &Uri -> Position -> Option Uses
 uses_at source uri at =
   offset = offset_of source at
-  analysed = (crate.complete.analyse source offset offset uri)?
+  analysed = crate.complete.analyse source offset offset uri
   program = analysed.0
   query = analysed.1
   binder = binder_of (&query) source offset

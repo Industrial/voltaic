@@ -236,7 +236,7 @@ lift_data source item members =
 
 data_struct : &str -> &syn.ItemStruct -> Result (Vec String) String
 data_struct source s =
-  vars = (crate.impls.type_vars $ &s.generics)?
+  vars = crate.impls.type_vars $ &s.generics
   | not has_derive (&s.attrs) = Err $ String.from "Voltaic computes the derives of a `data` with none written, so a type that derives nothing has no `data` spelling"
   | _                         =
     start = attrs_end (&s.attrs) (s.span!.byte_range!.start)
@@ -276,7 +276,7 @@ data_struct source s =
 
 data_enum : &str -> &syn.ItemEnum -> Result (Vec String) String
 data_enum source e =
-  vars = (crate.impls.type_vars $ &e.generics)?
+  vars = crate.impls.type_vars $ &e.generics
   | not has_derive (&e.attrs) = Err $ String.from "Voltaic computes the derives of a `data` with none written, so a type that derives nothing has no `data` spelling"
   | _                         =
     start = attrs_end (&e.attrs) (e.span!.byte_range!.start)
@@ -295,7 +295,7 @@ data_enum source e =
         lead =
           | pair.0 == 0 = "="
           | _           = "|"
-        fields = (variant_fields (&variant.fields) $ &vars)?
+        fields = variant_fields (&variant.fields) $ &vars
         out.push (format "  {lead} {variant.ident}{fields}")
       Ok out
 
@@ -454,7 +454,7 @@ lift_const source c =
 
 pub lift_alias : &str -> &syn.ItemType -> Result (Vec String) String
 lift_alias source t =
-  vars = (crate.impls.type_vars $ &t.generics)?
+  vars = crate.impls.type_vars $ &t.generics
   out = lift_attrs source (&t.attrs) 0
   shown_vis = visibility $ &t.vis
   raw = lift_type $ &t.ty

@@ -107,7 +107,9 @@ fn retired(rel: &str) -> Option<String> {
   let path = workspace_root().join(rel);
   let text = voltaic_driver::voltaic_text(&path, std::fs::read_to_string(&path).ok()?);
   let rust = voltaic_driver::transpile(&path, &text).ok()?;
-  Some(format!("!! retired VLT0118, read as `voltaic migrate` reads it\n{rust}"))
+  Some(format!(
+    "!! retired VLT0118, read as `voltaic migrate` reads it\n{rust}"
+  ))
 }
 
 fn render(scratch: &Path) -> String {

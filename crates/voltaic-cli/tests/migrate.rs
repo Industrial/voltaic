@@ -1132,7 +1132,10 @@ fn the_old_interpolation_spelling_is_migrated_to_braces_with_identical_rust() {
     read(&fixture("interpolation.migrated.vlt"))
   );
   assert!(
-    builds_to_the_record(&dir.join("interpolation.vlt"), &fixture("interpolation.vrs")),
+    builds_to_the_record(
+      &dir.join("interpolation.vlt"),
+      &fixture("interpolation.vrs")
+    ),
     "the migrated file builds to the recorded Rust"
   );
 }

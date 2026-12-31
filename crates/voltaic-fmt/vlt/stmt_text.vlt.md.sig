@@ -30,7 +30,7 @@ joined_by_and : Span -> Span -> bool @ left shared, right shared
 operand_span : &ConditionOperand -> Span @ __vlt_a0 shared
 ladder_text : &Expr -> usize -> &str -> String ! diverge @ expr shared, indent shared, source shared
 ladder_rows : &Expr -> usize -> &str -> &mut Vec<(String, Option<String>)> -> () ! diverge @ expr shared, indent owned, source owned, rows shared
-ladder_arm : &Block -> bool -> usize -> &str -> String @ body owned, last shared, indent owned, source owned
+ladder_arm : &Block -> bool -> usize -> &str -> String @ body owned, last owned, indent owned, source owned
 chained_row : &Block -> Option<&Expr> ! none @ block shared
 indent_text : usize -> String @ indent owned
 label_text : &Option<String> -> String @ label shared
@@ -38,26 +38,26 @@ trivia_text : &Trivia -> usize -> String @ trivium shared, indent shared
 attribute_line : &str -> bool -> &str -> Span -> String @ pad shared, inner shared, text shared, span shared
 dotted_head : &str -> &str -> String @ spelled shared, body shared
 with_marker : &str -> &str -> &str -> String @ pad shared, marker shared, text shared
-hash vh1:21b9af0765927a0058ced7b55064d909c0301f40fecaa7278f6f5ee2891f3532 stmt_text
-hash vh1:b935b764633e86d4cc565aad7195eb5a88799ac29db5946a6ebe3a2e3548ffdf stmts_text
-hash vh1:6cd380100afcadcbbad42905432d0b4725fb7a9a5b60a3206117b8f962ac43a4 binding_run_head
+hash vh1:dc2127e42c6eb436547093a2859563d501fcd189a0f66b6d5ea186438a161c11 stmt_text
+hash vh1:e1c5e161a785c5a76ef84eea0dd3b412fd3045cb182a45eec9dfbdd3e3a788d7 stmts_text
+hash vh1:a81151107705528287d8b8767c7618452a6cba996025629ee8a5b7e14fe96805 binding_run_head
 hash vh1:1beebe2069883de60dcf84419fa20362467f2ee2b7169bf23519ae9b529149e0 column_targets
-hash vh1:6ac9f30cfb54a8ab1f72d1d108f7c4ce1bd56bbffabb0aac841ab58a5725f104 stmt_parts
+hash vh1:6fb38fb8c6800070bbdd99fa5a197835035fe8955656d2e33c564da13396ea0a stmt_parts
 hash vh1:b703ad3f83212d0bbdb581757846e1bbf8b551102466cc62aa46e071ab0a8801 comment_text
 hash vh1:00f317248aff4e2e7fc0730a41eb77080b26351615641c5dae33d71a8c99aaa3 aligned_text
 hash vh1:1bd35c3b972ebc3d82003d25d7c42f07b28d41710df8dacb96b32bed38f79508 last_width
-hash vh1:47bd7e4632142a241bf670a713db00c287440406c4a440fd448321a5b50d7ede binding_head
-hash vh1:62c284d6ecc0b122a104e24062ef58bd68a451245bbb9b84e1c40610fc069193 binding_text
-hash vh1:97156f771e10585727d2f680247ad80e5b695376176c0d3119eb0498389db7f9 block_text
-hash vh1:b427967d13bd676361d6c3b5cecafb708ad90f8ac9bfbebf9f4800b768160191 case_text
+hash vh1:0ec2b6815c5676393a41bf57db9bafec43497ae9276da93b52fdd9e4d7327b69 binding_head
+hash vh1:a1ec8cc61c3f39bfac57a1a60fda19e4db9a6ff112237bbc5bb67887a0214abc binding_text
+hash vh1:0457c9a8519e92abf29774fc39cbdbdc4e029d99d512c10d36672ab7d361acb7 block_text
+hash vh1:d7281d7f16f36523489707f7420386437c635e51a761e66e720f95e77807fe87 case_text
 hash vh1:21fc4086f5ddca679c02dc03aac21c7bd0ea4d5d5e410bc4feef4e15c2bef51f on_its_row
 hash vh1:5b329894e0d9efad483545d351aef701f75a46847393c260b771afcca6543bbe aligned_rows
-hash vh1:0b5efe3dc61533ea55db745334b34487371bf789976adb320151bdbdff05840b handler_text
-hash vh1:0ce8669203bc222c8f59d6f00439a4d4d46a63bb39b05b18ebda45fa81a499d7 code_text
-hash vh1:c0c771d50d305ec8421dfa860e59d0e399b9d406f2eadb0feb7271548d77fe96 condition_text
-hash vh1:dcb96fce622066beb720880dabb14fd35f2538bd135a5b7db10793fc9959092b ladder_text
-hash vh1:8928f04b6110ff7d942917f2c328c9afd763945c7e094d4467b17cd536698852 ladder_rows
-hash vh1:44130242111519359a7f6333051bd7efedf3c8d573df0c0986dd5a1e6c11def7 ladder_arm
+hash vh1:f3e8c874e1635a641ed53bc43382595ea638db93400830680abdc9da9f0eabee handler_text
+hash vh1:70aaae1af1545355e9fdda57050d37435b5d4010bae65dccd8c9e2b2200d99e3 code_text
+hash vh1:cbaab7089aaa0cb6f03b4fcc1d823777aafcdc865766b0625e1a7222b2ee7453 condition_text
+hash vh1:e89d9ef8f4726eb587889934e6524ec73239c41f536c369c5bd7cdcd0ee5a049 ladder_text
+hash vh1:0d20e90dd8e2129ab6e12949370dbe2a26392c066c6ad55758f54eca1b5a7017 ladder_rows
+hash vh1:1313b97c1c7a06a8e19fa79ddf730dc1414c7024945179f79588dcdba2d0ab5f ladder_arm
 hash vh1:e2a866e5b1ae13cc62e3f65cea52f9595c0c72bdbcfeb502339f9c62e69bee33 chained_row
 hash vh1:e14f25b5d47dbe890f75a1728fb02fb5ad2f13c4861b016703e6f9bac7d73c2e indent_text
 hash vh1:c20d527050d33511cf50f75cebb509bb56a52edeb0a2b760ae2fffd977d9819b label_text

@@ -73,8 +73,16 @@ fn the_migrated_program_prints_what_the_original_did() {
 /// requires the same output. Both are 3.x, since the fixture exercises one
 /// rewrite, so both are read the migrator's way (`transpile_retired`).
 fn prints_the_same(name: &str) {
-  let before = support::transpile_retired(&fixture(&format!("{name}.vlt.md")), &format!("{name}_before")).run();
-  let after = support::transpile_retired(&fixture(&format!("{name}.migrated.vlt.md")), &format!("{name}_after")).run();
+  let before = support::transpile_retired(
+    &fixture(&format!("{name}.vlt.md")),
+    &format!("{name}_before"),
+  )
+  .run();
+  let after = support::transpile_retired(
+    &fixture(&format!("{name}.migrated.vlt.md")),
+    &format!("{name}_after"),
+  )
+  .run();
   assert_eq!(before, after);
   assert!(!before.is_empty(), "the fixture prints its results");
 }

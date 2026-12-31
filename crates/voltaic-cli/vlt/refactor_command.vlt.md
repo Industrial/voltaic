@@ -155,7 +155,7 @@ renamed place wanted =
   raw        = (std.fs.read_to_string $ &path).map_err (e -> format "error: cannot read {shown}: {e}")
   text       = voltaic_driver.voltaic_text (&path) raw.clone!
   | offset_at (&text) located_at.1 located_at.2 is Some offset =
-    renaming = (voltaic_lsp.renaming_at (&text) (&path) offset wanted)?
+    renaming = voltaic_lsp.renaming_at (&text) (&path) offset wanted
     old = renaming.name.clone!
     spans : Vec (usize, usize) = (renaming.spans.iter!.map (s -> (raw_offset (&raw) (&text) s.0, raw_offset (&raw) (&text) s.1))).collect!
     spans.sort!

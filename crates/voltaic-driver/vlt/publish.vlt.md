@@ -297,7 +297,7 @@ sibling_home root path =
 
 upstream_home : &Path -> &str -> Option Home
 upstream_home from path =
-  named = (crate.resolve.crate_of path)?
+  named = crate.resolve.crate_of path
   split = path.split_once "::"
   inner = (split.1.rsplit_once "::")?
   file  = crate.packages.crate_vlt_dir from (&named)

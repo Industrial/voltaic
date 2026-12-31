@@ -16,8 +16,8 @@ guards : &str -> &str -> bool @ ty shared, name shared
 renamed : &[Trivia] -> bool @ leading shared
 plain : &str -> String @ text shared
 reserved : &str -> bool @ name shared
-hash vh1:06c6a297d3eb3faf0e309474b2ceb62631edbe30291b59fbee6eb7a45154fa3c data_text
-hash vh1:8796a471d7ca6a0b4092f3bbaa8d15a5a25453edef8bcd420c3b64c8a5895213 alias_text
+hash vh1:1714264a2a323758af5dc16ccd5ce31bb9c94fd96a76b2a150018d392dd8cf86 data_text
+hash vh1:e5b4ec921b47e6eb1ed021236afbaf4cdef04bbc5799a78e748cc62d134aeb04 alias_text
 hash vh1:d71f903058c9c65533b49d94191d727c7cc2c70127dc401ed3ce80f4fd757b9f alias_params
 hash vh1:bed291c05a22e64ea28d2030022a62a1cd69e33c6485c3cfe98351794f0f0ddf const_text
 hash vh1:bd42b4b7993c35a7b6e69a9399b2018881ecf621421cd7c24b0f42b5f7bfaecd plain

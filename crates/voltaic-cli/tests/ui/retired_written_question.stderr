@@ -1,0 +1,7 @@
+error[VLT0118]: errors propagate by default: delete `?`
+  --> retired_written_question.vlt.md:32:17
+   |
+32 |   h = (halved n)?
+   |                 ^
+  = help: this call's error is passed up with no mark, so the `?` says nothing; write `~` before the call to keep the value instead. `voltaic migrate --only propagate` deletes every such `?`
+

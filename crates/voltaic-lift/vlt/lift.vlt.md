@@ -245,7 +245,7 @@ render source file forced stmts =
     range = item.span!.byte_range!
     gap   = slice source from range.start
     from  = range.end
-    out.push_str (&(gap_text $ &gap)?)
+    out.push_str $ &gap_text (&gap)
     | absorbed[index] or constructor_import item lifted_types.as_slice! = ()
     | _                                                                 =
       start = out.len!

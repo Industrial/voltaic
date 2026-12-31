@@ -165,7 +165,7 @@ pub import resolve.{publishes_sidecars, upstream, upstream_requirements, upstrea
 pub import respell.{relowered, respell}
 pub import schema.{Column, Enumeration, Schema, SchemaError, Table, parse_schema}
 pub import scope.{ShadowReading, field_reads, field_shadows, reassign, typo_bindings}
-pub import sibling::resettled
+pub import sibling.resettled
 pub import skip.{NO_SKIP_VARIABLE, SKIP_ENVIRONMENT, SKIP_STORE_VARIABLE, Skip, is_recorded, record, rust_tokens, skip_key, skip_store}
 pub import specialise.specialise
 pub import unheader.{Header, Kept, Spread, headers, unheader}

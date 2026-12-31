@@ -1,6 +1,6 @@
 -- Industrial/voltaic#624: `and_then` and `load` are imported from the sibling `effects.vlt`, and only their signatures there say what fills the holes of `twice`. Lattice reads them from the sibling's sidecar, so the holes take `String` and `Db`; it used to leave them open and refuse the file with `VLT0168`.
-import crate::caps::Db
-import crate::effects::{Eff, and_then, load}
+import crate.caps.Db
+import crate.effects.{Eff, and_then, load}
 
 twice : u32 -> Eff u32 _ _
 twice n = and_then (load n) load

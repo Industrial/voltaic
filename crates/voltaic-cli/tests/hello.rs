@@ -218,11 +218,8 @@ fn rejects_a_tab_in_indentation_with_a_located_diagnostic() {
 fn rejects_an_inconsistent_dedent_with_a_located_diagnostic() {
   let dir = scratch("dedent");
   let bad = dir.join("dedent.vlt");
-  std::fs::write(
-    &bad,
-    "main : ()\nmain =\n    print \"a\"\n  print \"b\"\n",
-  )
-  .expect("should write the fixture");
+  std::fs::write(&bad, "main : ()\nmain =\n    print \"a\"\n  print \"b\"\n")
+    .expect("should write the fixture");
 
   let out = Command::new(env!("CARGO_BIN_EXE_voltaic"))
     .arg("build")

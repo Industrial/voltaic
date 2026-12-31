@@ -1,12 +1,17 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
 lint : &Path -> &str -> Option<&Program> -> Vec<Diagnostic> @ path shared, source shared, program shared
-propagation_refusals : &Path -> &str -> &Program -> Vec<Diagnostic> @ path shared, source shared, program shared
+propagation_refusals : &Path -> &str -> &Program -> Vec<Diagnostic> ! mut from @ path shared, source shared, program shared
 PROPAGATE_MESSAGE : &str
 QUESTION_MESSAGE : &str
 QUESTION_HELP : &str
 PROPAGATE_HELP : &str
-supplied_questions : &Program -> &Path -> &str -> Vec<Span> @ program shared, path shared, source shared
+supplied_questions : &Program -> &Path -> &str -> Vec<Span> ! mut from @ program shared, path shared, source shared
+without : &str -> &[Span] -> String ! mut from @ source shared, sites shared
+restored : &str -> &[(usize, usize)] -> usize -> bool ! mut depth + mut i + diverge @ text shared, marks shared, at shared
+operand_start : &str -> usize -> usize ! mut depth + mut i + diverge @ text shared, at shared
+word_byte : u8 -> bool @ b shared
+named : &str -> &(usize, usize) -> bool @ text shared, m shared
 question_at : &str -> (usize, usize) -> Option<Span> ! none @ source shared, site shared
 propagate_attributes : &Program -> Vec<Span> @ program shared
 allow_pragma : &Trivia -> Lint -> bool ! none @ trivium shared, lint shared
@@ -19,8 +24,8 @@ comment_pragma_sites : &str -> Vec<(Span, Lint)> @ source shared
 line_of : &str -> usize -> usize @ source shared, offset shared
 item : PragmaWalk -> &Item -> () @ it unique, item shared
 stmts : PragmaWalk -> &[Stmt] -> () @ it unique, stmts shared
-item : ?331 -> &Item -> () @ it unique, __vlt_a1 shared
-stmts : ?334 -> &[Stmt] -> () @ it unique, __vlt_a1 shared
+item : ?429 -> &Item -> () @ it unique, __vlt_a1 shared
+stmts : ?432 -> &[Stmt] -> () @ it unique, __vlt_a1 shared
 typo_message : &str -> &(Span, String, String, Span) -> String @ source shared, site shared
 typo_help : &(Span, String, String, Span) -> String @ site shared
 suppressed_spans : &Program -> Lint -> Vec<Span> ! diverge @ program shared, lint owned
@@ -37,8 +42,8 @@ PragmaWalk.stmts method
 instance ProgramWalk PragmaWalk
 ProgramWalk.item requires &mut self -> &Item -> ()
 ProgramWalk.stmts requires &mut self -> &[Stmt] -> ()
-hash vh1:8f0de9e03c4d850f302b6f89e6af028a6d0ab13369ccc9971cbb7353e35aa2c7 lint
-hash vh1:2be395ffe90415ed2f621742d81d8c61bf34e68e0dddea104649ec48d5b78bde propagation_refusals
+hash vh1:362d190017f22d7f5fdce5b559f26d2a55bd4ce9d504372763900501debb07c9 lint
+hash vh1:aca25efded4187a4385fb4634f664f4c8d31a0a65fa55e1212bb4405f402a04f propagation_refusals
 hash vh1:5c05abfdbd09f0519338217627b11866805a51f3445fa0a6043f9a3063aad370 PROPAGATE_MESSAGE
 hash vh1:6f42c0ebb285f9bb7964cdab4b9f692390aa8c48bbe2b38766c02874c770d0cc QUESTION_MESSAGE
 hash vh1:1527a33e45edc750f955e585894b9a851a1bf8ddbaa58c02c582653a24b952d8 QUESTION_HELP

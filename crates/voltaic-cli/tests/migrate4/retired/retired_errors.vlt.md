@@ -5,5 +5,5 @@ An error type is a `data` whose variants end in their message in Voltaic 4 (#522
 
 ```voltaic
 errors ConfigError
-  Missing String "missing key: {0}"
+  Missing String  "missing key: {0}"
 ```

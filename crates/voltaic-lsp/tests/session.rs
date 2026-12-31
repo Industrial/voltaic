@@ -398,10 +398,7 @@ fn formatting_edits_only_what_is_not_canonical() {
   let session = Session::start();
   // Two blank lines where one is canonical, which is leaf 1's rule and needs
   // no construct to demonstrate.
-  session.open(
-    &uri(),
-    "main : ()\nmain =\n  print \"{1}\"\n  ()\n\n\n",
-  );
+  session.open(&uri(), "main : ()\nmain =\n  print \"{1}\"\n  ()\n\n\n");
   let edits = formatting_of(&session, 1);
   assert_eq!(edits.len(), 1, "one full-range edit");
   assert!(

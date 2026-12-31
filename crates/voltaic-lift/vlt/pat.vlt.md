@@ -59,10 +59,10 @@ lift_pat pat =
     Ok $ parts.join " or "
   | pat is Pat.Range r                                             =
     low =
-      | &r.start is Some e = (crate.expr.lift_expr e)?
+      | &r.start is Some e = crate.expr.lift_expr e
       | _                  = String.new!
     high =
-      | &r.end is Some e = (crate.expr.lift_expr e)?
+      | &r.end is Some e = crate.expr.lift_expr e
       | _                = String.new!
     dots =
       | &r.limits is RangeLimits.Closed _ = "..="

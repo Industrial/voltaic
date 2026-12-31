@@ -30,12 +30,12 @@ A word that follows `.` is a member's name and never a spelling of the word.
 
 Seven retired spellings are not refused here yet, because the compiler's own source and its
 corpora still write them where the migrator cannot rewrite them alone: a record built with
-braces (#515), `instance` (#523), `return` (#526), a `mut` binding (#518), a written
-`const` (#521), `async` on a signature (#520) and `given` (#523), with a closure type
-written Rust's way in a bound, `F: FnOnce(A) -> B`, which `given`'s rewrite cannot yet
-respell. The retired `@!voltaic::propagate` is
-refused after analysis, by [`lint`](lint.vlt.md)'s `propagation_refusals`, and a written
-`?` the compiler supplies stays a warning there (#513).
+braces (#515), `instance` (#523, kept until #527 by doc 138's batch row), `return` (#526),
+a `mut` binding (#518), a written `const` (#521), `async` on a signature (#520) and
+`given` (#523), with a closure type written Rust's way in a bound, `F: FnOnce(A) -> B`,
+which `given`'s rewrite cannot yet respell. The retired `@!voltaic::propagate`, and a
+written `?` the compiler supplies itself, are refused after analysis, by
+[`lint`](lint.vlt.md)'s `propagation_refusals` (#513).
 
 ```voltaic
 import std.cell.RefCell
@@ -51,7 +51,7 @@ pub retired : &Program -> &str -> Vec ParseError
 retired program text =
   found : Vec ParseError = Vec.new!
   | voltaic_lexer.lex text is Ok tokens = token_refusals tokens.as_slice! $ &mut found
-  copy  = program.clone!
+  copy = program.clone!
   sites : RefCell (Vec Expr) = RefCell.new $ Vec.new!
   rewrite_program (&mut copy) (Pass.Retired $ &sites)
   it = sites.into_inner!.into_iter!
@@ -65,10 +65,10 @@ retired program text =
 pub(crate) retired_site : &mut Expr -> &RefCell (Vec Expr) -> ()
 retired_site e found =
   | e is Expr.Binary { op = BinaryOp.And, .. } or Expr.Binary { op = BinaryOp.Or, .. } = found.borrow_mut!.push e.clone!
-  | e is Expr.Unary { op = UnaryOp.Not, .. } or Expr.Lambda { .. }                        = found.borrow_mut!.push e.clone!
-  | e is Expr.Call { args, .. } and args.len! == 1                                        = found.borrow_mut!.push e.clone!
-  | e is Expr.Dot { args, .. } and args.len! == 1                                         = found.borrow_mut!.push e.clone!
-  | _                                                                                    = ()
+  | e is Expr.Unary { op = UnaryOp.Not, .. } or Expr.Lambda { .. }                     = found.borrow_mut!.push e.clone!
+  | e is Expr.Call { args, .. } and args.len! == 1                                     = found.borrow_mut!.push e.clone!
+  | e is Expr.Dot { args, .. } and args.len! == 1                                      = found.borrow_mut!.push e.clone!
+  | _                                                                                  = ()
 
 refusal : &str -> &str -> Span -> ParseError
 refusal message help span = ParseError
@@ -90,7 +90,7 @@ still how such a call is written.
 ```voltaic
 tree_refusal : &str -> &Expr -> Option ParseError
 tree_refusal text e =
-  | e is Expr.Binary { op, lhs, rhs, .. } =
+  | e is Expr.Binary { op, lhs, rhs, .. }                                                                              =
     from    = lhs.span!.1
     to      = rhs.span!.0
     between = (text.get (from..to)).unwrap_or ""
@@ -98,15 +98,11 @@ tree_refusal text e =
       | *op == BinaryOp.And = ("&&", "`&&` is retired", "write `and`: `a and b` is `a && b`. `voltaic migrate` respells it")
       | _                   = ("||", "`||` is retired", "write `or`: `a or b` is `a || b`, and after `is` bracket the test, `(x is A) or y`. `voltaic migrate` respells it")
     (between.find words.0).map (at -> refusal words.1 words.2 (from + at, from + at + 2))
-  | e is Expr.Unary { span, .. } and text.get (span.0..span.0 + 1) == Some "!" =
-    Some $ refusal "a prefix `!` is retired" "write `not`: `not done` is `!done`, and `not (a == b)` brackets a comparison. `voltaic migrate` respells it" (span.0, span.0 + 1)
-  | e is Expr.Lambda { span, .. } and text.get (span.0..span.0 + 1) == Some "\\" =
-    Some $ refusal "the backslash is retired" "write the lambda without it: `x -> x * 2`, `a b -> a + b`, and `-> e` when it takes nothing. `voltaic migrate` respells it" (span.0, span.0 + 1)
-  | e is Expr.Call { callee, args, .. } and called callee.as_ref! and spaced_unit text callee.span!.1 args.as_slice! =
-    Some $ refusal UNIT_MESSAGE UNIT_HELP args[0].span!
-  | e is Expr.Dot { name, args, .. } and spaced_unit text name.span.1 args.as_slice! =
-    Some $ refusal UNIT_MESSAGE UNIT_HELP args[0].span!
-  | _ = None
+  | e is Expr.Unary { span, .. } and text.get (span.0..span.0 + 1) == Some "!"                                         = Some $ refusal "a prefix `!` is retired" "write `not`: `not done` is `!done`, and `not (a == b)` brackets a comparison. `voltaic migrate` respells it" (span.0, span.0 + 1)
+  | e is Expr.Lambda { span, .. } and text.get (span.0..span.0 + 1) == Some "\\"                                       = Some $ refusal "the backslash is retired" "write the lambda without it: `x -> x * 2`, `a b -> a + b`, and `-> e` when it takes nothing. `voltaic migrate` respells it" (span.0, span.0 + 1)
+  | e is Expr.Call { callee, args, .. } and called callee.as_ref! and spaced_unit text (callee.span!.1) args.as_slice! = Some $ refusal UNIT_MESSAGE UNIT_HELP args[0].span!
+  | e is Expr.Dot { name, args, .. } and spaced_unit text name.span.1 args.as_slice!                                   = Some $ refusal UNIT_MESSAGE UNIT_HELP args[0].span!
+  | _                                                                                                                  = None
 
 spaced_unit : &str -> usize -> &[Expr] -> bool
 spaced_unit text from args =
@@ -128,7 +124,6 @@ UNIT_MESSAGE = "`()` as an empty argument list is retired"
 
 UNIT_HELP : &str
 UNIT_HELP = "write `f!` for a call with no arguments, as in `xs.iter!.sum!`; a unit argument is `f (())`, and a constructor's, `Ok ()`, is unchanged. `voltaic migrate --only bang_call` respells it"
-
 ```
 
 `token_refusals` walks a token list, and the tokens of each string hole within it, and
@@ -157,17 +152,13 @@ token_refusal token before after =
   member = before.is_some_and (b -> b.kind == TokenKind.Dot)
   glued  = after.is_some_and (n -> n.kind == TokenKind.LParen and n.span.0 == token.span.1)
   typed  = before.is_some_and (b -> b.kind == TokenKind.Kw Keyword.Impl or b.kind == TokenKind.Kw Keyword.Dyn)
-  | member = None
-  | token.kind == TokenKind.ColonColon =
-    Some $ refusal "`::` is retired: Voltaic 4 writes a path with `.`" "write `std.fs.read_to_string` for `std::fs::read_to_string` and `import a.b.{{c}}` for `import a::b::{{c}}`; inside a `rust` block `::` is Rust and stays. `voltaic migrate` respells it" token.span
-  | token.kind == TokenKind.ColonEq =
-    Some $ refusal "`:=` is retired" "write `x = v`: from an inner scope `=` changes the binding in scope, and at the same depth it binds a new one. `voltaic migrate` respells it" token.span
-  | token.kind == TokenKind.Bang and after.is_some_and (n -> n.kind == TokenKind.Backslash) =
-    Some $ refusal "`name! \\->` is retired" "call a macro like a function: `assert_eq a b`, `print \"{{x}}\"`, `vec 1 2 3`, and `name!` when it takes nothing. `voltaic migrate` respells it" token.span
-  | &token.kind is TokenKind.Ident name and glued and typed and name.as_str! is "Fn" or "FnMut" or "FnOnce" =
-    Some $ refusal "`Fn(…) -> …` is retired: a closure's type is an arrow" "write `(a -> r)` for `impl Fn(a) -> r`, `impl FnMut (a -> r)` and `dyn (a -> r)`. `voltaic migrate` respells it" token.span
-  | &token.kind is TokenKind.Kw word = keyword_refusal (*word) token before glued
-  | _ = None
+  | member                                                                                                  = None
+  | token.kind == TokenKind.ColonColon                                                                      = Some $ refusal "`::` is retired: Voltaic 4 writes a path with `.`" "write `std.fs.read_to_string` for `std::fs::read_to_string` and `import a.b.{{c}}` for `import a::b::{{c}}`; inside a `rust` block `::` is Rust and stays. `voltaic migrate` respells it" token.span
+  | token.kind == TokenKind.ColonEq                                                                         = Some $ refusal "`:=` is retired" "write `x = v`: from an inner scope `=` changes the binding in scope, and at the same depth it binds a new one. `voltaic migrate` respells it" token.span
+  | token.kind == TokenKind.Bang and after.is_some_and (n -> n.kind == TokenKind.Backslash)                 = Some $ refusal "`name! \\->` is retired" "call a macro like a function: `assert_eq a b`, `print \"{{x}}\"`, `vec 1 2 3`, and `name!` when it takes nothing. `voltaic migrate` respells it" token.span
+  | &token.kind is TokenKind.Ident name and glued and typed and name.as_str! is "Fn" or "FnMut" or "FnOnce" = Some $ refusal "`Fn(…) -> …` is retired: a closure's type is an arrow" "write `(a -> r)` for `impl Fn(a) -> r`, `impl FnMut (a -> r)` and `dyn (a -> r)`. `voltaic migrate` respells it" token.span
+  | &token.kind is TokenKind.Kw word                                                                        = keyword_refusal (*word) token before glued
+  | _                                                                                                       = None
 ```
 
 `keyword_refusal` is the culled words. `extern` stays in a signature, where it is the
@@ -186,15 +177,15 @@ keyword_refusal : Keyword -> &Token -> Option (&Token) -> bool -> Option ParseEr
 keyword_refusal word token before glued =
   signature = before.is_some_and (b -> b.kind == TokenKind.Colon)
   hatch     = "write the construct as Rust in a `rust` block: an item in `rust \"\"\" … \"\"\"`, and `n = rust` then `unsafe {{ *p }}` indented below for an expression. `voltaic migrate` moves it"
-  | word == Keyword.Newtype                    = Some $ refusal "`newtype` is retired: a one-field type is a `data`" "write `@repr transparent` then `data Meters f64` for `newtype Meters = Meters f64`. `voltaic migrate` respells it" token.span
-  | word == Keyword.Errors                     = Some $ refusal "`errors` is retired: an error type is a `data`" "write `data ConfigError = Missing String \"missing key: {{0}}\"`, each variant ending in its message, and a conversion as `| Parse from std.num.ParseIntError \"…\"`. `voltaic migrate` respells it" token.span
-  | word == Keyword.With                       = Some $ refusal "`with` is retired" "a handler is `do h` with the block below it, and a callback bind `with v = o.map` is the lambda it stands for, `o.map (v -> …)`. `voltaic migrate` respells it" token.span
-  | word == Keyword.Continue                   = Some $ refusal "`continue` is removed in Voltaic 4" "put the rest of the loop body under the condition that lets it run, `| e is Some x =` and the rest indented below it; `voltaic migrate --only continue` does this, and a labelled block left by `break 'label` is the early exit that remains" token.span
-  | word == Keyword.Union                      = Some $ refusal "`union` is retired: Voltaic 4 writes it in a `rust` block" hatch token.span
-  | word == Keyword.Static                     = Some $ refusal "`static` is retired: Voltaic 4 writes it in a `rust` block" hatch token.span
-  | word == Keyword.Unsafe                     = Some $ refusal "`unsafe` is retired: Voltaic 4 writes it in a `rust` block" hatch token.span
-  | word == Keyword.Extern and not signature   = Some $ refusal "`extern` is retired: Voltaic 4 writes it in a `rust` block" hatch token.span
+  | word == Keyword.Newtype                                                                       = Some $ refusal "`newtype` is retired: a one-field type is a `data`" "write `@repr transparent` then `data Meters f64` for `newtype Meters = Meters f64`. `voltaic migrate` respells it" token.span
+  | word == Keyword.Errors                                                                        = Some $ refusal "`errors` is retired: an error type is a `data`" "write `data ConfigError = Missing String \"missing key: {{0}}\"`, each variant ending in its message, and a conversion as `| Parse from std.num.ParseIntError \"…\"`. `voltaic migrate` respells it" token.span
+  | word == Keyword.With                                                                          = Some $ refusal "`with` is retired" "a handler is `do h` with the block below it, and a callback bind `with v = o.map` is the lambda it stands for, `o.map (v -> …)`. `voltaic migrate` respells it" token.span
+  | word == Keyword.Continue                                                                      = Some $ refusal "`continue` is removed in Voltaic 4" "put the rest of the loop body under the condition that lets it run, `| e is Some x =` and the rest indented below it; `voltaic migrate --only continue` does this, and a labelled block left by `break 'label` is the early exit that remains" token.span
+  | word == Keyword.Union                                                                         = Some $ refusal "`union` is retired: Voltaic 4 writes it in a `rust` block" hatch token.span
+  | word == Keyword.Static                                                                        = Some $ refusal "`static` is retired: Voltaic 4 writes it in a `rust` block" hatch token.span
+  | word == Keyword.Unsafe                                                                        = Some $ refusal "`unsafe` is retired: Voltaic 4 writes it in a `rust` block" hatch token.span
+  | word == Keyword.Extern and not signature                                                      = Some $ refusal "`extern` is retired: Voltaic 4 writes it in a `rust` block" hatch token.span
   | word == Keyword.Move and not (before.is_some_and (b -> b.kind == TokenKind.Kw Keyword.Async)) = Some $ refusal "`move` is inferred where a closure escapes; delete it" "a closure that must own its captures is emitted `move`; write `x@owned` at a capture Voltaic cannot see. `voltaic migrate` deletes it" token.span
-  | word == Keyword.Fn and glued               = Some $ refusal "`fn(…)` is retired: a function type is an arrow" "write `(i32 -> i32)`, or `fn (i32 -> i32)` for a pointer where the default is `impl Fn`. `voltaic migrate` respells it" token.span
-  | _                                          = None
+  | word == Keyword.Fn and glued                                                                  = Some $ refusal "`fn(…)` is retired: a function type is an arrow" "write `(i32 -> i32)`, or `fn (i32 -> i32)` for a pointer where the default is `impl Fn`. `voltaic migrate` respells it" token.span
+  | _                                                                                             = None
 ```

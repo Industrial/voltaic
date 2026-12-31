@@ -79,7 +79,7 @@ it_one path source dry_run =
           left.push $ format "respelling `{name}` is refused: {why}"
     | allowed.is_empty! =
       return Ok (0, left)
-    migrated = (gated path source found $ allowed)?
+    migrated = gated path source found $ allowed
     | not dry_run =
       (replace path (&migrated))?
       | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path

@@ -447,6 +447,8 @@ voltaic-driver/vlt/linear.vlt.md	walk_rows	diverge
 voltaic-driver/vlt/linear.vlt.md	walk_statement	diverge
 voltaic-driver/vlt/linear.vlt.md	yield_of	diverge
 voltaic-driver/vlt/linear.vlt.md	yield_of_call	diverge
+voltaic-driver/vlt/lint.vlt.md	operand_start	diverge
+voltaic-driver/vlt/lint.vlt.md	restored	diverge
 voltaic-driver/vlt/lint.vlt.md	suppressed_spans	diverge
 voltaic-driver/vlt/lint.vlt.md	walk_item	diverge
 voltaic-driver/vlt/lint.vlt.md	walk_member	diverge

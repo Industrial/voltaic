@@ -91,7 +91,7 @@ members_one path source dry_run =
       left.extend extra
       return Ok (0, left)
     found    = voltaic_driver.members_among (&program) true (&allowed)
-    migrated = (gated path source $ &found)?
+    migrated = gated path source $ &found
     | not dry_run =
       (replace path (&migrated))?
       | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
@@ -113,7 +113,7 @@ gated path source found =
   | not settled (&migrated)                                          = Err $ String.from "the rewritten source is not a formatter fixpoint"
   | (voltaic_parser.parse_source_accepting_self $ &migrated).is_err! = Err $ String.from "the rewritten source does not parse"
   | _                                                                =
-    note = (members_compared path source $ &migrated)?
+    note = members_compared path source $ &migrated
     | note.is_some! = Err $ String.from "the generated Rust differs"
     | _             = Ok migrated
 

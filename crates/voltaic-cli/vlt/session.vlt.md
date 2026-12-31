@@ -404,7 +404,7 @@ pub(crate) data Options
 
   pub(crate) open : &Self -> Result Session String
   open =
-    chosen     = (crate.project.choose project.clone! standalone)?
+    chosen     = crate.project.choose project.clone! standalone
     mut opened = (Session.open session.clone! chosen)?
     each = loads.iter!
     loop
