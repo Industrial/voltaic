@@ -1,7 +1,7 @@
 # The retired `while`
 
 Voltaic deleted `while`. Doc 87 §5.6 makes `loop` the only imperative loop: `while c` is a
-`loop` whose first statement is the row `| !(c) =` and `break`, and `while e is p` is a
+`loop` whose first statement is the row `| not (c) =` and `break`, and `while e is p` is a
 `loop` whose first statement is the binding `p = e else break`. The emitter folds both
 back to Rust's `while` and `while let`, so the output did not change.
 

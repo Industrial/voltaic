@@ -206,7 +206,7 @@ names_the_retired_case p = 'done
       i += 1
 
 pub(crate) retired_case : &Parser -> ParseError
-retired_case p = ParseError.with_help Code.RetiredSpelling "`case … of` is no longer a construct".to_string! "write a ladder of pattern rows: each arm `P -> body` is the row `| e is P = body`, a guard `P | g ->` is `| e is P && g =`, and `_ ->` is `| _ =`, with the bodies indented under them as before. Rows that all test one scrutinee are a `match`, so rustc still checks that they are exhaustive. Row 99 wave 2 deleted the keywords: one construct is one spelling" p.peek_span!
+retired_case p = ParseError.with_help Code.RetiredSpelling "`case … of` is no longer a construct".to_string! "write a ladder of pattern rows: each arm `P -> body` is the row `| e is P = body`, a guard `P | g ->` is `| e is P and g =`, and `_ ->` is `| _ =`, with the bodies indented under them as before. Rows that all test one scrutinee are a `match`, so rustc still checks that they are exhaustive. Row 99 wave 2 deleted the keywords: one construct is one spelling" p.peek_span!
 ```
 
 `check_callback_tails` walks every item for a `return` in a callback tail. `ladder_condition`
@@ -233,7 +233,7 @@ ladder_condition p =
         break
       p.advance!
       operands.push (condition_operand p)
-    | p.check (&TokenKind.OrOr) or p.check (&TokenKind.Kw Keyword.Or) = Err $ ParseError.r#with Code.ExpectedToken "a condition holding a pattern test joins with `&&` only: Rust's let-chains do not admit `||`. Split the condition into rows, or bracket the `||`" p.peek_span!
+    | p.check (&TokenKind.OrOr) or p.check (&TokenKind.Kw Keyword.Or) = Err $ ParseError.r#with Code.ExpectedToken "a condition holding a pattern test joins with `and` only: Rust's let-chains do not admit `||`. Split the condition into rows, or bracket the `or`" p.peek_span!
     | _                                                               = Ok $ Condition operands: operands
 
 pub(crate) condition_operand : &mut Parser -> Result ConditionOperand ParseError
@@ -318,7 +318,7 @@ control_flow p =
   | names_the_beginner_match p                      = Err $ ParseError.with_help Code.RetiredSpelling "`match` is not a keyword here".to_string! "write the arms as pattern rows under a binding or a call, each `| x is Some n = body`, and `| _ = body` for the rest; rows that all test one scrutinee lower to a Rust `match`, so rustc still checks that they are exhaustive" p.peek_span!
   | names_the_retired_until p                       = Err $ ParseError.with_help Code.RetiredSpelling "`until` is no longer a loop keyword".to_string! "write a `loop` whose first statement leaves when the condition holds: `until c` is `loop`, then the row `| c = break`. Row 99 wave 2 deleted it: `until` lowered to exactly that and could not take a pattern test" p.peek_span!
   | names_the_retired_if p                          = Err $ retired_if p
-  | names_the_retired_while p                       = Err $ ParseError.with_help Code.RetiredSpelling "`while` is no longer a loop keyword".to_string! "write a `loop` whose first statement leaves: `while c` is `loop`, then the row `| !(c) = break`, and `while e is p` is `loop`, then `p = e else break`. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `while` and `while let`, and one construct is one spelling" p.peek_span!
+  | names_the_retired_while p                       = Err $ ParseError.with_help Code.RetiredSpelling "`while` is no longer a loop keyword".to_string! "write a `loop` whose first statement leaves: `while c` is `loop`, then the row `| not (c) = break`, and `while e is p` is `loop`, then `p = e else break`. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `while` and `while let`, and one construct is one spelling" p.peek_span!
   | names_the_retired_for p                         = Err $ ParseError.with_help Code.RetiredSpelling "`for` is no longer a loop keyword".to_string! "write a `loop` over a cursor: `for x in e` is `mut it = e.into_iter ()`, then `loop` whose first statement is `Some x = it.next () else break`, with the body indented under it as before. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `for`, and one construct is one spelling" p.peek_span!
   | p.check (&TokenKind.Kw Keyword.Loop)            =
     p.advance!

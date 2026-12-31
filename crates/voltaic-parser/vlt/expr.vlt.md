@@ -165,7 +165,7 @@ previous_comparison lhs next =
   | _                                                                  = None
 
 unchainable : BinaryOp -> BinaryOp -> Span -> ParseError
-unchainable before next at = ParseError.with_help Code.NonAssociativeOperator (format "`{(.voltaic_text before)}` followed by `{(.voltaic_text next)}` does not chain") (format "a comparison chains only in one direction, as in `a < b <= c` or `a > b >= c`. Write the conjunction, `a {(.voltaic_text before)} b && b {(.voltaic_text next)} c`, or parenthesise the comparison you mean as a `bool`") at
+unchainable before next at = ParseError.with_help Code.NonAssociativeOperator (format "`{(.voltaic_text before)}` followed by `{(.voltaic_text next)}` does not chain") (format "a comparison chains only in one direction, as in `a < b <= c` or `a > b >= c`. Write the conjunction, `a {(.voltaic_text before)} b and b {(.voltaic_text next)} c`, or parenthesise the comparison you mean as a `bool`") at
 ```
 
 The `retired_*` functions refuse spellings that are no longer operators, each with the
