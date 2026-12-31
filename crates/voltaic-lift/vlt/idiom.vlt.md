@@ -4,7 +4,10 @@ Under `--idiomatic`, lift rewrites some Rust into the Voltaic a person would wri
 than its literal transcription. Each rewrite is checked by the round trip like everything
 else, and withdrawn if it does not build to the same Rust
 ([doc 129 §8](<../../../docs/129 - 131 - Voltaic Lift.md#8---idiomatic>)). `PRELUDE` is the
-`Monad` class with its `Option` and `Result` instances that a rewrite into `do` needs.
+`Monad` class with its `Option` and `Result` instances that a rewrite into `do` needs, each
+a top-level class block with no `instance` word, as Voltaic 4 writes one for a type
+constructor the file does not declare
+([#523](<../../../docs/MIGRATION.md#instance-and-given-retired-523-and-where-an-instance-goes-530>)).
 
 ```voltaic
 import quote.ToTokens
@@ -16,17 +19,24 @@ import crate.pat.lift_pat
 import crate.stmt.{block_like, statement}
 import crate.text.{Forced, Hatch, has_comment, idiom_at, mark, spanned}
 
-pub PRELUDE : &str = "class Monad m\n  pure : a -> m a\n  bind : m a -> (a -> m b) -> m b\n\n@voltaic::lowering statement\ninstance Monad Option\n  pure a = Some a\n\n  bind m f = f m?\n\n@voltaic::lowering statement\ninstance Monad (Result e)\n  pure a = Ok a\n\n  bind m f = f m?\n\n"
+pub PRELUDE : &str = "class Monad m\n  pure : a -> m a\n  bind : m a -> (a -> m b) -> m b\n\n@voltaic::lowering statement\nMonad Option\n  pure a = Some a\n\n  bind m f = f m?\n\n@voltaic::lowering statement\nMonad (Result e)\n  pure a = Ok a\n\n  bind m f = f m?\n\n"
 ```
 
 `statement_idiom` rewrites one statement: a formatting macro into an interpolated string,
-and a binding of `xs.into_iter ().map (…).collect ()` and its kin into a comprehension. A statement with a comment in it is
+in either mode, and under `--idiomatic` a binding of `xs.into_iter!.map (…).collect!` and its
+kin into a comprehension. A statement with a comment in it is
 left alone. `interpolate` does the first, `comprehension` the second, and `only_expr`
-reads a block holding one expression.
+reads a block holding one expression. The macro is called the way Voltaic 4 calls one, like
+a function, `println!` written `print`
+([#510](<../../../docs/MIGRATION.md#macros-called-like-functions-510>)); Rust's
+newline-less `print!` and `eprint!` are left alone, since `std.print` names a different path.
+A call with no arguments after its format string is respelled too, `write f "seed"`, except
+`format!`, whose string alone would be a `&str`. A macro that is not rewritten keeps its
+glued body, `name!(…)`, which Voltaic 4 reads as Rust's.
 
 ```voltaic
-pub statement_idiom : &str -> &syn.Stmt -> usize -> Option (Vec String)
-statement_idiom source stmt indent =
+pub statement_idiom : &str -> &syn.Stmt -> usize -> bool -> Option (Vec String)
+statement_idiom source stmt indent idiomatic =
   | has_comment $ &spanned source stmt.span! = None
   | _                                        =
     pad = " ".repeat indent
@@ -36,6 +46,7 @@ statement_idiom source stmt indent =
     | stmt is Stmt.Expr (Expr.Macro m) _ and m.attrs.is_empty! =
       shown = interpolate $ &m.mac
       Some $ vec $ format "{pad}{shown}"
+    | stmt is Stmt.Local l and not idiomatic and not built l   = None
     | stmt is Stmt.Local l and l.attrs.is_empty!               =
       init = l.init.as_ref!?
       | init.diverge.is_some! = None
@@ -47,18 +58,21 @@ statement_idiom source stmt indent =
         Some $ vec $ format "{pad}{target} = {value}"
     | _                                                        = None
 
+built : &syn.Local -> bool
+built l = l.init.as_ref!.is_some_and (init -> init.expr.as_ref! is Expr.Macro _)
+
 interpolate : &syn.Macro -> Option String
 interpolate mac =
   ident = mac.path.get_ident!?
   name  = ident.to_string!
   lead : usize =
-    | name == "write" or name == "writeln"                                                               = 1
-    | name == "format" or name == "println" or name == "print" or name == "eprintln" or name == "eprint" = 0
-    | _                                                                                                  =
+    | name == "write" or name == "writeln"                        = 1
+    | name == "format" or name == "println" or name == "eprintln" = 0
+    | _                                                           =
       return None
   parsed : syn.Result (syn.punctuated.Punctuated syn.Expr syn.token.Comma) = mac.parse_body_with syn.punctuated.Punctuated.parse_terminated
   args : Vec syn.Expr = parsed.ok!.into_iter!.collect!
-  | args.len! < lead + 2 = None
+  | args.len! < lead + 1 = None
   | _                    =
     | &args[lead] is Expr.Lit held =
       | &held.lit is Lit.Str _ =
@@ -113,12 +127,13 @@ interpolate mac =
                 shown = (lift_expr arg).ok!
                 | spec == ":?" = out.push_str (&format "{{({shown}) | ?}}")
                 | _            = out.push_str (&format "{{({shown})}}")
-          | next != args.len! or next == lead + 1 = None
-          | name == "format"                      = Some out
-          | lead == 1                             =
-            sink = (lift_expr $ &args[0]).ok!
-            Some $ format "{name}! \\-> {sink} \\-> {out}"
-          | _                                     = Some $ format "{name}! \\-> {out}"
+          | next != args.len! or next == lead + 1 and name == "format" = None
+          | name == "format"                                           = Some out
+          | lead == 1                                                  =
+            sink = (crate.expr.argument $ &args[0]).ok!
+            Some $ format "{name} {sink} {out}"
+          | name == "println"                                          = Some $ format "print {out}"
+          | _                                                          = Some $ format "{name} {out}"
       | _                      = None
     | _                            = None
 

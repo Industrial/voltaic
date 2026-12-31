@@ -1,7 +1,10 @@
 # Verifying the round trip
 
 `build` compiles lifted text back to Rust in process, through the parser, the driver and
-the emitter, and answers the byte offset of the first error when it fails. `tokens` reads an
+the emitter, and answers the byte offset of the first error when it fails. It parses through
+the driver's `parse_at`, the entry point every other command reads a file through, which
+refuses each spelling Voltaic 4 retired (`VLT0118`), so a retired spelling in lift's output
+fails the round trip at its offset and is kept as Rust rather than written. `tokens` reads an
 item as a token string, and `is_constructor_import` recognises the `use Enum::*` line the
 emitter adds after a `data`, which has no counterpart in the input.
 
@@ -13,7 +16,7 @@ import voltaic_parser.ParseFailure
 
 pub build : &str -> &Path -> Result String usize
 build text path =
-  parsed = ~voltaic_parser.parse_source text
+  parsed = ~voltaic_driver.parse_at path text
   program =
     | parsed is Ok p                           = p
     | parsed is Err (ParseFailure.Lex e)       =
@@ -116,6 +119,19 @@ statements a_sig a b_sig b =
 `canonical` formats the lifted text and keeps the formatted version only when it builds to
 the same Rust.
 
+`respelled` is the post-pass. What lift writes directly is every Voltaic 4 spelling it can
+read off the Rust alone; what depends on inference it writes the explicit way the window
+still reads, and then runs `voltaic migrate`'s rewrites for those over the result, in
+`POST_PASS`'s order, which is theirs in the default pass
+([MIGRATION §3.12](<../../../docs/MIGRATION.md#the-rewrites>)): `bang_call` writes `f!` for a
+bare function the file defines, `unit_tail` deletes `main : ()` and a closing `()`,
+`headers` moves an `instance` under its type, `propagate` deletes a `?` the compiler
+supplies (marking the file `@!voltaic::propagate`, which `propagate_default` then deletes),
+and `mut`, `async` and `const` delete the markers inference writes. Each is gated by the
+migrator, and lift keeps its result only when the text still builds to the same Rust as the
+round trip verified. A rewrite that refuses leaves the text as it was, still a spelling the
+window reads.
+
 ```voltaic
 pub canonical : &str -> &str -> &Path -> Option String
 canonical text generated path =
@@ -126,4 +142,23 @@ canonical text generated path =
       | _                  = None
     | _                             = None
   | _                                              = None
+
+pub POST_PASS : &[&str] = &["bang_call", "unit_tail", "headers", "propagate", "propagate_default", "mut", "async", "const"]
+
+pub respelled : &str -> &str -> &Path -> String
+respelled text generated path =
+  out = text.to_string!
+  it = POST_PASS.iter!.copied!
+  loop
+    Some name = it.next! else break
+    | voltaic_driver.selected (Some name) None is Ok rewrites =
+      outcome = voltaic_driver.migrate_text path (&out) rewrites.as_slice! no_sidecar
+      | outcome.text != out =
+        again = ~build (&outcome.text) path
+        | again == Ok generated.to_string! =
+          out = outcome.text
+  out
+
+no_sidecar : &Path -> &str -> Result String String
+no_sidecar _ _ = Ok String.new!
 ```

@@ -11,7 +11,7 @@ import syn.{Expr, Pat, Stmt}
 
 import crate.expr.{is_atomic, lift_expr, lift_macro}
 import crate.pat.lift_pat
-import crate.text.{Forced, Hatch, expr_hatch, gap_comments, has_comment, hatch_at, idiom_at, kept_reason, mark, slice, spanned}
+import crate.text.{Forced, Hatch, expr_hatch, gap_comments, has_comment, hatch_at, kept_reason, mark, respell_at, slice, spanned}
 
 pub lift_block : &str -> &Forced -> &syn.Block -> usize -> bool -> &mut Vec Hatch -> Vec String
 lift_block source forced block indent unit hatches =
@@ -61,7 +61,11 @@ block_like _ = false
 ```
 
 `statement` lifts one statement: a `let`, an assignment, a compound assignment, or an
-expression. `else_block` finds a `let … else`.
+expression. An assignment is written with `=`, which Voltaic 4 reads as an assignment when
+the name is bound in an enclosing scope and as a new binding at the same depth
+([#511](<../../../docs/MIGRATION.md#plain--reassigns-and--is-gone-511>)); where that
+changes the Rust, the round trip keeps the statement as Rust. `else_block` finds a
+`let … else`.
 
 ```voltaic
 pub statement : &str -> &Forced -> &syn.Stmt -> usize -> &mut Vec Hatch -> Result (Vec String) String
@@ -70,8 +74,8 @@ statement source forced stmt indent hatches =
   start = stmt.span!.byte_range!.start
   | kept_reason forced start is Some why = Err $ String.from why
   | _                                    =
-    | idiom_at forced start and crate.idiom.statement_idiom source stmt indent is Some lines = Ok lines
-    | stmt is Stmt.Local l                                                                   =
+    | respell_at forced start and crate.idiom.statement_idiom source stmt indent forced.idiomatic is Some lines = Ok lines
+    | stmt is Stmt.Local l                                                                                      =
       | not l.attrs.is_empty!                    = Err $ String.from "an attributed `let` has no lifted form yet"
       | has_comment $ &spanned source stmt.span! = Err $ String.from "a comment inside a statement has nowhere to go in the lifted form"
       | _                                        =
@@ -96,24 +100,24 @@ statement source forced stmt indent hatches =
               | _                                   = Err $ String.from "a `let ... else` whose `else` is not a block has no lifted form"
             | _                          = Ok $ vec $ format "{pad}{target} = {value}"
         | _                    = Err $ String.from "a `let` with no value has no lifted form"
-    | stmt is Stmt.Expr e _ and block_like e                                                 = control source forced e indent hatches
-    | has_comment $ &spanned source stmt.span!                                               = Err $ String.from "a comment inside a statement has nowhere to go in the lifted form"
-    | stmt is Stmt.Expr (Expr.Assign a) _                                                    =
+    | stmt is Stmt.Expr e _ and block_like e                                                                    = control source forced e indent hatches
+    | has_comment $ &spanned source stmt.span!                                                                  = Err $ String.from "a comment inside a statement has nowhere to go in the lifted form"
+    | stmt is Stmt.Expr (Expr.Assign a) _                                                                       =
       left  = lift_expr $ &a.left
       right = lift_expr $ &a.right
-      Ok $ vec $ format "{pad}{left} := {right}"
-    | stmt is Stmt.Expr (Expr.Binary b) _ and compound (&b.op)                               =
+      Ok $ vec $ format "{pad}{left} = {right}"
+    | stmt is Stmt.Expr (Expr.Binary b) _ and compound (&b.op)                                                  =
       left  = lift_expr $ &b.left
       right = lift_expr $ &b.right
       op    = b.op.to_token_stream!.to_string!
       Ok $ vec $ format "{pad}{left} {op} {right}"
-    | stmt is Stmt.Expr e _                                                                  =
+    | stmt is Stmt.Expr e _                                                                                     =
       shown = lift_expr e
       Ok $ vec $ format "{pad}{shown}"
-    | stmt is Stmt.Macro m and m.attrs.is_empty!                                             =
+    | stmt is Stmt.Macro m and m.attrs.is_empty!                                                                =
       shown = lift_macro $ &m.mac
       Ok $ vec $ format "{pad}{shown}"
-    | _                                                                                      = Err $ String.from "an item inside a function body has no lifted form yet"
+    | _                                                                                                         = Err $ String.from "an item inside a function body has no lifted form yet"
 
 compound : &syn.BinOp -> bool
 compound op =
@@ -128,7 +132,9 @@ else_block expr =
 
 `control` lifts the statement forms of control flow. An `if` chain becomes a guard ladder,
 built by `ladder` with `row` for each row, and a `match` becomes rows of pattern tests,
-built by `arms`, with `split_guard` separating an arm's guard.
+built by `arms`, with `split_guard` separating an arm's guard and `and` joining it to the
+test. `row` writes a one-line body after the row's `=` unless it is a binding or an
+assignment, which is a statement and goes beneath (`inline`).
 
 ```voltaic
 pub control : &str -> &Forced -> &syn.Expr -> usize -> &mut Vec Hatch -> Result (Vec String) String
@@ -149,7 +155,7 @@ control source forced expr indent hatches =
       out.push (format "{inner}{bound} = {value} else break")
     | _                            =
       check = lift_expr $ &w.cond
-      out.push (format "{inner}| !({check}) = break")
+      out.push (format "{inner}| not ({check}) = break")
     out.extend (lift_block source forced (&w.body) (indent + 2) false hatches)
     Ok out
   | expr is Expr.ForLoop f and f.label.is_none! =
@@ -160,9 +166,9 @@ control source forced expr indent hatches =
       | is_atomic $ &f.expr = over
       | _                   = format "({over})"
     cursor = format "cursor{indent}"
-    out    = vec $ format "{pad}mut {cursor} = {shown}.into_iter ()"
+    out    = vec $ format "{pad}mut {cursor} = {shown}.into_iter!"
     out.push (format "{pad}loop")
-    out.push (format "{inner}Some {(crate.ty.atom (&bound))} = {cursor}.next () else break")
+    out.push (format "{inner}Some {(crate.ty.atom (&bound))} = {cursor}.next! else break")
     out.extend (lift_block source forced (&f.body) (indent + 2) false hatches)
     Ok out
   | _                                           = Err $ String.from "a labelled loop has no lifted form yet"
@@ -199,11 +205,16 @@ ladder source forced first indent hatches =
 
 row : &str -> &str -> Vec String -> Vec String
 row pad check body =
-  | body.len! == 1 and not body[0].trim_start!.starts_with '|' and not body[0].trim_start!.starts_with "rust" and not body[0].trim_start!.starts_with "loop" = vec $ format "{pad}| {check} = {(body[0].trim!)}"
-  | _                                                                                                                                                        =
+  | body.len! == 1 and inline (&body[0]) = vec $ format "{pad}| {check} = {(body[0].trim!)}"
+  | _                                    =
     out = vec $ format "{pad}| {check} ="
     out.extend body
     out
+
+inline : &str -> bool
+inline line =
+  held = line.trim_start!
+  not held.starts_with '|' and not held.starts_with "rust" and not held.starts_with "loop" and not held.contains " = "
 
 arms : &str -> &Forced -> &syn.ExprMatch -> usize -> &mut Vec Hatch -> Result (Vec String) String
 arms source forced m indent hatches =
@@ -230,7 +241,10 @@ arms source forced m indent hatches =
       | bound == "_" =
         check = held
       | _            =
-        check = format "{check} && {held}"
+        joined =
+          | held.contains " or " = format "({held})"
+          | _                    = held
+        check = format "{check} and {joined}"
 
     body =
       | else_block (&arm.body) is Some block = lift_block source forced block (indent + 2) false hatches

@@ -130,9 +130,14 @@ shorten shown =
 ```
 
 `Forced` is what the round trip has learned so far: whether idiomatic output was asked
-for, the statements whose idiom was withdrawn, the ranges written plainly, and the items
-kept as Rust because their lifted form did not build or built differently. `kept_reason`,
-`idiom_at`, `plain_range` and `escalate` read and extend it, one step at a time.
+for, the statements whose rewrite was withdrawn, the ranges written plainly, the items
+kept as Rust because their lifted form did not build or built differently, and the trait
+`impl`s kept apart from their type as a top-level `instance` because their class block under
+it did not. `kept_reason`, `idiom_at`, `respell_at`, `plain_range` and `escalate` read and
+extend it, one step at a time. `respell_at` is where a statement may be respelled in either
+mode, which is a formatting macro written as Voltaic 4 calls one; `escalate` withdraws that
+first, so a statement whose respelling does not build to the same Rust keeps the macro as
+written before it is kept as Rust.
 
 ```voltaic
 @derive Debug Clone PartialEq Eq
@@ -142,6 +147,7 @@ pub data Forced
   pub plain     (Vec (usize, usize))
   pub differ    (Vec usize)
   pub broken    (Vec usize)
+  pub apart     (Vec usize)
 
 pub kept_reason : &Forced -> usize -> Option (&'static str)
 kept_reason forced start =
@@ -150,7 +156,10 @@ kept_reason forced start =
   | _                               = None
 
 pub idiom_at : &Forced -> usize -> bool
-idiom_at forced start = forced.idiomatic and not forced.literal.contains (&start) and not forced.plain.iter!.any (r -> r.0 <= start and start < r.1) and (kept_reason forced start).is_none!
+idiom_at forced start = forced.idiomatic and respell_at forced start
+
+pub respell_at : &Forced -> usize -> bool
+respell_at forced start = not forced.literal.contains (&start) and not forced.plain.iter!.any (r -> r.0 <= start and start < r.1) and (kept_reason forced start).is_none!
 
 pub plain_range : &mut Forced -> usize -> usize -> bool
 plain_range forced from to =
@@ -161,14 +170,14 @@ plain_range forced from to =
 
 pub escalate : &mut Forced -> usize -> bool -> bool
 escalate forced start broken =
-  | forced.idiomatic and not forced.literal.contains (&start) =
+  | not forced.literal.contains (&start) =
     forced.literal.push start
     true
-  | (kept_reason forced start).is_some!                       = false
-  | broken                                                    =
+  | (kept_reason forced start).is_some!  = false
+  | broken                               =
     forced.broken.push start
     true
-  | _                                                         =
+  | _                                    =
     forced.differ.push start
     true
 ```

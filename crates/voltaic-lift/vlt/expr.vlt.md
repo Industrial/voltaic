@@ -1,8 +1,11 @@
 # Expressions
 
-`lift_expr` lifts a Rust expression to Voltaic text: calls juxtaposed, method calls written
-receiver last as `.f x`, operators, literals, references, closures as lambdas, records and
-macros. What it cannot lift is an error, and the caller keeps that statement as Rust.
+`lift_expr` lifts a Rust expression to Voltaic 4 text: calls juxtaposed, a call with no
+arguments written `f!`, method calls written receiver last as `.f x`, operators with `and`,
+`or` and `not` for `&&`, `||` and `!`, literals, references, closures as lambdas, records and
+macros ([MIGRATION §3.12](<../../../docs/MIGRATION.md#312-voltaic-3--4>)). What it cannot
+lift is an error, and the caller keeps that statement as Rust: `continue`, which Voltaic 4
+removed, is one.
 
 ```voltaic
 import quote.ToTokens
@@ -34,25 +37,35 @@ lift_expr expr =
     base  = receiver $ &i.expr
     index = lift_expr $ &i.index
     Ok $ format "{base}[{index}]"
+  | expr is Expr.Call c and c.args.is_empty! and bare (&c.func)                               =
+    head = callee $ &c.func
+    Ok $ format "{head} ()"
+  | expr is Expr.Call c and c.args.is_empty!                                                  =
+    head = callee $ &c.func
+    Ok $ format "{head}!"
   | expr is Expr.Call c                                                                       =
     head = callee $ &c.func
-    args = arguments $ c.args.iter!.collect!
+    args = arguments (c.args.iter!.collect!) $ constructor $ &c.func
     Ok $ format "{head} {args}"
   | expr is Expr.MethodCall m and m.turbofish.is_some!                                        = Err $ String.from "a turbofish has no lifted form: Voltaic pins the type with an ascription instead"
+  | expr is Expr.MethodCall m and m.args.is_empty!                                            =
+    base = receiver $ &m.receiver
+    Ok $ format "{base}.{m.method}!"
   | expr is Expr.MethodCall m                                                                 =
     base = receiver $ &m.receiver
-    args = arguments $ m.args.iter!.collect!
+    args = arguments (m.args.iter!.collect!) false
     Ok $ format "{base}.{m.method} {args}"
   | expr is Expr.Binary b                                                                     =
     left  = lift_expr $ &b.left
     right = lift_expr $ &b.right
-    op    = b.op.to_token_stream!.to_string!
+    op    = word $ b.op.to_token_stream!.to_string!
     | op.ends_with '=' and op != "==" and op != "!=" and op != "<=" and op != ">=" = Err $ format "a compound assignment `{op}` is a statement, not a value"
     | _                                                                            = Ok $ format "{left} {op} {right}"
   | expr is Expr.Unary u                                                                      =
     operand = lift_expr $ &u.expr
     op      = u.op.to_token_stream!.to_string!
-    Ok $ format "{op}{operand}"
+    | op == "!" = Ok $ format "not {operand}"
+    | _         = Ok $ format "{op}{operand}"
   | expr is Expr.Reference r                                                                  =
     operand = lift_expr $ &r.expr
     | r.mutability.is_some! = Ok $ format "&mut {operand}"
@@ -85,7 +98,7 @@ lift_expr expr =
       Ok $ format "return {shown}"
     | _                 = Ok $ String.from "return"
   | expr is Expr.Break b and b.label.is_none! and b.expr.is_none!                             = Ok $ String.from "break"
-  | expr is Expr.Continue c and c.label.is_none!                                              = Ok $ String.from "continue"
+  | expr is Expr.Continue _                                                                   = Err $ String.from "Voltaic 4 has no `continue`, so the statement that holds it is kept as Rust"
   | _                                                                                         = Err $ format "the expression `{(crate.text.shorten (&expr.to_token_stream!))}` has no lifted form here"
 ```
 
@@ -108,11 +121,19 @@ lift_lit lit =
 ```
 
 `exprs` and `arguments` lift lists, `argument` one argument with parentheses where it
-needs them, and `is_atomic` decides whether it does. `receiver`, `callee`, `record` and
+needs them, and `is_atomic` decides whether it does. A lone `()` argument is written
+`(())`, since `f ()` is the retired empty argument list, except to a constructor, where
+`Ok ()` is unchanged (`constructor`). A call to a bare name with no arguments stays `f ()`:
+`f!` calls a macro unless the compiler knows `f` is a function, and the post-pass's
+`bang_call` writes the `!` where it does ([`lift`](lift.vlt.md)). `word` spells `&&` and
+`||` as `and` and `or`. `receiver`, `callee`, `record` and
 `closure` lift the pieces of the forms above, and `lift_macro` a macro call. `record`
 writes a construction with labels, `Point x: 1 y: 2 ...base`, bracketing a value that is not
 one operand, since Voltaic 4 refuses the braced one (#515); `canonical` then lays a long one
-out beneath its head, as `voltaic migrate --only record` does.
+out beneath its head, as `voltaic migrate --only record` does. `closure` writes a lambda
+with no backslash and no `move`, which Voltaic 4 infers where a closure escapes
+([#507, #519](<../../../docs/MIGRATION.md#lambdas-without-the-backslash-507>)); where it
+does not, the round trip keeps the statement as Rust.
 
 ```voltaic
 exprs : Vec (&syn.Expr) -> Result (Vec String) String
@@ -125,10 +146,11 @@ exprs items =
     out.push shown
   Ok out
 
-arguments : Vec (&syn.Expr) -> Result String String
-arguments items =
-  | items.is_empty! = Ok $ String.from "()"
-  | _               =
+arguments : Vec (&syn.Expr) -> bool -> Result String String
+arguments items made =
+  | items.is_empty!                                = Ok $ String.from "()"
+  | items.len! == 1 and unit items[0] and not made = Ok $ String.from "(())"
+  | _                                              =
     out : Vec String = Vec.new!
     it = items.into_iter!
     loop
@@ -136,6 +158,24 @@ arguments items =
       shown = argument one
       out.push shown
     Ok $ out.join " "
+
+unit : &syn.Expr -> bool
+unit (Expr.Tuple t) = t.elems.is_empty!
+unit _ = false
+
+bare : &syn.Expr -> bool
+bare (Expr.Path p) = p.qself.is_none! and p.path.get_ident!.is_some! and not p.path.is_ident "self"
+bare _             = false
+
+constructor : &syn.Expr -> bool
+constructor (Expr.Path p) = p.path.segments.last!.is_some_and (s -> s.ident.to_string!.chars!.next!.is_some_and (c -> c.is_uppercase!))
+constructor _             = false
+
+word : String -> String
+word op =
+  | op == "&&" = String.from "and"
+  | op == "||" = String.from "or"
+  | _          = op
 
 pub argument : &syn.Expr -> Result String String
 argument expr =
@@ -160,6 +200,7 @@ receiver : &syn.Expr -> Result String String
 receiver expr =
   shown = lift_expr expr
   | expr is Expr.Call c and not c.args.is_empty!       = Ok $ format "({shown})"
+  | expr is Expr.Call c and bare (&c.func)             = Ok $ format "({shown})"
   | expr is Expr.MethodCall m and not m.args.is_empty! = Ok $ format "({shown})"
   | expr is Expr.Path _                                = Ok shown
   | expr is Expr.Lit _                                 = Ok shown
@@ -210,11 +251,8 @@ closure c =
         shown = lift_pat one
         params.push (crate.ty.atom $ &shown)
       body = lift_expr $ &c.body
-      head =
-        | c.capture.is_some! = "move "
-        | _                  = ""
-      | params.is_empty! = Ok $ format "{head}\\-> {body}"
-      | _                = Ok $ format "{head}\\{(params.join " ")} -> {body}"
+      | params.is_empty! = Ok $ format "-> {body}"
+      | _                = Ok $ format "{(params.join " ")} -> {body}"
 
 pub lift_macro : &syn.Macro -> Result String String
 lift_macro mac =

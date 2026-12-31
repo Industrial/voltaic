@@ -280,3 +280,35 @@ them.
 `crates/voltaic-lift/tests/lift/idiomatic.rs` and its `.vlt` hold one case of each
 rewrite, and two cases that are deliberately left alone: a typed `?` binding and a bare
 name.
+
+## 9. Voltaic 4 output (2026-12-31)
+
+The tables in §3 and §8 record the 3.x spellings this plan first wrote. Since v4.0.0
+refuses those (`VLT0118`, MIGRATION §3.12), `lift` writes Voltaic 4, and its round trip
+builds through `voltaic_driver::parse_at`, the refusing entry point `voltaic check` uses,
+so a retired spelling cannot verify. What changed, in the lifter's own source:
+
+| 3.x, as §3 and §8 show | Voltaic 4 | where |
+|---|---|---|
+| `std::fmt::Display`, `use a::b::{c}` | `std.fmt.Display`, `import a.b.{c}` | `ty`, `item` |
+| `x.m ()`, `f ()` | `x.m!`; `f ()` for a bare name, `f!` for a path | `expr` |
+| `\x -> e`, `move \x -> e` | `x -> e` | `expr` |
+| `&&`, `\|\|`, `!x` | `and`, `or`, `not x` | `expr`, `stmt` |
+| `x := e` | `x = e` | `stmt` |
+| `Fn(u32) -> u32` | `Fn (u32 -> u32)` | `ty` |
+| `println! \-> "…"`, `write!(f, "{}", x)` | `print "…"`, `write f "{x}"` | `idiom`, in both modes |
+| `instance Trait S` for a type of the file | a class block under its `data` | `impls`, `lift` |
+| `instance Monad Option` | `Monad Option` | `idiom` |
+| `continue`, `unsafe fn`, `unsafe impl`, `::name` | kept as Rust | `expr`, `item`, `impls` |
+
+What depends on inference — a `?` the compiler supplies, `mut`, `main : ()` and a closing
+`()`, `f!` for a function of the file, `const` and `async` markers — is left to
+`voltaic migrate`'s own rewrites, run over the verified text by `verify.respelled` and kept
+only when the text still builds to the same Rust. `crates/voltaic-cli/tests/lift_check.rs`
+lifts every fixture with the binary and requires `voltaic check` to pass with no `VLT0118`.
+
+Still written in a spelling Voltaic 4 retired but does not yet refuse: `given <…>` and a
+trailing `where`, a top-level `instance` (an inherent impl with bounds, an impl with no
+members, a trait impl for a type of another file), `const` on a function the migrator's
+`const` rewrite cannot prove, and a glued `name!(…)` macro, which Voltaic 4 reads as
+Rust's.

@@ -12,6 +12,7 @@ gap_is_plain : &str -> bool @ text shared
 shorten : &impl std::fmt::Display -> String @ shown shared
 kept_reason : &Forced -> usize -> Option<&str> ! none @ forced shared, start shared
 idiom_at : &Forced -> usize -> bool @ forced shared, start shared
+respell_at : &Forced -> usize -> bool @ forced shared, start shared
 plain_range : &mut Forced -> usize -> usize -> bool @ forced shared, from owned, to owned
 escalate : &mut Forced -> usize -> bool -> bool @ forced shared, start shared, broken shared
 mark : Vec<String> -> usize -> Vec<String> @ lines shared, start shared
@@ -29,6 +30,7 @@ Forced.literal field
 Forced.plain field
 Forced.differ field
 Forced.broken field
+Forced.apart field
 hash vh1:b11d528e28b262a7c5f9310bc31f4d6bca6633bfeb4580a69c0596429f9ce10d Hatch
 hash vh1:c68b52a04ce0f33cfb1a807570e2dcd60410500d72ca319ff55c278f126ffade hatch_at
 hash vh1:3ac3796c3da230594a529ba499036bfccc505413fdb1b57600e73f6648a6856a slice
@@ -40,11 +42,12 @@ hash vh1:47f7cd9635f7a3b273c25f845f0035ba89a7083570b8323520b8ba9486530197 has_co
 hash vh1:78ef1c95054ab66d2bd308212b95a4dd15e7ee6fca20d6dd60325d2e39089fb6 gap_comments
 hash vh1:6f883cbb48cc13f33fea3ba4457650958db26cf9528d6479c27d47520867d445 gap_is_plain
 hash vh1:b6ae9dce68898dd6717075ffb5a714e7e0ba3e04da715e236980bf9eccdb8da9 shorten
-hash vh1:5a5bab6d65eca85562c1bafaca9a292965402affbb8aa49caa0b3ce8443a54ad Forced
-hash vh1:3db756594e5df6f8f57baae1fba19d987d02d4ad7961da65ec6c0a7da87ba215 kept_reason
-hash vh1:4d9ff2802d8c6a319c7628a07a3a5e1c8e6e7fbe27399e8aaa4396f89c9edc98 idiom_at
-hash vh1:025000cd6eae17ba5b34e536e931173f7188b0ae6196b567eedcd0180a10a1c4 plain_range
-hash vh1:01893e89f4280ecc98902535123b0992573e8ed65c12b5872be0f933184a2b2e escalate
+hash vh1:b9db70083ae3087ebfcec67c53bc503d47d10eebedafcdfa3a9e28f5ec47c298 Forced
+hash vh1:dfb191f8e810ecff14838994b7991f15cf6726a58ddd0e60be220f94fe81eec4 kept_reason
+hash vh1:03e70f7ed2e8c95fb50229fc0d6c062727e9f2f1aea4de1a9d9a40f0ac1ac253 idiom_at
+hash vh1:e1d37ef3aeaf26818f1a64e673fd74785da7b69e636eff20e951f4fd5ee41011 respell_at
+hash vh1:e79413b3c8bf3c6d9c65c589e4cf364b7dc84b2f911e6233e99d7ad65754775c plain_range
+hash vh1:f592e928555445bc0d6837203ceefa5ade1353d16c0e457992ebf224f429e13c escalate
 hash vh1:f8612f5f5f3fad30783e97e2d6b3ba93eca5fb7166330e15bea2341adc40d9dd MARK
 hash vh1:8c916dad8f81dc5c52365881de217caa90f7be20fa44adf2d449a559abdf3e33 mark
 hash vh1:72c86f7d1df59dafaa1eddbbf437a12c07b18701bb7ca1551fab11d09ab38d83 unmark

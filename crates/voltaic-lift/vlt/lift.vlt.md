@@ -8,12 +8,13 @@ traced back to the item that caused it.
 
 ```voltaic
 import quote.ToTokens
-import syn.Item
 import syn.spanned.Spanned
+import syn.{Item, Type}
 
+import crate.impls.lift_class
 import crate.item.{Members, impl_type, lift_alias, lift_const, lift_data, lift_fn, lift_impl, lift_use}
 import crate.text.{Forced, Hatch, escalate, gap_comments, gap_is_plain, hatch_at, item_hatch, plain_range, slice, spanned, unmark}
-import crate.verify.{build, canonical, compare, tokens}
+import crate.verify.{build, canonical, compare, respelled, tokens}
 
 @derive Debug Clone PartialEq Eq
 pub data Lifted
@@ -40,7 +41,9 @@ cause: a build error is traced to an idiomatic rewrite, which is withdrawn, or t
 which is kept as Rust; an item whose lifted form builds to different Rust is treated the
 same way. It repeats until the build succeeds and every item matches, then formats the
 text canonically when the formatted text still builds to the same Rust
-([doc 129 §4](<../../../docs/129 - 131 - Voltaic Lift.md#4-the-round-trip>)).
+([doc 129 §4](<../../../docs/129 - 131 - Voltaic Lift.md#4-the-round-trip>)), and runs the
+post-pass, [`respelled`](verify.vlt.md), which writes the Voltaic 4 spellings that depend on
+inference. The text is Voltaic 4 throughout: the build refuses a retired spelling.
 
 ```voltaic
 pub lift : &str -> &Path -> Result Lifted String
@@ -55,7 +58,13 @@ lift_as source path verify idiomatic =
   count = file.items.len!
   forced : Vec (Option String) = ((0..count).map (_ -> None)).collect!
   round = 0
-  state = Forced idiomatic: idiomatic literal: Vec.new! plain: Vec.new! differ: Vec.new! broken: Vec.new!
+  state = Forced
+    idiomatic: idiomatic
+    literal: Vec.new!
+    plain: Vec.new!
+    differ: Vec.new!
+    broken: Vec.new!
+    apart: Vec.new!
   loop
     rendered = (~render source (&file) forced.as_slice! $ &state)?
     round += 1
@@ -70,7 +79,7 @@ lift_as source path verify idiomatic =
       | _                                            =
         Some index = owner (&rendered.regions) offset $ forced.as_slice! else return Ok $ finish rendered count false (Some $ String.from "the lifted file does not build") ""
         range = file.items[index].span!.byte_range!
-        | not plain_range (&mut state) range.start range.end =
+        | not plain_range (&mut state) range.start range.end and not set_apart (&file) index (&mut state) =
           forced[index] = Some $ String.from "its lifted form does not build"
           ()
     | _                   =
@@ -91,7 +100,7 @@ lift_as source path verify idiomatic =
               moved = true
 
           range = file.items[*index].span!.byte_range!
-          | not moved and not plain_range (&mut state) range.start range.end =
+          | not moved and not plain_range (&mut state) range.start range.end and not set_apart (&file) (*index) (&mut state) =
             forced[*index] = Some $ String.from "its lifted form does not build to the same Rust"
           changed = true
 
@@ -104,11 +113,15 @@ lift_as source path verify idiomatic =
         | verified and canonical (&done.text) (&generated) path is Some pretty =
           done.text = pretty
 
+        | verified =
+          done.text = ~respelled (&done.text) (&generated) path
+
         return Ok $ finish done count verified note $ &generated
 ```
 
 `finish` sorts the hatches into source order and builds the `Lifted`. `narrow` and `owner`
-find which marked rewrite or which item a build error's offset falls in, and `describe`
+find which marked rewrite or which item a build error's offset falls in, `set_apart` takes a
+trait `impl` out of its type's `data` before the round trip keeps it as Rust, and `describe`
 and `type_name` name an item for a message.
 
 ```voltaic
@@ -145,6 +158,13 @@ owner regions offset forced =
 
   None
 
+set_apart : &syn.File -> usize -> &mut Forced -> bool
+set_apart file index state =
+  | &file.items[index] is Item.Impl i and (impl_type i).is_none! and not state.apart.contains (&index) =
+    state.apart.push index
+    true
+  | _                                                                                                  = false
+
 describe : &syn.Item -> String
 describe item =
   | item is Item.Fn f     = format "fn {f.sig.ident}"
@@ -166,9 +186,12 @@ type_name _ = None
 ```
 
 `render` writes every item in order, lifting each `impl` beside the type it belongs to and
-keeping the forced ones and the comments between items. `lift_item` dispatches one item to
-its lifter, and `gap_text` keeps the text between two items: its comments when it holds
-only comments, otherwise inline Rust.
+keeping the forced ones and the comments between items: an inherent `impl`'s members with
+its `data`, and every other `impl` of a type lifted as a `data` as a class block under it
+([`lift_class`](impls.vlt.md)), unless the round trip has set it apart. `class_home` names
+the `data` an `impl` belongs to with its type parameters, and `homed` the class blocks under
+one. `lift_item` dispatches one item to its lifter, and `gap_text` keeps the text between two
+items: its comments when it holds only comments, otherwise inline Rust.
 
 ```voltaic
 render : &str -> &syn.File -> &[Option String] -> &Forced -> Result Rendered String
@@ -186,12 +209,22 @@ render source file forced stmts =
         lifted_impls[pair.0] = Some (held, local)
       | outcome is Err why =
         impl_reasons[pair.0] = Some why
-
+  types : Vec String       = (file.items.iter!.filter_map type_name).collect!
+  classes : Vec ClassBlock = ((0..count).map (_ -> None)).collect!
+  pass = file.items.iter!.enumerate!
+  loop
+    Some pair = pass.next! else break
+    | forced[pair.0].is_none! and not stmts.apart.contains (&pair.0) and pair.1 is Item.Impl i and (impl_type i).is_none! and class_home file i is Some home =
+      mut local : Vec Hatch = Vec.new!
+      outcome = ~lift_class source stmts i home.1.as_slice! (&mut local)
+      | outcome is Ok lines =
+        classes[pair.0] = Some (home.0, lines, local)
   absorbed : Vec bool = ((0..count).map (_ -> false)).collect!
   data_text : Vec (Option (Vec String)) = ((0..count).map (_ -> None)).collect!
-  data_reasons : Vec (Option String)    = ((0..count).map (_ -> None)).collect!
-  data_impl : Vec (Option usize)        = ((0..count).map (_ -> None)).collect!
-  lifted_types : Vec String             = Vec.new!
+  data_reasons : Vec (Option String) = ((0..count).map (_ -> None)).collect!
+  data_impl : Vec (Option usize) = ((0..count).map (_ -> None)).collect!
+  data_classes : Vec (Vec usize) = ((0..count).map (_ -> Vec.new!)).collect!
+  lifted_types : Vec String = Vec.new!
   each = file.items.iter!.enumerate!
   loop
     Some pair = each.next! else break
@@ -199,12 +232,14 @@ render source file forced stmts =
       | forced[pair.0].is_some! = ()
       | _                       =
         partner = first_impl file $ &name
+        homes   = homed classes.as_slice! $ &name
+        blocks  = class_lines classes.as_slice! homes.as_slice!
         held =
           | partner is Some index = lifted_impls[index].as_ref!
           | _                     = None
         with_members =
-          | held is Some found = ~lift_data source pair.1 (Some $ &found.0)
-          | _                  = ~lift_data source pair.1 None
+          | held is Some found = ~lift_data source pair.1 (Some $ &found.0) blocks.as_slice!
+          | _                  = ~lift_data source pair.1 None blocks.as_slice!
         | with_members is Ok lines and held.is_some! =
           data_text[pair.0] = Some lines
           lifted_types.push name
@@ -215,7 +250,7 @@ render source file forced stmts =
           data_text[pair.0] = Some lines
           lifted_types.push name
         | _                                          =
-          alone = ~lift_data source pair.1 None
+          alone = ~lift_data source pair.1 None blocks.as_slice!
           | alone is Ok lines =
             data_text[pair.0] = Some lines
             lifted_types.push name
@@ -223,6 +258,13 @@ render source file forced stmts =
               impl_reasons[index] = Some $ String.from "its members do not lift together with their type"
           | alone is Err why  =
             data_reasons[pair.0] = Some why
+
+        | data_text[pair.0].is_some! =
+          marked = homes.iter!
+          loop
+            Some at = marked.next! else break
+            absorbed[*at] = true
+          data_classes[pair.0] = homes
 
   mut out = String.new!
   hatches : Vec Hatch = Vec.new!
@@ -256,7 +298,7 @@ render source file forced stmts =
         | &data_reasons[index] is Some why = Err $ why.clone!
         | &impl_reasons[index] is Some why = Err $ why.clone!
         | lifted_impls[index].is_some!     = Err $ String.from "its type is kept in a `rust` block"
-        | _                                = ~lift_item source stmts item $ &mut local
+        | _                                = ~lift_item source stmts item types.as_slice! $ &mut local
       | outcome is Ok lines =
         clean = unmark (&lines) out.len!
         out.push_str (&clean.0)
@@ -272,6 +314,12 @@ render source file forced stmts =
       | data_impl[index] is Some partner =
         regions.push (partner, start, out.len!)
         hatches.extend (impl_hatches $ &lifted_impls[partner])
+
+      homed_here = data_classes[index].iter!
+      loop
+        Some at = homed_here.next! else break
+        regions.push (*at, start, out.len!)
+        hatches.extend (class_hatches $ &classes[*at])
 
       regions.push (index, start, out.len!)
       out.push_str "\n\n"
@@ -313,10 +361,47 @@ constructor_import item types =
 
   false
 
-lift_item : &str -> &Forced -> &syn.Item -> &mut Vec Hatch -> Result (Vec String) String
-lift_item source stmts item hatches =
+class_home : &syn.File -> &syn.ItemImpl -> Option (String, Vec (String, String))
+class_home file i =
+  Type.Path target = i.self_ty.as_ref! else return None
+  | target.qself.is_some! or target.path.segments.len! != 1 = None
+  | _                                                       =
+    name = target.path.segments[0].ident.to_string!
+    it = file.items.iter!
+    loop
+      Some item = it.next! else break
+      | item is Item.Struct s and s.ident == name =
+        return (crate.impls.type_vars (&s.generics)).ok!.map (vars -> (name.clone!, vars))
+      | item is Item.Enum e and e.ident == name   =
+        return (crate.impls.type_vars (&e.generics)).ok!.map (vars -> (name.clone!, vars))
+      | _                                         = ()
+    None
+
+type ClassBlock = Option (String, Vec String, Vec Hatch)
+
+homed : &[ClassBlock] -> &str -> Vec usize
+homed classes name = ((0..classes.len!).filter (at -> classes[*at].as_ref!.is_some_and (held -> held.0 == name))).collect!
+
+class_lines : &[ClassBlock] -> &[usize] -> Vec String
+class_lines classes homes =
+  out : Vec String = Vec.new!
+  it = homes.iter!
+  loop
+    Some at = it.next! else break
+    | &classes[*at] is Some held =
+      | not out.is_empty! = out.push String.new!
+
+      out.extend (held.1.iter!.cloned!)
+  out
+
+class_hatches : &ClassBlock -> Vec Hatch
+class_hatches (Some found) = found.2.clone!
+class_hatches _            = Vec.new!
+
+lift_item : &str -> &Forced -> &syn.Item -> &[String] -> &mut Vec Hatch -> Result (Vec String) String
+lift_item source stmts item types hatches =
   | item is Item.Fn f and f.modifiers.defaultness.is_none! = lift_fn source stmts f f.sig.ident.to_string! 0 false hatches
-  | item is Item.Impl i                                    = crate.impls.lift_instance source stmts i hatches
+  | item is Item.Impl i                                    = crate.impls.lift_instance source stmts i types hatches
   | item is Item.Use u                                     = lift_use u
   | item is Item.Const c                                   = lift_const source c
   | item is Item.Type t                                    = lift_alias source t

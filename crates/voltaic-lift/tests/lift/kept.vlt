@@ -1,12 +1,12 @@
 -- What milestone 1 cannot write is kept verbatim, and reported.
-import std::fmt
+import std.fmt
 
 @derive Debug Clone Copy PartialEq
 pub data Celsius f64
 
-instance fmt::Display Celsius
-  fmt : &Self -> &mut fmt::Formatter '_ -> fmt::Result
-  fmt it f = write!(f, "{}C", self.0)
+  fmt.Display
+    fmt : &Self -> &mut fmt.Formatter '_ -> fmt.Result
+    fmt it f = write f "{(it.0)}C"
 
 rust
   pub struct Plain {
@@ -15,11 +15,12 @@ rust
 
 largest : given <T: PartialOrd + Copy> &[T] -> T
 largest xs =
-  mut best = xs[0]
-  mut cursor2 = xs.into_iter ()
+  best = xs[0]
+  cursor2 = xs.into_iter!
   loop
-    Some x = cursor2.next () else break
-    | *x > best = best := *x
+    Some x = cursor2.next! else break
+    | *x > best =
+      best = *x
 
   best
 
@@ -30,12 +31,10 @@ parse text =
   doubled = n * 2
   Some doubled
 
-main : ()
 main =
   c = Celsius 21.5
-  println!("{c}")
+  print "{c}"
   p = Plain n: 3
-  println!("{}", p.n)
-  println!("{}", largest(&[3, 9, 4]))
-  println!("{:?}", parse(" 21 "))
-  ()
+  print "{(p.n)}"
+  print "{(largest (&[3, 9, 4]))}"
+  print "{(parse " 21 ") | ?}"

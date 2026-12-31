@@ -12,7 +12,7 @@ inherited : &syn::Visibility -> bool @ __vlt_a0 shared
 default_safety : &syn::Safety -> bool @ __vlt_a0 shared
 params : &syn::Signature -> Result<Params, String> ! fail String + mut receiver @ sig shared
 lift_fn : &str -> &Forced -> &syn::ItemFn -> String -> usize -> bool -> &mut Vec<Hatch> -> Result<Vec<String>, String> ! fail String + mut receiver @ source shared, forced shared, f shared, name shared, indent shared, member shared, hatches shared
-lift_data : &str -> &syn::Item -> Option<&Members> -> Result<Vec<String>, String> ! fail String @ source shared, item shared, members shared
+lift_data : &str -> &syn::Item -> Option<&Members> -> &[String] -> Result<Vec<String>, String> ! fail String @ source shared, item shared, members shared, blocks shared
 data_struct : &str -> &syn::ItemStruct -> Result<Vec<String>, String> ! fail String @ source shared, s shared
 data_enum : &str -> &syn::ItemEnum -> Result<Vec<String>, String> ! fail String @ source shared, e shared
 variant_fields : &syn::Fields -> &[(String, String)] -> Result<String, String> ! fail String @ fields shared, vars shared
@@ -33,15 +33,15 @@ Params.names field
 Params.receiver field
 hash vh1:6268522d05c256e0689919a519ae5f5de544485b86b595f46ccc22a1d151a379 Members
 hash vh1:ff7166189dfd43e4835936c4d719af478f9c893002ed945ffb1a66a8458fd1ca visibility
-hash vh1:6e47ff8df2b733ea637b2b68210a40a33d6222b1f28e2c6ebd77056a393a1491 lift_attrs
+hash vh1:e7c3993d252281b8edb4b1a66130bcfd13f1d5c737fd2e9d863f9fe0151e58f4 lift_attrs
 hash vh1:f629e9a9dd3f7c20e82227a57d3f8be3294e03d7d777cffa1e17a936f428da5a has_derive
 hash vh1:67e3cf2aa6fd8f74d7cf01d436e60aef38821625df956b152740a28ac69465a4 attrs_end
-hash vh1:df69b198424777b29ca1947138a65ad6cc0db64319c8b2076608d60f3effdfd7 returned
-hash vh1:8624498b863c8eb3ae0ee467a69b3f74649cf668752fb9b3f2178e54e46c0337 lift_fn
-hash vh1:9b17e6280a8a5e1b794f5f25335e374b28254731be428b789b233c73270e9d7a lift_data
+hash vh1:b98c68327c95f3b5caf4ed5e84618bcd4fc17251a97445e56839dac482e6c0af returned
+hash vh1:66695a94ee6404f52976db0549436e1cd1bbc2743b12dcd82455a69d60005227 lift_fn
+hash vh1:10d0f84b330f5dd48cbe27a77d9f2bef1d14807919e17c43f0f5b84987c61648 lift_data
 hash vh1:196f5639ce460ba13d3fc94d830e13fe9b5a672eb7c13d03d9b636b5cd73cd43 impl_type
-hash vh1:acb87cf1131273764a3176eaaadb18e76a4ee9367363bb4099c4e60853a0a59c lift_impl
-hash vh1:7fc5e0c7b84ab79e0e1241cab4a71eb53c6e13185bf0d1bc59752a849a7d34a0 lift_use
-hash vh1:4a01c58941348b4535a2f07200aacb5f8b42aac33f6cdd0b7245b8f95bdd996a lift_const
-hash vh1:b73394d21b42e89f90850dd9c10c534aaba42661ec3830a63679def92e3ec9e2 lift_alias
+hash vh1:f296557868fa2af53930921d46b9d72fbb812a048e5a040edb7ab35df788b7af lift_impl
+hash vh1:86e83d184df5e3d0a78ec40cf4e6743a86f1a05d72cb1ff8e224a439b969b727 lift_use
+hash vh1:09b7e8533f532dcd6d9b0b3303e93b3185ccfef0c034fbe57db687affd2d8231 lift_const
+hash vh1:15069efeda3becdf23c150456a7779b3b04edc2440c9a2cac8fee5fcb7089816 lift_alias
 hash vh1:2bd258d2507d545826b5f34921efb1edb1d75082929702585365b671a6dc49ec as_item

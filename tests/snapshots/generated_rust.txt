@@ -29924,7 +29924,6 @@ pub fn label(t: &Tag) -> &str {
 === crates/voltaic-lexer/tests/macro_body/unclosed.vlt
 !! rejected VLT0012
 === crates/voltaic-lift/tests/lift/array_argument.vlt
-!! retired VLT0118, read as `voltaic migrate` reads it
 // An array argument to a method is bracketed, so it is not read as indexing.
 fn main() {
     let mut v: Vec<i32> = Vec::new();
@@ -29932,7 +29931,6 @@ fn main() {
     println!("{}", v.len());
 }
 === crates/voltaic-lift/tests/lift/documented_members.vlt
-!! retired VLT0118, read as `voltaic migrate` reads it
 // Doc comments on the members of an inherent impl.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Bag {
@@ -29956,7 +29954,6 @@ fn main() {
     println!("{}", b.count());
 }
 === crates/voltaic-lift/tests/lift/idiomatic.vlt
-!! retired VLT0118, read as `voltaic migrate` reads it
 use std::num::ParseIntError;
 
 // A `?` chain in a function returning `Result` reads as a `do` block.
@@ -30007,7 +30004,6 @@ pub fn plain(name: &str) -> String {
     format!("{}", name)
 }
 === crates/voltaic-lift/tests/lift/impls.vlt
-!! retired VLT0118, read as `voltaic migrate` reads it
 use std::fmt::Display;
 
 #[derive(Debug, Clone)]
@@ -30024,15 +30020,19 @@ pub enum Maybe<T> {
 #[allow(unused_imports)]
 use Maybe::*;
 
+impl<T: Display> Display for Maybe<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Maybe::Just(held) => write!(f, "just {held}"),
+            Maybe::Nothing => write!(f, "nothing"),
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct Holder {
     items: Vec<u32>,
 }
-
-#[derive(Debug)]
-pub struct Seed(Vec<u32>);
-
-pub type Grid<T> = Vec<Vec<T>>;
 
 impl From<Seed> for Holder {
     fn from(seed: Seed) -> Self {
@@ -30055,6 +30055,17 @@ impl std::fmt::Display for Holder {
     }
 }
 
+#[derive(Debug)]
+pub struct Seed(Vec<u32>);
+
+impl Display for Seed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "seed")
+    }
+}
+
+pub type Grid<T> = Vec<Vec<T>>;
+
 impl<T: Clone, U> Pair<T, U> {
     pub const SIDES: usize = 2;
 
@@ -30070,22 +30081,7 @@ impl<T: Clone, U> Pair<T, U> {
     }
 }
 
-impl<T: Display> Display for Maybe<T> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Maybe::Just(held) => write!(f, "just {held}"),
-            Maybe::Nothing => write!(f, "nothing"),
-        }
-    }
-}
-
 impl std::error::Error for Seed {
-}
-
-impl Display for Seed {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "seed")
-    }
 }
 
 pub fn widen<U: From<T>, T>(x: T) -> U {
@@ -30104,7 +30100,7 @@ pub const fn twice(x: u32) -> u32 {
 }
 
 pub unsafe fn first_byte(bytes: &[u8]) -> u8 {
-    bytes[0]
+  bytes[0]
 }
 
 pub fn apply(f: Box<dyn Fn(u32) -> u32>, g: impl Fn(u32) -> u32, x: u32) -> impl Display {
@@ -30123,7 +30119,6 @@ impl<'a> Named<'a> {
     }
 }
 === crates/voltaic-lift/tests/lift/items.vlt
-!! retired VLT0118, read as `voltaic migrate` reads it
 // A small program, lifted by hand-checking.
 use std::collections::HashMap;
 
@@ -30218,7 +30213,6 @@ fn main() {
     println!("{}", counts["a"]);
 }
 === crates/voltaic-lift/tests/lift/kept.vlt
-!! retired VLT0118, read as `voltaic migrate` reads it
 // What milestone 1 cannot write is kept verbatim, and reported.
 use std::fmt;
 
@@ -30261,7 +30255,6 @@ fn main() {
     println!("{:?}", parse(" 21 "));
 }
 === crates/voltaic-lift/tests/lift/narrow.vlt
-!! retired VLT0118, read as `voltaic migrate` reads it
 // One statement whose lifted form does not build is kept on its own, and the
 // rest of the function is still lifted.
 fn main() {
