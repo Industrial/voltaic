@@ -61,7 +61,9 @@ the compiler supplies itself: Voltaic 4 refuses both rather than warns of them
 ([doc 140 §7.5](<../../../docs/140 - 141 - What Is Implicit.md#75-diagnostics>)). The
 build, the check and the directory build refuse a file that holds one, after its
 analysis; `voltaic migrate --only propagate_default` deletes the attribute and
-`voltaic migrate --only propagate` the `?`.
+`voltaic migrate --only propagate` the `?`. Under 3.x's reading, which the migrator holds
+while it builds a 3.x file ([Lattice's `PropagationReading`](../../voltaic-lattice/vlt/prelude.vlt.md)),
+both still mean what they meant, so nothing is refused there.
 
 `supplied_questions` finds each written `?` the compiler supplies itself. The candidates are
 the ones [`propagation_edits`](discharge.vlt.md) would let the migrator drop (`question_at`
@@ -96,7 +98,8 @@ propagation_refusals path source program =
   found : Vec Diagnostic = ((propagate_attributes program).into_iter!.map (span -> refused Code.RetiredSpelling PROPAGATE_MESSAGE.to_string! span PROPAGATE_HELP.to_string!)).collect!
   found.extend ((supplied_questions program path source).into_iter!.map (span -> refused Code.RetiredSpelling QUESTION_MESSAGE.to_string! span QUESTION_HELP.to_string!))
   found.sort_by_key (d -> d.span)
-  found
+  | voltaic_lattice.legacy_reading! = Vec.new!
+  | _                               = found
 ```
 
 ```voltaic

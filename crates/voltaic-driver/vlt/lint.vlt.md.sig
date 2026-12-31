@@ -24,8 +24,8 @@ comment_pragma_sites : &str -> Vec<(Span, Lint)> @ source shared
 line_of : &str -> usize -> usize @ source shared, offset shared
 item : PragmaWalk -> &Item -> () @ it unique, item shared
 stmts : PragmaWalk -> &[Stmt] -> () @ it unique, stmts shared
-item : ?429 -> &Item -> () @ it unique, __vlt_a1 shared
-stmts : ?432 -> &[Stmt] -> () @ it unique, __vlt_a1 shared
+item : ?433 -> &Item -> () @ it unique, __vlt_a1 shared
+stmts : ?436 -> &[Stmt] -> () @ it unique, __vlt_a1 shared
 typo_message : &str -> &(Span, String, String, Span) -> String @ source shared, site shared
 typo_help : &(Span, String, String, Span) -> String @ site shared
 suppressed_spans : &Program -> Lint -> Vec<Span> ! diverge @ program shared, lint owned
@@ -43,7 +43,7 @@ instance ProgramWalk PragmaWalk
 ProgramWalk.item requires &mut self -> &Item -> ()
 ProgramWalk.stmts requires &mut self -> &[Stmt] -> ()
 hash vh1:362d190017f22d7f5fdce5b559f26d2a55bd4ce9d504372763900501debb07c9 lint
-hash vh1:aca25efded4187a4385fb4634f664f4c8d31a0a65fa55e1212bb4405f402a04f propagation_refusals
+hash vh1:727d1e11ee6488239db3f790be79b2455dafb95ba6a13c0c834fe81f601a9f51 propagation_refusals
 hash vh1:5c05abfdbd09f0519338217627b11866805a51f3445fa0a6043f9a3063aad370 PROPAGATE_MESSAGE
 hash vh1:6f42c0ebb285f9bb7964cdab4b9f692390aa8c48bbe2b38766c02874c770d0cc QUESTION_MESSAGE
 hash vh1:1527a33e45edc750f955e585894b9a851a1bf8ddbaa58c02c582653a24b952d8 QUESTION_HELP

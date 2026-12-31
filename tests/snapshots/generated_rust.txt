@@ -9331,7 +9331,6 @@ fn main() {
     println!("{} {}", twice("1").unwrap_or(0), kept("x").unwrap_or(0));
 }
 === crates/voltaic-cli/tests/migrate4/propagate/relies.vlt.md
-!! retired VLT0118, read as `voltaic migrate` reads it
 //! # A file that already relies on propagation by default
 //!
 //! `widened` binds `n` to a fallible call and adds one to it, which only builds when the call
