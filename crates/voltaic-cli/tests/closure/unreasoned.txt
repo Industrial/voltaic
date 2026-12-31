@@ -1,0 +1,2 @@
+# A vouch with no reason, which is refused.
+tinydep 0.1.0 `unsafe fn read_raw`

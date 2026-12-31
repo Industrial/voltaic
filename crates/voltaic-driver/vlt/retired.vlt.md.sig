@@ -14,5 +14,5 @@ UNIT_HELP : &str
 token_refusals : &[Token] -> &mut Vec<ParseError> -> () ! mut at + diverge @ tokens shared, found shared
 token_refusal : &Token -> Option<&Token> -> Option<&Token> -> Option<ParseError> ! none @ token owned, before owned, after shared
 keyword_refusal : Keyword -> &Token -> Option<&Token> -> bool -> Option<ParseError> ! none @ word shared, token shared, before shared, glued shared
-hash vh1:38ad08a896a90fbf82a897d295768b98caf4490662e755aa8bfe5b02fd255ea4 retired
+hash vh1:a45d746e48f67904b7d842fc2a509ff2d1c969a0ab616735afe201eb97cdd10a retired
 hash vh1:b88eba097a5b46fcadcd36aa309c71b632fc0847717c664f071b105a4b1151b4 retired_site

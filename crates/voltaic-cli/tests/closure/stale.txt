@@ -1,0 +1,3 @@
+# A vouch file with one vouch that matches an item and one that matches nothing.
+tinydep * `unsafe fn read_raw` it reads the one pointer its caller hands it
+tinydep 0.1.0 `fn gone` this item was deleted upstream, so the vouch is stale

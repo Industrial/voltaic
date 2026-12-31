@@ -80,3 +80,5 @@
 ^crates/voltaic-cli/tests/skip/
 # A one-line stand-in built beside a neighbour's interface file of a newer version (#529).
 ^crates/voltaic-cli/tests/interface/
+# `voltaic lift` output, which is plain .vlt by construction: the certificate test reads it as lift wrote it (#533).
+^crates/voltaic-driver/tests/certificate/lifted\.vlt$

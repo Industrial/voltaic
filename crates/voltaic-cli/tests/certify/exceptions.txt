@@ -97,6 +97,12 @@ voltaic-cli/vlt/sig_bounds.vlt.md	converted_from	diverge
 voltaic-cli/vlt/sig_bounds.vlt.md	function_text	diverge
 voltaic-cli/vlt/sig_bounds.vlt.md	map_type	diverge
 voltaic-cli/vlt/sig_bounds.vlt.md	path_text	diverge
+voltaic-cli/vlt/sig_closure.vlt.md	certified	diverge
+voltaic-cli/vlt/sig_closure.vlt.md	closure_gate	diverge
+voltaic-cli/vlt/sig_closure.vlt.md	closure_of	diverge
+voltaic-cli/vlt/sig_closure.vlt.md	covers	diverge
+voltaic-cli/vlt/sig_closure.vlt.md	offences	diverge
+voltaic-cli/vlt/sig_closure.vlt.md	rust_files	diverge
 voltaic-cli/vlt/sig_command.vlt.md	deny_gate	diverge
 voltaic-cli/vlt/sig_command.vlt.md	gather	diverge
 voltaic-cli/vlt/sig_command.vlt.md	listed_one	panic

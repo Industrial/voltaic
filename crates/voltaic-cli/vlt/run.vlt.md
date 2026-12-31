@@ -222,7 +222,7 @@ pub(crate) const COMMANDS : &[Command] = &[
     state: State.Ready),
   (Command
     name: "sig"
-    summary: "print the judgement Lattice inferred for every definition; --json, --verify, --emit, --check, --semver, --require-signatures and --deny; --import reads the dependencies' rustdoc JSON"
+    summary: "print the judgement Lattice inferred for every definition; --json, --verify, --emit, --check, --semver, --require-signatures and --deny, which --closure <Cargo.toml> widens to the dependencies with --vouch and --cache; --import reads the dependencies' rustdoc JSON"
     state: State.Ready),
   (Command
     name: "ts"

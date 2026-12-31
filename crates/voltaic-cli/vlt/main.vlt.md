@@ -39,6 +39,7 @@ module semver_rules
 module session
 module sig_command
 module sig_bounds
+module sig_closure
 module sig_import
 module simplify_command
 module skeleton

@@ -1,0 +1,13 @@
+# A vendored dependency for `voltaic sig --deny --closure` (Industrial/voltaic#533).
+# Never built by the workspace: `cargo metadata` reads it through `../app` and `../mixed`.
+[package]
+name = "tinydep"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+default = ["fast"]
+fast = []
+
+[workspace]

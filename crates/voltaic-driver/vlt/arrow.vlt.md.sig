@@ -7,5 +7,5 @@ note : &RefCell<Vec<(Span, String, bool)>> -> &TypeExpr -> () ! mut i + diverge 
 fn_arrows : &FnDecl -> &RefCell<Vec<(Span, String, bool)>> -> () ! mut i + diverge @ f shared, found shared
 item_arrows : &Item -> &RefCell<Vec<(Span, String, bool)>> -> () ! mut i + diverge @ item shared, found shared
 arrow_site : &mut Expr -> &RefCell<Vec<(Span, String, bool)>> -> () ! mut i + diverge @ e shared, found shared
-hash vh1:06cd1625f42f5a5f87eb097c75da17a35c5842579da1aca5ea4e5f4f11153936 arrows
+hash vh1:88ca135fe8343949215fe738403af3c52f5750863c26aa05d0681f46f0cc2de9 arrows
 hash vh1:e4586d74796494ee5aa6ebfbf934f00ed8cab761ded45b940616b28fc9e831ee arrow_site
