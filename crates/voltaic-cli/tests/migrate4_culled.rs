@@ -72,6 +72,31 @@ fn a_pattern_synonym_is_written_out_where_it_is_used() {
   migrates("synonym", SYNONYM_INLINED, "pattern ");
 }
 
+/// #505: a binary-pattern synonym is written out unbracketed, since `<<…>>`
+/// stands alone; `binary.vlt.md` is `examples/binary_pattern.vlt.md` at 3.1.0.
+#[test]
+fn a_binary_pattern_synonym_is_written_out_unbracketed() {
+  migrates("binary", SYNONYM_INLINED, "pattern ");
+}
+
+/// A binary-pattern synonym used where `<<…>>` cannot stand is refused as
+/// manual, naming the use's line, and the page is left as it was.
+#[test]
+fn a_binary_pattern_synonym_inside_another_pattern_is_manual() {
+  let path = fixture("binary_nested.vlt.md");
+  let page = read(&path);
+  let outcome = migrate_text(&path, &page, &[SYNONYM_INLINED], no_sidecar);
+  let stopped = outcome.stopped.expect("the use is refused");
+  assert_eq!(stopped.rewrite, "synonym");
+  assert!(
+    stopped.refusal.reason.starts_with("manual:"),
+    "{}",
+    stopped.refusal.reason
+  );
+  assert_eq!(stopped.refusal.line, Some(11));
+  assert_eq!(outcome.text, page);
+}
+
 #[test]
 fn over_becomes_the_assignment_through_the_place() {
   migrates("over", OVER_ASSIGN, "over (");

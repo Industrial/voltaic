@@ -646,6 +646,14 @@ fn propagate_default_deletes_the_attribute() {
   respelled_by("propagate_default", "propagate_default/armed.vlt.md");
 }
 
+/// #505: the attribute alone in its own code block. The blank line after it is
+/// the block's closing fence on the page's translation, so only the attribute's
+/// line goes, and the block is left empty rather than the page refused.
+#[test]
+fn propagate_default_deletes_an_attribute_alone_in_its_block() {
+  respelled_by("propagate_default", "propagate_default/alone.vlt.md");
+}
+
 /// #510 (doc 139 §7.4): `name! \-> a \-> b` becomes `name a b`, bracketing an
 /// argument that is not an atom; `println!` becomes `print`; a block argument
 /// below the call is written after `$`.

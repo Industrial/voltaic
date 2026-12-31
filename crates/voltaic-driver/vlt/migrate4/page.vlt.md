@@ -10,9 +10,10 @@ and the list itself is the registry, [`migrate4`](../migrate4.vlt.md).
 ```voltaic
 import std.path.Path
 
+import crate.hoisted.bounds_hoisted
 import crate.literate.{code_blocks, is_literate, voltaic_text}
 import crate.migrate4.{DEFAULT_PASS, OUTSIDE_THE_PASS}
-import crate.migrate.{Gate, Side, alpha_identical, alpha_renamed, bounds_hoisted, compare, item_set, named_difference, transpile, transpiled_admitting}
+import crate.migrate.{Gate, Side, alpha_identical, alpha_renamed, compare, item_set, named_difference, transpile, transpiled_admitting}
 ```
 
 A `Rewrite` is one entry in the registry: its name, its ticket, what it reads, the gate

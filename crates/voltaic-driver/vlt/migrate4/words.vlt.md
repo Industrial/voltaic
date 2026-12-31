@@ -18,7 +18,9 @@ It works in the design's three steps, on the file's tokens:
 3. Every `&&` between operands becomes `and`, every `||` becomes `or`, and every prefix `!`
    becomes `not`, with a space when the operand was glued to it, so `!!x` is `not not x`.
 
-A `!` glued after a name is a macro call and is left for `macro_call`; `data !Copy` is a
+A `!` glued after a name is a macro call and is left for `macro_call`, and so is one glued
+after a keyword, which is a method named for it, `s.with!` (`tests/probes/gaps/g19`), or
+4.0's no-argument call of it; `data !Copy` is a
 declaration marker, and `!=` is one token. A `&&` glued to what follows it is a double
 borrow, which the formatter never writes for a conjunction. Interpolations are rewritten
 too: their tokens carry offsets into the file, so they are edited in place like the rest.
@@ -121,7 +123,7 @@ conjoins toks at = toks[at].ws_before and (toks.get (at + 1)).is_some_and (next 
 negates : &[Token] -> usize -> bool
 negates toks at =
   bang  = &toks[at]
-  named = at > 0 and &toks[at - 1].kind is TokenKind.Ident _ and toks[at - 1].span.1 == bang.span.0
+  named = at > 0 and &toks[at - 1].kind is TokenKind.Ident _ or TokenKind.Kw _ and toks[at - 1].span.1 == bang.span.0
   copy  = (toks.get (at + 1)).is_some_and (next -> next.kind == TokenKind.Ident "Copy".to_string!)
   not named and not copy
 

@@ -6746,6 +6746,39 @@ impl std::fmt::Display for Meters {
 fn main() {
     println!("{}", Meters(1.5));
 }
+=== crates/voltaic-cli/tests/migrate4/commute/propagate_return.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # Propagation before a `return` guard
+//!
+//! `propagate` before `return` ([doc 141 §7.2](<../../../../../docs/141 - Names, Records and Declarations.md#72-return-culled-by-the-owners-ruling-of-2026-12-28>)):
+//! the census that decides `return` is taken after #513's switch, so `return` reads a file that
+//! already propagates. `propagate` arms the file and marks the call whose `?` is written with
+//! `~`, and the `return` guard becomes the ladder's first row with the rest under `| _ =`;
+//! neither edit reads the other's lines, so the order is the review's.
+
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn doubled(text: &str) -> Result<i32, String> {
+    if text.is_empty() {
+        return Ok(0);
+    }
+    let n = parse(text?)?;
+    Ok(n * 2)
+}
+
+fn main() {
+    println!(
+        "{} {}",
+        doubled("1").unwrap_or(0),
+        doubled("x").unwrap_or(0)
+    );
+}
 === crates/voltaic-cli/tests/migrate4/commute/reassign_mut.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # An inner `:=` that keeps a `mut`
@@ -6827,6 +6860,31 @@ fn grow(n: i64) -> i64 {
 fn main() {
     println!("{}", grow(3));
 }
+=== crates/voltaic-cli/tests/migrate4/commute/shadow_return.vlt.md
+//! # An inner shadow after a `return` guard
+//!
+//! `shadow_rename` before `return` ([doc 141 §7.2](<../../../../../docs/141 - Names, Records and Declarations.md#72-return-culled-by-the-owners-ruling-of-2026-12-28>)):
+//! the `return` rewrite moves the rest of the body under the row that lets it run, one scope
+//! deeper. `mut label` shadows the outer `label` at the same depth, which binds in either
+//! reading, so `shadow_rename` run first has nothing to rename, and the moved `mut label`
+//! keeps its `mut`, which `mut`'s own gate then keeps, since unmarked it would assign. Run
+//! after `return`, `shadow_rename` reads the moved binding as an inner shadow and renames it.
+//! A plain `label = n * 2` in its place is left for a hand edit by `return` itself, in either
+//! order (#775).
+
+fn pick(found: Option<u32>) -> u32 {
+    let label = 1;
+    let Some(n) = found else {
+        return label;
+    };
+    let mut label = n * 2;
+    label += 1;
+    label
+}
+
+fn main() {
+    println!("{} {}", pick(Some(3)), pick(None));
+}
 === crates/voltaic-cli/tests/migrate4/commute/words_bang.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # A `!` that negates beside a `()` call
@@ -6861,6 +6919,108 @@ fn evens(items: Vec<u32>) -> u32 {
 
 fn main() {
     println!("{}", evens([1, 2, 3, 4].to_vec()));
+}
+=== crates/voltaic-cli/tests/migrate4/const/associated.migrated.vlt.md
+//! # Visibility, associated constants and raw borrows
+//!
+//! `pub(crate) const LIMIT` keeps its visibility and loses the keyword (#521). `Square` fills
+//! `Shape`'s associated constant with `const SIDES Square : u32 = 4`, which becomes
+//! `SIDES Square = 4`, its type the class's. The class's requirement `const SIDES : u32` and
+//! the inherent `const CORNERS Square : u32 = 4` keep theirs: unmarked, the first would be a
+//! method and the second would have no type. `&raw const n` in a body is a raw borrow, and the
+//! rewrite never reads it.
+
+trait Shape {
+    const SIDES: u32;
+
+    fn area(&self) -> f64;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+impl Shape for Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+
+    const SIDES: u32 = 4;
+}
+
+impl Square {
+    pub const CORNERS: u32 = 4;
+}
+
+pub(crate) const LIMIT: u32 = 3;
+
+fn read_back(n: u64) -> u64 {
+    let p = &raw const n;
+    let v = unsafe { *p };
+    v
+}
+
+fn main() {
+    let s = Square { side: 2.0 };
+    println!(
+        "{} {} {LIMIT} {} {}",
+        s.area(),
+        Square::SIDES,
+        Square::CORNERS,
+        read_back(7)
+    );
+}
+=== crates/voltaic-cli/tests/migrate4/const/associated.vlt.md
+//! # Visibility, associated constants and raw borrows
+//!
+//! `pub(crate) const LIMIT` keeps its visibility and loses the keyword (#521). `Square` fills
+//! `Shape`'s associated constant with `const SIDES Square : u32 = 4`, which becomes
+//! `SIDES Square = 4`, its type the class's. The class's requirement `const SIDES : u32` and
+//! the inherent `const CORNERS Square : u32 = 4` keep theirs: unmarked, the first would be a
+//! method and the second would have no type. `&raw const n` in a body is a raw borrow, and the
+//! rewrite never reads it.
+
+trait Shape {
+    const SIDES: u32;
+
+    fn area(&self) -> f64;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+impl Shape for Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+
+    const SIDES: u32 = 4;
+}
+
+impl Square {
+    pub const CORNERS: u32 = 4;
+}
+
+pub(crate) const LIMIT: u32 = 3;
+
+fn read_back(n: u64) -> u64 {
+    let p = &raw const n;
+    let v = unsafe { *p };
+    v
+}
+
+fn main() {
+    let s = Square { side: 2.0 };
+    println!(
+        "{} {} {LIMIT} {} {}",
+        s.area(),
+        Square::SIDES,
+        Square::CORNERS,
+        read_back(7)
+    );
 }
 === crates/voltaic-cli/tests/migrate4/const/markers.migrated.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -7416,6 +7576,202 @@ fn main() {
     let f = chained(options.clone());
     let g = skipped(numbers);
     println!("{a} {b} {c} {d} {e} {f} {g}");
+}
+=== crates/voltaic-cli/tests/migrate4/culled/binary.migrated.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # Binary patterns
+//!
+//! `<<version:4, ihl:4, rest @ ..>>` matches a `&[u8]` and binds bit fields, as Erlang's bit
+//! syntax does. It lowers to a Rust slice pattern, one element per byte, and the fields
+//! become `let`s that shift and mask those bytes, so the `match` stays a real `match` and
+//! rustc checks that the rows cover every slice.
+//!
+//! Fields are grouped into runs whose widths add up to whole bytes. A run is read big-endian
+//! into the smallest unsigned integer that holds it, and each field is shifted and masked out
+//! of that, so a field may cross a byte boundary: IPv4's 3-bit flags and 13-bit fragment
+//! offset share two bytes. A field binds the smallest unsigned type that holds its width, and
+//! the tail binds the rest of the slice.
+//!
+//! A literal field is a pattern, never a guard: `4:4` is the range `0x40..=0x4F` on the first
+//! byte, so the row tests the version inside rustc's coverage check.
+//!
+//! `Ipv6` is a pattern synonym, which names a layout: the version nibble is a literal, and the
+//! traffic class crosses from the first byte into the second.
+
+/// `show` matches the whole IPv4 header in one pattern, twenty bytes and the options after
+/// them. Its second row uses `Ipv6`.
+fn show(bytes: &[u8]) {
+    match bytes {
+        [
+            __vlt_b0 @ 0x40..=0x4F,
+            _,
+            __vlt_b2,
+            __vlt_b3,
+            _,
+            _,
+            __vlt_b6,
+            __vlt_b7,
+            __vlt_b8,
+            __vlt_b9,
+            _,
+            _,
+            __vlt_b12,
+            __vlt_b13,
+            __vlt_b14,
+            __vlt_b15,
+            __vlt_b16,
+            __vlt_b17,
+            __vlt_b18,
+            __vlt_b19,
+            options @ ..,
+        ] => {
+            let ihl = *__vlt_b0 & 0xF;
+            let total = u16::from_be_bytes([*__vlt_b2, *__vlt_b3]);
+            let flags = (u16::from_be_bytes([*__vlt_b6, *__vlt_b7]) >> 13) as u8;
+            let fragment = u16::from_be_bytes([*__vlt_b6, *__vlt_b7]) & 0x1FFF;
+            let ttl = *__vlt_b8;
+            let protocol = *__vlt_b9;
+            let source = u32::from_be_bytes([*__vlt_b12, *__vlt_b13, *__vlt_b14, *__vlt_b15]);
+            let destination = u32::from_be_bytes([*__vlt_b16, *__vlt_b17, *__vlt_b18, *__vlt_b19]);
+            println!("IPv4, header of {ihl} words, {total} bytes in all");
+            println!("flags {flags}, fragment offset {fragment}");
+            println!("ttl {ttl}, protocol {protocol}");
+            println!("from {} to {}", dotted(source), dotted(destination));
+            println!("{} bytes after the header", options.len())
+        }
+        [__vlt_b0 @ 0x60..=0x6F, __vlt_b1, ..] => {
+            let traffic = ((u16::from_be_bytes([*__vlt_b0, *__vlt_b1]) >> 4) & 0xFF) as u8;
+            println!("IPv6, traffic class {traffic}")
+        }
+        [__vlt_b0, ..] => {
+            let version = *__vlt_b0 >> 4;
+            println!("not IP: version {version}")
+        }
+        _ => println!("empty"),
+    };
+}
+
+fn dotted(address: u32) -> String {
+    let octets = address.to_be_bytes();
+    format!("{}.{}.{}.{}", octets[0], octets[1], octets[2], octets[3])
+}
+
+fn main() {
+    let mut packet: Vec<u8> = Vec::new();
+    packet.extend([0x45, 0x00, 0x00, 0x54, 0x1c, 0x46, 0x40, 0x00]);
+    packet.extend([0x40, 0x01, 0xb1, 0xe6, 0xc0, 0xa8, 0x00, 0x01]);
+    packet.extend([0xc0, 0xa8, 0x00, 0xc7, 0xde, 0xad]);
+    show(&packet);
+    show(&[0x6b, 0x80, 0x00, 0x00]);
+    show(&[0x20]);
+    show(&[]);
+}
+=== crates/voltaic-cli/tests/migrate4/culled/binary.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # Binary patterns
+//!
+//! `<<version:4, ihl:4, rest @ ..>>` matches a `&[u8]` and binds bit fields, as Erlang's bit
+//! syntax does. It lowers to a Rust slice pattern, one element per byte, and the fields
+//! become `let`s that shift and mask those bytes, so the `match` stays a real `match` and
+//! rustc checks that the rows cover every slice.
+//!
+//! Fields are grouped into runs whose widths add up to whole bytes. A run is read big-endian
+//! into the smallest unsigned integer that holds it, and each field is shifted and masked out
+//! of that, so a field may cross a byte boundary: IPv4's 3-bit flags and 13-bit fragment
+//! offset share two bytes. A field binds the smallest unsigned type that holds its width, and
+//! the tail binds the rest of the slice.
+//!
+//! A literal field is a pattern, never a guard: `4:4` is the range `0x40..=0x4F` on the first
+//! byte, so the row tests the version inside rustc's coverage check.
+//!
+//! `Ipv6` is a pattern synonym, which names a layout: the version nibble is a literal, and the
+//! traffic class crosses from the first byte into the second.
+
+/// `show` matches the whole IPv4 header in one pattern, twenty bytes and the options after
+/// them. Its second row uses `Ipv6`.
+fn show(bytes: &[u8]) {
+    match bytes {
+        [
+            __vlt_b0 @ 0x40..=0x4F,
+            _,
+            __vlt_b2,
+            __vlt_b3,
+            _,
+            _,
+            __vlt_b6,
+            __vlt_b7,
+            __vlt_b8,
+            __vlt_b9,
+            _,
+            _,
+            __vlt_b12,
+            __vlt_b13,
+            __vlt_b14,
+            __vlt_b15,
+            __vlt_b16,
+            __vlt_b17,
+            __vlt_b18,
+            __vlt_b19,
+            options @ ..,
+        ] => {
+            let ihl = *__vlt_b0 & 0xF;
+            let total = u16::from_be_bytes([*__vlt_b2, *__vlt_b3]);
+            let flags = (u16::from_be_bytes([*__vlt_b6, *__vlt_b7]) >> 13) as u8;
+            let fragment = u16::from_be_bytes([*__vlt_b6, *__vlt_b7]) & 0x1FFF;
+            let ttl = *__vlt_b8;
+            let protocol = *__vlt_b9;
+            let source = u32::from_be_bytes([*__vlt_b12, *__vlt_b13, *__vlt_b14, *__vlt_b15]);
+            let destination = u32::from_be_bytes([*__vlt_b16, *__vlt_b17, *__vlt_b18, *__vlt_b19]);
+            println!("IPv4, header of {ihl} words, {total} bytes in all");
+            println!("flags {flags}, fragment offset {fragment}");
+            println!("ttl {ttl}, protocol {protocol}");
+            println!("from {} to {}", dotted(source), dotted(destination));
+            println!("{} bytes after the header", options.len())
+        }
+        [__vlt_b0 @ 0x60..=0x6F, __vlt_b1, ..] => {
+            let traffic = ((u16::from_be_bytes([*__vlt_b0, *__vlt_b1]) >> 4) & 0xFF) as u8;
+            println!("IPv6, traffic class {traffic}")
+        }
+        [__vlt_b0, ..] => {
+            let version = *__vlt_b0 >> 4;
+            println!("not IP: version {version}")
+        }
+        _ => println!("empty"),
+    };
+}
+
+fn dotted(address: u32) -> String {
+    let octets = address.to_be_bytes();
+    format!("{}.{}.{}.{}", octets[0], octets[1], octets[2], octets[3])
+}
+
+fn main() {
+    let mut packet: Vec<u8> = Vec::new();
+    packet.extend([0x45, 0x00, 0x00, 0x54, 0x1c, 0x46, 0x40, 0x00]);
+    packet.extend([0x40, 0x01, 0xb1, 0xe6, 0xc0, 0xa8, 0x00, 0x01]);
+    packet.extend([0xc0, 0xa8, 0x00, 0xc7, 0xde, 0xad]);
+    show(&packet);
+    show(&[0x6b, 0x80, 0x00, 0x00]);
+    show(&[0x20]);
+    show(&[]);
+}
+=== crates/voltaic-cli/tests/migrate4/culled/binary_nested.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # A binary-pattern synonym inside another pattern
+//!
+//! `<<…>>` stands only as the whole pattern of an `is` test, a binding or a synonym, so a
+//! binary-pattern synonym used as an equation's parameter has no written-out form: `synonym`
+//! refuses the file as manual, naming the line, and leaves it as it was.
+
+fn traffic_of(__vlt_a0: &[u8]) -> u8 {
+    match __vlt_a0 {
+        [__vlt_b0 @ 0x60..=0x6F, __vlt_b1, ..] => traffic,
+        _ => 0,
+    }
+}
+
+fn main() {
+    println!("{}", traffic_of(&[0x6b, 0x80]));
 }
 === crates/voltaic-cli/tests/migrate4/culled/broadcast.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -8050,6 +8406,67 @@ fn main() {
     let wide: u64 = convert(5u32);
     println!("{wide}");
 }
+=== crates/voltaic-cli/tests/migrate4/given/closure_bound.migrated.vlt.md
+//! # A closure bound with a lifetime
+//!
+//! The shape of `tests/run/effect_instance.vlt.md`'s `flat_map` (#523): a closure bound whose
+//! result is a type application, with `Send` and `'static` beside it. The lifetime bound goes
+//! in the signature's `where`, `f: 'static`, since a clause entry is a trait. The clause
+//! synthesizes the parameters in the order the spine meets them, `F` before `B`, where `given`
+//! wrote `B` first; `flat_map` is private and no call names its parameters, so the order is
+//! not observable and the gate holds the Rust to the bounds and the order hoisted.
+
+struct Effect<A, E> {
+    value: Result<A, E>,
+}
+
+impl<A, E> Effect<A, E> {
+    fn flat_map<F, B>(self, f: F) -> Effect<B, E>
+    where
+        F: FnOnce(A) -> Effect<B, E>,
+        F: Send,
+        F: 'static,
+    {
+        match self.value {
+            Ok(v) => f(v),
+            Err(x) => Effect { value: Err(x) },
+        }
+    }
+}
+
+fn main() {
+    let start: Effect<u32, String> = Effect { value: Ok(40) };
+    let done = start.flat_map(|n| (Effect { value: Ok })(n + 2));
+    println!("{:?}", done.value);
+}
+=== crates/voltaic-cli/tests/migrate4/given/closure_bound.vlt.md
+//! # A closure bound with a lifetime
+//!
+//! The shape of `tests/run/effect_instance.vlt.md`'s `flat_map` (#523): a closure bound whose
+//! result is a type application, with `Send` and `'static` beside it. The lifetime bound goes
+//! in the signature's `where`, `f: 'static`, since a clause entry is a trait. The clause
+//! synthesizes the parameters in the order the spine meets them, `F` before `B`, where `given`
+//! wrote `B` first; `flat_map` is private and no call names its parameters, so the order is
+//! not observable and the gate holds the Rust to the bounds and the order hoisted.
+
+struct Effect<A, E> {
+    value: Result<A, E>,
+}
+
+impl<A, E> Effect<A, E> {
+    fn flat_map<B, F: FnOnce(A) -> Effect<B, E> + Send + 'static>(self, f: F) -> Effect<B, E> {
+        match self.value {
+            Ok(v) => f(v),
+            Err(x) => Effect { value: Err(x) },
+        }
+    }
+}
+
+fn main() {
+    let start: Effect<u32, String> = Effect { value: Ok(40) };
+    let done = start.flat_map(|n| (Effect { value: Ok })(n + 2));
+    println!("{:?}", done.value);
+}
 === crates/voltaic-cli/tests/migrate4/given/signatures.migrated.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # The `given` binders the `given` rewrite retires
@@ -8446,6 +8863,41 @@ impl std::fmt::Display for Ledger {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "a ledger")
     }
+}
+=== crates/voltaic-cli/tests/migrate4/headers/bounded_inherent.vlt.md
+//! # A bound on an inherent block
+//!
+//! `instance given <T: Clone, U> (Pair T U)` is an inherent impl with a bound,
+//! `impl<T: Clone, U> Pair<T, U>`. Its 4.0 home is a `Self` block under `data Pair`, and 4.0
+//! has no constrained `Self` block: the header the rewrite would write drops the bound, and a
+//! bound written on each member would change the `impl`. So `headers` refuses the file as
+//! manual, naming the line, rather than with the first line of Rust that differs.
+
+#[derive(Debug, Clone)]
+pub struct Pair<T, U> {
+    pub first: T,
+    pub second: U,
+}
+
+impl<T: Clone, U> Pair<T, U> {
+    pub fn left(&self) -> T {
+        self.first.clone()
+    }
+
+    pub fn swap(self) -> Pair<U, T> {
+        Pair {
+            first: self.second,
+            second: self.first,
+        }
+    }
+}
+
+fn main() {
+    let p = Pair {
+        first: 1,
+        second: "x",
+    };
+    println!("{}", p.left());
 }
 === crates/voltaic-cli/tests/migrate4/headers/class_below.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -9426,6 +9878,60 @@ fn kept(a: &str) -> Result<i32, String> {
 fn main() {
     println!("{} {}", twice("1").unwrap_or(0), kept("x").unwrap_or(0));
 }
+=== crates/voltaic-cli/tests/migrate4/propagate/documented.migrated.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # A first item with a doc of its own
+//!
+//! The page's first block is empty, as `synonym` leaves one when it writes out the only
+//! declaration a block held, so the first code line is `twice`, and the prose above it is
+//! `twice`'s doc. The attribute written straight above `twice` would part the doc from it and
+//! the Rust would write it as a plain comment, so it goes above the first code line that
+//! nothing documents, `parse`.
+
+/// `twice` adds a parsed number to itself, propagating the failure with a written `?`.
+fn twice(a: &str) -> Result<i32, String> {
+    let x = parse(a?);
+    Ok(x * 2)
+}
+
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn main() {
+    println!("{}", twice("1").unwrap_or(0));
+}
+=== crates/voltaic-cli/tests/migrate4/propagate/documented.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # A first item with a doc of its own
+//!
+//! The page's first block is empty, as `synonym` leaves one when it writes out the only
+//! declaration a block held, so the first code line is `twice`, and the prose above it is
+//! `twice`'s doc. The attribute written straight above `twice` would part the doc from it and
+//! the Rust would write it as a plain comment, so it goes above the first code line that
+//! nothing documents, `parse`.
+
+/// `twice` adds a parsed number to itself, propagating the failure with a written `?`.
+fn twice(a: &str) -> Result<i32, String> {
+    let x = parse(a?)?;
+    Ok(x * 2)
+}
+
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn main() {
+    println!("{}", twice("1").unwrap_or(0));
+}
 === crates/voltaic-cli/tests/migrate4/propagate/relies.vlt.md
 //! # A file that already relies on propagation by default
 //!
@@ -9452,6 +9958,74 @@ fn main() {
         Ok(n) => println!("{n}"),
         _ => (),
     };
+}
+=== crates/voltaic-cli/tests/migrate4/propagate_default/alone.migrated.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The attribute alone in its block
+//!
+//! A 3.x page often opens with `@!voltaic::propagate` in a code block of its own, as
+//! `examples/fallible.vlt.md` did at 3.1.0. On the page's translation the block's closing fence
+//! is a blank line, so the blank line after the attribute is not the file's to delete:
+//! `propagate_default` deletes the attribute's line alone and leaves the block empty.
+
+/// `twice` propagates `parse a` with no `?`, and `kept` keeps its `Result` with `~`.
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn twice(a: &str) -> Result<i32, String> {
+    let x = parse(a)?;
+    Ok(x * 2)
+}
+
+fn kept(a: &str) -> Result<i32, String> {
+    let r = parse(a);
+    match r {
+        Ok(v) => Ok(v + 100),
+        _ => Err("kept an error".to_string()),
+    }
+}
+
+fn main() {
+    println!("{} {}", twice("1").unwrap_or(0), kept("x").unwrap_or(0));
+}
+=== crates/voltaic-cli/tests/migrate4/propagate_default/alone.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The attribute alone in its block
+//!
+//! A 3.x page often opens with `@!voltaic::propagate` in a code block of its own, as
+//! `examples/fallible.vlt.md` did at 3.1.0. On the page's translation the block's closing fence
+//! is a blank line, so the blank line after the attribute is not the file's to delete:
+//! `propagate_default` deletes the attribute's line alone and leaves the block empty.
+
+/// `twice` propagates `parse a` with no `?`, and `kept` keeps its `Result` with `~`.
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn twice(a: &str) -> Result<i32, String> {
+    let x = parse(a)?;
+    Ok(x * 2)
+}
+
+fn kept(a: &str) -> Result<i32, String> {
+    let r = parse(a);
+    match r {
+        Ok(v) => Ok(v + 100),
+        _ => Err("kept an error".to_string()),
+    }
+}
+
+fn main() {
+    println!("{} {}", twice("1").unwrap_or(0), kept("x").unwrap_or(0));
 }
 === crates/voltaic-cli/tests/migrate4/propagate_default/armed.migrated.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -11260,6 +11834,49 @@ fn main() {
         let __vlt_t: ? = shifted(Some(2));
         __vlt_t
     });
+}
+=== crates/voltaic-cli/tests/migrate4/words/keyword_methods.migrated.vlt.md
+//! # Methods named after keywords
+//!
+//! A `!` glued after a keyword is a call of a method that keyword names, as
+//! `tests/probes/gaps/g19_keyword_methods.vlt.md` writes it, not a negation: `s.with!` stays,
+//! where `words` once wrote `s.withnot`. The `&&` beside it is still a conjunction.
+
+pub struct S;
+impl S {
+    pub fn catch(&self) -> u32 { 1 }
+    pub fn with(&self) -> u32 { 2 }
+    pub fn union(&self) -> u32 { 3 }
+}
+
+pub fn total(s: S) -> u32 {
+    s.catch() + s.with() + s.union()
+}
+
+pub fn both(s: S) -> bool {
+    s.with() > 1 && s.union() > 2
+}
+=== crates/voltaic-cli/tests/migrate4/words/keyword_methods.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # Methods named after keywords
+//!
+//! A `!` glued after a keyword is a call of a method that keyword names, as
+//! `tests/probes/gaps/g19_keyword_methods.vlt.md` writes it, not a negation: `s.with!` stays,
+//! where `words` once wrote `s.withnot`. The `&&` beside it is still a conjunction.
+
+pub struct S;
+impl S {
+    pub fn catch(&self) -> u32 { 1 }
+    pub fn with(&self) -> u32 { 2 }
+    pub fn union(&self) -> u32 { 3 }
+}
+
+pub fn total(s: S) -> u32 {
+    s.catch() + s.with() + s.union()
+}
+
+pub fn both(s: S) -> bool {
+    s.with() > 1 && s.union() > 2
 }
 === crates/voltaic-cli/tests/migrate4/words/named_not.vlt.md
 //! # A name spelled `not`

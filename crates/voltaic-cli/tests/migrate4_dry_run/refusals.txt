@@ -14,17 +14,10 @@
 # headers #523, given #523, hatch #524, with #526, propagate #513, borrow #514,
 # mut #518, move #519, async #520, const #521.
 headers manual examples/binder.vlt.md
-headers manual examples/class.vlt.md
-reassign manual examples/control.vlt.md
-propagate manual examples/error_union.vlt.md
-lambda manual examples/literate.vlt.md
-headers manual examples/receiver.vlt.md
-record manual examples/record.vlt.md
-headers manual examples/specialised.vlt.md
+propagate unbuilt examples/error_union.vlt.md
 shadow_rename unbuilt tests/probes/dioxus/rsx_unbalanced.vlt.md
 shadow_rename unbuilt tests/probes/gaps/g06_method_chain.vlt.md
 shadow_rename unbuilt tests/probes/id_effect/async_move_not_block.vlt.md
 shadow_rename unbuilt tests/unreachable/macro_def.vlt.md
 shadow_rename unbuilt tests/unreachable/qualified_path.vlt.md
-propagate open tests/unreachable/synonym.vlt.md
 shadow_rename unbuilt tests/unreachable/template.vlt.md

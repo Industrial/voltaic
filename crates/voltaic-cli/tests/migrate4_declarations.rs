@@ -151,6 +151,21 @@ fn a_body_that_names_a_type_parameter_is_manual() {
   refuses("given", "given", "body_named", "`U`");
 }
 
+/// #523: `given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static>`, the shape
+/// of `run/effect_instance`. The `'static` goes in the `where`, and the gate
+/// forgives the synthesized order `<F, B>` because no call names it.
+#[test]
+fn a_closure_bound_with_a_lifetime_becomes_a_clause_and_a_where() {
+  migrates("given", "given", "closure_bound");
+}
+
+/// #505: a bound on an inherent block has no 4.0 spelling, so the header stays
+/// and the file is refused as manual, not by the Rust that would differ.
+#[test]
+fn a_bound_on_an_inherent_block_is_manual() {
+  refuses("headers", "headers", "bounded_inherent", "inherent block");
+}
+
 /// #700: a block already under its type is left where it is. `headers` run over
 /// its own output must be a fixed point; moving the block again put the
 /// `Display` impl after the memberless `Error` instance.

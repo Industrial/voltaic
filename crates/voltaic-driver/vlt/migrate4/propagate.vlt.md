@@ -14,7 +14,13 @@ attribute goes above the first line that is neither blank nor a comment, so on a
 page, whose prose the rewrite sees as comments, it lands in the first code block and the
 prose is untouched. A blank line follows it, except where a comment runs straight into the
 code: there `gap_after` writes none, because the blank line would reach the Rust between
-the comment and the item it documents.
+the comment and the item it documents. On a page that placement can still part a doc from
+its item: a page whose first block `synonym` emptied opens on an item whose prose sits above
+its block, a `-- |` run in the translation, and the attribute would open that block, so
+the page's translation would read the prose as documenting nothing and the Rust would write
+it as a plain comment, which only the page's gate sees. So when the first code line follows
+a `-- |` line, or the Rust changes with the attribute there, it goes above the first code
+line with a blank line above it instead (`first_undocumented`), which documents nothing.
 
 `PROPAGATE` is the registry's entry, gated `Identical`, and `propagate_rewrite` its run. A
 file already armed only loses the `?` its attribute now supplies. An unarmed one is armed
@@ -60,19 +66,23 @@ propagate_rewrite path text =
       | _                                                         =
         marks = marked path text edits.marks.as_slice! $ &was
         | (voltaic_parser.parse_source $ &marks) is Ok again =
-          later = crate.discharge.propagation_edits (&again) path
-          head  = armed_text $ marks
+          later  = crate.discharge.propagation_edits (&again) path
+          top    = first_code marks
+          topped = armed_text marks top
+          at =
+            | not documented marks top and same path (&topped) (&was) = top
+            | _                                                       = first_undocumented marks
+          head = armed_text marks at
           | not same path (&head) (&was) = Err $ refused "manual: armed, the file builds to different Rust: a call Lattice cannot type, or one whose value could be the `Result` or its payload (VLT0717), needs `~` or a type written by hand"
           | _                            =
-            moved = shifted later.drops.as_slice! $ head.len! - marks.len!
+            moved = shifted later.drops.as_slice! at $ head.len! - marks.len!
             Ok $ unchanged_renames $ dropped path (&head) moved.as_slice! $ &was
         | _                                                  = Err $ refused "a `~` this rewrite wrote does not parse"
     | _                                              = Err $ refused "the file does not parse"
   | _                                                    = Err $ refused "the file does not build, so no edit can be held to its Rust"
 
-armed_text : &str -> String
-armed_text text =
-  at   = first_code text
+armed_text : &str -> usize -> String
+armed_text text at =
   head = &text[0..at]
   tail = &text[at..text.len!]
   gap  = gap_after head
@@ -93,11 +103,26 @@ first_code text = 'done
       break 'done at
     at += line.len!
 
+first_undocumented : &str -> usize
+first_undocumented text = 'done
+  at     = 0
+  before = ""
+  mut it = text.split_inclusive '\n'
+  loop
+    Some line = it.next! else break 'done first_code text
+    | not line.trim!.is_empty! and not line.trim_start!.starts_with "--" and before.trim!.is_empty! and at > 0 =
+      break 'done at
+    at += line.len!
+    before = line
+
+documented : &str -> usize -> bool
+documented text at = text[0..at].lines!.next_back!.is_some_and (line -> line.trim_start!.starts_with "-- |")
+
 RELIES : &str
 RELIES = "review: rustc rejects this file as 3.x read it, with no propagation, and accepts it armed, so it is read as already relying on #513's propagation and no `~` is written (#785)"
 
 relies_on_default : &Path -> &str -> bool
-relies_on_default path text = rejected path text and not (rejected path $ &armed_text text)
+relies_on_default path text = rejected path text and not (rejected path $ &armed_text text (first_code text))
 
 rejected : &Path -> &str -> bool
 rejected path text = (crate.check.check path text).is_ok_and (outcome -> outcome.failed)
@@ -111,8 +136,13 @@ unchanged_renames text = Rewritten text: text renames: Vec.new! dropped: Vec.new
 same : &Path -> &str -> &(String, String) -> bool
 same path text was = (crate.migrate4.page.built_both path text).is_some_and (built -> &built == was)
 
-shifted : &[(usize, usize)] -> usize -> Vec (usize, usize)
-shifted spans by = (spans.iter!.map (s -> (s.0 + by, s.1 + by))).collect!
+shifted : &[(usize, usize)] -> usize -> usize -> Vec (usize, usize)
+shifted spans from by = (spans.iter!.map (s -> shifted_one s from by)).collect!
+
+shifted_one : &(usize, usize) -> usize -> usize -> (usize, usize)
+shifted_one span from by =
+  | span.0 >= from = (span.0 + by, span.1 + by)
+  | _              = *span
 ```
 
 `marked` and `dropped` share their shape: every edit at once, kept when the Rust is the

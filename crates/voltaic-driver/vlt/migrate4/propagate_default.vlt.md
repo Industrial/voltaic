@@ -14,6 +14,13 @@ file stands before it (`without`). When that text builds to other Rust, which it
 a comment above would run into the code below, only the line is deleted, and the page's
 gate decides.
 
+On a page the translation writes a fence as a blank line, so a blank line after the
+attribute may be the block's closing fence: a 3.x page often opens with the attribute alone
+in its own block. Deleting that blank line would delete the fence, which the page's prose
+gate refuses, and the attribute would stay for 4.0 to refuse. So on a page the blank line
+goes only when code follows it, which a fence never has; otherwise the attribute's line
+goes alone and an attribute alone in its block leaves the block empty (`gap_is_code`).
+
 ```voltaic
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 
@@ -32,7 +39,7 @@ default_rewrite path text = 'done
   Some was = crate.migrate4.page.built_both path text else break 'done Err (Refusal
     line: None
     reason: "the file does not build, so the deletion cannot be held to its Rust".to_string!)
-  closed = without lines.as_slice! at true
+  closed = without lines.as_slice! at $ gap_is_code path lines.as_slice! at
   | crate.migrate4.page.built_both path (&closed) == Some was =
     break 'done Ok (Rewritten text: closed renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
   Ok (Rewritten
@@ -43,6 +50,13 @@ default_rewrite path text = 'done
 
 attribute : &str -> bool
 attribute line = line.trim! == "@!voltaic::propagate" or line.trim! == "#![voltaic::propagate]"
+
+gap_is_code : &Path -> &[&str] -> usize -> bool
+gap_is_code path lines at =
+  | not crate.literate.is_literate path = true
+  | _                                   =
+    next = lines.get (at + 2)
+    next.is_some_and (line -> not line.trim!.is_empty! and not line.trim_start!.starts_with "--")
 
 without : &[&str] -> usize -> bool -> String
 without lines at gap =

@@ -54,15 +54,6 @@ token_difference : &str -> &str -> usize -> usize -> Gate @ before shared, after
 named_difference : (fn(&str, &str) -> bool ! e) -> &str -> &str -> Gate ! mut i + diverge + e @ accepts shared, before shared, after shared
 item_set : &str -> &str -> Gate ! mut current @ before shared, after shared
 rust_items : &str -> Vec<String> ! mut current @ text shared
-bounds_hoisted : &str -> &str -> Gate ! mut current + mut depth + mut i + mut start + diverge @ before shared, after shared
-hoisted : &str -> Vec<String> ! mut current + mut depth + mut i + mut start + diverge @ text shared
-signature : &[String] -> usize -> &mut Vec<String> -> usize ! mut current + mut depth + mut i + diverge @ tokens shared, at shared, out shared
-nesting : &[String] -> usize -> i32 @ tokens shared, i shared
-matching_angle : &[String] -> usize -> usize ! mut depth + mut i + diverge @ tokens shared, open shared
-clause_end : &[String] -> usize -> usize ! mut depth + mut i + diverge @ tokens shared, start shared
-split_tokens : &[String] -> &str -> Vec<Vec<String>> ! mut current + mut depth + mut i + diverge @ tokens shared, separator shared
-colon_at : &[String] -> Option<usize> ! none + mut depth + mut i + diverge @ tokens shared
-bounds_of : &[String] -> &[String] -> Vec<String> ! mut current + mut depth + mut i + diverge @ name shared, bounds shared
 apply : &Path -> &str -> Result<Gate, String> ! fail String + io + mut current + mut depth + mut escaped + mut i + mut quoted + diverge @ path shared, migrated shared
 differs_at : Gate -> usize @ verdict shared
 wildcard_let : &str -> &str -> bool @ was shared, now shared
@@ -96,16 +87,15 @@ hash vh1:53b188a54cca2d83cdd71a8bb096dacdfb38e9c929eb6846f860ad49c8884e30 compar
 hash vh1:14055488f6dcdc42304e479daa0d3912fd38ad683ad7204a201edbdf229d211b normalised
 hash vh1:1102d9b055d3eac714f304c9d1ced0432a8d64e74075b934b090adc362b58b8b compare
 hash vh1:10caabfa0cef483950d3b5ae6891b5690b43da700d1fb88fa452de206361cba8 first_difference
-hash vh1:0fbf3a000f5209cd6671c050986ce5d249b860c0518930f4392a4779aa103c44 gate_alpha
+hash vh1:20b769c505afd08723f1be4865b0d28d61f518b49174dafec939d65a8e77c0b6 gate_alpha
 hash vh1:c3690c3ea8c37c01caa944ff80b9ca0d6e374c11b1b3ae86af6d39f630d6a276 transpiled
 hash vh1:559dffa02ac156c1f360a116bda95e34c229ca7346bc33a617dc83b4fbc8527f transpiled_admitting
-hash vh1:f8db760ee11d8667290ffb329b7e23f19178d69a59d3c26bea3531babd71fdf6 alpha_identical
-hash vh1:44a2cff24e8c606041e624c5c9ca3ffed0c34b0f15e0eb347ff346ca07b1eebd alpha_renamed
+hash vh1:49047da86fc364b994de6748bb06d6ee5344860b1e0a06e746c64dc4604120b9 alpha_identical
+hash vh1:6be414605f2c006671f5001d7fa03560986dd3819809ee5b1f790b373b3e02e7 alpha_renamed
 hash vh1:9dc3c43ba20407c14f0e6b5238bcc8c858ad80adae326c2bb569bfcf441ce560 code_tokens
+hash vh1:ac964449db41dcea2fae2f090cdd96fb0561ab3f53af9a8f72d331edc3c2ad97 is_identifier
 hash vh1:8278176b665da8e6af841146dd7ff73201acee4c6d72c12c3883a65b53951cad rust_tokens
 hash vh1:0353c84c9e873e664042c7edfeabe9d0cc6af7d2ad128e11f4d8011c2572462d named_difference
 hash vh1:7760d647a3179926c0d1db2325569801690f68aabdd8c51169b3f1548b7e0016 item_set
 hash vh1:6a488e432d731cd96f1dba0602d551b43ac215bec38f44eee260042f0e1b00e6 rust_items
-hash vh1:2238816ac036e8508cf0895b3bf04af041173655cc8934ee2aa7945d72c0a4c3 bounds_hoisted
-hash vh1:6332e849e226d1e524bc204983b883d1c20d8a8586b416b2a5ee2b07db5eb58f hoisted
 hash vh1:88cfc41a5d998af40cef14b31de15726fc48eb119060694beddc9a627bbf4df7 apply
