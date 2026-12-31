@@ -1,8 +1,8 @@
 //! The seeds read every interface file the tree tracks (#529, doc 143 §1.6).
 //!
-//! `./bootstrap.sh` runs `seed/voltaic-g2.wasm` and `seed/voltaic-g4.wasm` over
-//! the crates' `vlt/` trees, and both resolve against the **tracked** interface
-//! files beside the sources. Both blobs carry the voltaic 3 reader, which knows
+//! `./bootstrap.sh` runs `seed/voltaic-g4.wasm` over the crates' `vlt/` trees,
+//! and it resolves against the **tracked** interface files beside the sources.
+//! The blob carries the voltaic 3 reader, as the retired g2 blob did, which knows
 //! the sidecar's old kinds and skips a line it cannot read. Voltaic 4's
 //! interface file adds kinds — the header, `edition`, `variant`, `instance`,
 //! `macro` and `hash` lines — and every one of them is shaped so that the old
@@ -252,7 +252,6 @@ fn the_seed_reads_every_interface_file() {
             (Err(e), Ok(())) | (Ok(()), Err(e)) => Some(format!(
               "{name}: the {generation} seed compiles one staging and not the other:\n{e}"
             )),
-            (Err(_), Err(_)) if name == "interface-names" && generation != "g4" => None,
             (Err(e), Err(_)) => Some(format!(
               "{name}: the {generation} seed compiles neither staging:\n{e}"
             )),

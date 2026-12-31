@@ -176,6 +176,37 @@ fn the_committed_seeds_match_what_seed_md_records() {
   }
 }
 
+/// Why a table's provenance breaks doc 100 §1.2's invariant, or `None` if it
+/// does not.
+///
+/// A blob built by itself is what the invariant forbids, so the check is that
+/// `built by` never names the generation in `compiles`, unless the table records
+/// the `previous blob` it was bootstrapped from (the #32 Q1 refresh rule below).
+/// An empty `built by` is refused too: it records no provenance at all.
+fn refusal(table: &Table) -> Option<String> {
+  if table.built_by.is_empty() {
+    return Some(format!(
+      "the `{}` table's `built by` row is empty, so it records no provenance at all",
+      table.compiles
+    ));
+  }
+  let names_itself = table
+    .built_by
+    .split_whitespace()
+    .any(|word| word.trim_matches(|c: char| !c.is_alphanumeric()) == table.compiles);
+  if names_itself && table.previous.is_none() {
+    return Some(format!(
+      "seed/SEED.md says a blob compiles `{}` and was built by `{}`, which names the \
+       same generation, and records no `previous blob` it was bootstrapped from. A \
+       refresh within a generation is legal only as a chain (#32 Q1); without the \
+       previous link it is the one thing doc 100 §1.2 forbids: a seed built by the \
+       compiler it is supposed to underwrite.",
+      table.compiles, table.built_by
+    ));
+  }
+  None
+}
+
 /// Row 102 leaf 8: `SEED.md`'s provenance is complete and the invariant holds.
 ///
 /// Doc 100 §1.2:
@@ -184,21 +215,22 @@ fn the_committed_seeds_match_what_seed_md_records() {
 /// > before the previous generation's source is replaced. Equivalently: at no
 /// > point is the only compiler for a language written in that language.
 ///
-/// A blob built by itself is what that forbids, so the check is that `built by`
-/// never names the generation in `compiles`. For `voltaic-g1.wasm` it names no
-/// generation at all — the base case, produced by the committed Rust compiler
-/// plan 72 then deleted. For `voltaic-g2.wasm` it names `g1`, which is the
-/// invariant's ordinary case: the compiler in the tree reads generation 2 and is
-/// written in generation 1, so it can produce generation 2's seed before
-/// generation 1's source is replaced.
+/// For the retired `voltaic-g1.wasm` `built by` named no generation at all — the
+/// base case, produced by the committed Rust compiler plan 72 then deleted. The
+/// retired `voltaic-g2.wasm` was first built by `g1`, and `voltaic-g4.wasm` was
+/// cut at T1 by `g2` (doc 142 §5.2): the invariant's ordinary case, where the
+/// compiler in the tree reads the next generation and is written in the current
+/// one, so it can produce the next generation's seed before the current
+/// generation's source is replaced.
 ///
 /// **A refresh is the one way `built by` may name its own generation**, by owner
-/// decision on Industrial/voltaic#32 Q1 (2026-12-07): rebuilding `voltaic-g2.wasm`
-/// from the generation-2 tree is legal when the *previous* blob built the tree that
-/// built the new one, and `fixpoint` is green on a clean clone. The chain is what
-/// keeps §1.2's "never the only compiler" true, so such a table must name the
-/// previous blob it was bootstrapped from; `stage1_equals_stage2` and the clean-clone
-/// bootstrap test are the fixpoint half.
+/// decision on Industrial/voltaic#32 Q1 (2026-12-07): rebuilding a blob from the
+/// tree written in its own generation is legal when the *previous* blob built the
+/// tree that built the new one, and `fixpoint` is green on a clean clone. The chain
+/// is what keeps §1.2's "never the only compiler" true, so such a table must name
+/// the previous blob it was bootstrapped from; `stage1_equals_stage2` and the
+/// clean-clone bootstrap test are the fixpoint half. The g4 blob has been such a
+/// refresh since the first chain refresh after T1.
 ///
 /// This asserts a *recorded* fact rather than a derived one, and that is the
 /// honest shape: nothing in the repository can recompute which compiler built a
@@ -219,43 +251,46 @@ fn seed_md_records_a_provenance_the_invariant_allows() {
 
   for table in &found {
     assert!(
-      table.compiles == "g2" || table.compiles == "g4",
-      "seed/SEED.md records `compiles: {}`; expected g2 or g4 — g1 was retired by \
-       row 102 §3.1 and no g3 blob ever existed (doc 142 Q1), so a table naming \
-       either is a stale record rather than a blob",
+      table.compiles == "g4",
+      "seed/SEED.md records `compiles: {}`; expected g4 — g1 was retired by row 102 \
+       §3.1, g2 by doc 142 §7 (#504), and no g3 blob ever existed (doc 142 Q1), so a \
+       table naming any of them is a stale record rather than a blob",
       table.compiles
     );
-    if table.compiles == "g4" {
-      assert!(
-        table.previous.is_none()
-          && table
-            .built_by
-            .split_whitespace()
-            .any(|word| word.trim_matches(|c: char| !c.is_alphanumeric()) == "g2"),
-        "the g4 table should record `built by: g2` in the invariant's strict form, \
-         with no `previous blob`: doc 142 §5.2 cut it from a tree whose every crate \
-         is written in g2. It records `{}`",
-        table.built_by
-      );
+    if let Some(why) = refusal(table) {
+      panic!("{why}");
     }
+  }
+}
+
+/// [`refusal`] refuses what it exists to refuse, so the test above is not green
+/// only because the committed table happens to be well-formed.
+///
+/// The cases are files under `tests/fixtures/provenance/`, each a `SEED.md`
+/// identity table: one built by its own generation with no `previous blob`, one
+/// with an empty `built by`, and the two shapes the invariant allows — a blob built
+/// by the previous generation, and a refresh that names its previous blob.
+#[test]
+fn a_blob_built_by_its_own_generation_is_refused() {
+  let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/provenance");
+  let read = |name: &str| {
+    let doc = std::fs::read_to_string(dir.join(name))
+      .unwrap_or_else(|e| panic!("should read the fixture {name}: {e}"));
+    let found = tables(&doc);
+    assert_eq!(found.len(), 1, "{name} should hold one identity table");
+    found.into_iter().next().expect("one table")
+  };
+  for refused in ["self_built.md", "no_provenance.md"] {
     assert!(
-      !table.built_by.is_empty(),
-      "the `{}` table's `built by` row is empty, so it records no provenance at all",
-      table.compiles
+      refusal(&read(refused)).is_some(),
+      "{refused} states a provenance doc 100 §1.2 forbids and was accepted"
     );
-    let names_itself = table
-      .built_by
-      .split_whitespace()
-      .any(|word| word.trim_matches(|c: char| !c.is_alphanumeric()) == table.compiles);
-    assert!(
-      !names_itself || table.previous.is_some(),
-      "seed/SEED.md says a blob compiles `{}` and was built by `{}`, which names the \
-       same generation, and records no `previous blob` it was bootstrapped from. A \
-       refresh within a generation is legal only as a chain (#32 Q1); without the \
-       previous link it is the one thing doc 100 §1.2 forbids: a seed built by the \
-       compiler it is supposed to underwrite.",
-      table.compiles,
-      table.built_by
+  }
+  for allowed in ["previous_generation.md", "refresh_chain.md"] {
+    assert_eq!(
+      refusal(&read(allowed)),
+      None,
+      "{allowed} states a provenance the invariant allows and was refused"
     );
   }
 }

@@ -406,19 +406,20 @@ fn render(root: &Path) -> String {
     out,
     "\n`seed/GENERATION` is the only copy of which crate is written in which \
      generation, and `seed/` is the only place this repository tracks a binary. \
-     A crate's generation **is** a dispatch from doc 142 §5.2 (T1): \
-     `bootstrap.sh` runs `seed/voltaic-g2.wasm` for a crate marked `g2` and \
-     `seed/voltaic-g4.wasm` for one marked `g4`. Before T1 there was one blob and \
-     the column picked nothing, which doc 100 §10.8 records. There was never a \
-     `g3`.\n\n\
+     A crate's generation names the blob `bootstrap.sh` runs for it. From doc \
+     142 §5.2 (T1) until #504 that was a real dispatch, `seed/voltaic-g2.wasm` \
+     for a crate marked `g2` and `seed/voltaic-g4.wasm` for one marked `g4`; \
+     with g2 retired there is one blob again, as there was before T1 (doc 100 \
+     §10.8). There was never a `g3`.\n\n\
      A generation with no seed has been **retired**, which row 102 §3.1 permits \
      only once no crate names it and `fixpoint` is green on its successor from \
-     two clean clones. `g1` is in that state; its name survives because \
-     `SEED.md`'s chain of `previous blob` links ends at the g2 blob g1 built, \
-     and that is how this blob came to be rather than where a file is. A g2 \
-     blob refreshed from the g2 tree is legal when the previous blob builds the \
-     tree that builds it and `fixpoint` is green on a clean clone (owner \
-     decision 2026-12-07, Industrial/voltaic#32 Q1 and #36 Q1)."
+     two clean clones. `g1` and `g2` are in that state (row 102 §3.1, doc 142 \
+     §7); their names survive in `SEED.md`'s chain of `previous blob` links, \
+     which is how the current blob came to be rather than where a file is. A \
+     blob refreshed from the tree written in its own generation is legal when \
+     the previous blob builds the tree that builds it and `fixpoint` is green on \
+     a clean clone (owner decision 2026-12-07, Industrial/voltaic#32 Q1 and #36 \
+     Q1)."
   );
 
   out.push_str("\n---\n\n## Corpora\n\n| Corpus | Files | What it asserts |\n|---|---:|---|\n");

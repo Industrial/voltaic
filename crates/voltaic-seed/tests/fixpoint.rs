@@ -20,15 +20,17 @@
 //!
 //! Three artifacts go in:
 //!
-//! 1. a committed blob, `seed/voltaic-g2.wasm` or `seed/voltaic-g4.wasm`, the
-//!    stage0, run under `wasmtime`;
+//! 1. the committed blob, `seed/voltaic-g4.wasm`, the stage0, run under
+//!    `wasmtime`;
 //! 2. the **native** `voltaic-seed`, which cargo compiled from the crates'
 //!    generated `src/` trees;
 //! 3. those same trees.
 //!
-//! Since doc 142 §5.2 (T1) it runs per crate, through the blob that crate's
-//! `seed/GENERATION` line dispatches it to, and once more through the g4 blob
-//! over every crate.
+//! It runs per crate, through the blob that crate's `seed/GENERATION` line
+//! names. From doc 142 §5.2 (T1) that was the g2 or the g4 blob, and a second
+//! test ran the g4 blob over every crate while no crate was yet marked `g4`;
+//! both went with `voltaic-g2.wasm` (doc 142 §7, #504), and every line now names
+//! `g4`.
 //!
 //! The native binary is therefore *built from* the committed Rust. So asserting
 //! `seed(vlt) == native(vlt) == committed` says: the stage0 emits exactly the
@@ -103,10 +105,10 @@ fn format_tree(dir: &Path) {
 
 /// Transpile `vlt` into a fresh directory under `target/`, and format it.
 ///
-/// The directory carries the process id: `stage1_equals_stage2` and
-/// `the_g4_blob_reproduces_every_crate` both check every `g4` crate, nextest runs
-/// them at once, and with a shared directory one removed it while the other was
-/// writing (batch 7 C, once `voltaic-driver` made the overlap long enough).
+/// The directory carries the process id: two runs of this test at once (two
+/// worktrees, or a retry beside a straggler) would otherwise share it, and one
+/// removed it while the other was writing (batch 7 C, once `voltaic-driver`
+/// made the overlap long enough).
 fn generate(label: &str, vlt: &Path, run: impl FnOnce(&Path, &Path)) -> PathBuf {
   let out = workspace_root()
     .join("target")
@@ -236,10 +238,11 @@ fn three_way(generation: &str, name: &str) {
   let _ = std::fs::remove_dir_all(&from_native);
 }
 
-/// The three-way check, run once per blob over the crates its column names
-/// (doc 142 §5.2 step 7). Until T1 this ran over `voltaic-ast` alone through the
-/// one blob; with two blobs, each is checked against exactly the crates
-/// `bootstrap.sh` will dispatch to it.
+/// The three-way check, run over the crates a generation's column names (doc 142
+/// §5.2 step 7). Until T1 this ran over `voltaic-ast` alone through the one
+/// blob; with two blobs, each was checked against exactly the crates
+/// `bootstrap.sh` dispatched to it, and with one again every crate goes through
+/// it.
 fn per_column(generation: &str) -> usize {
   let crates: Vec<String> = listed()
     .into_iter()
@@ -254,26 +257,15 @@ fn per_column(generation: &str) -> usize {
 
 #[test]
 fn stage1_equals_stage2() {
-  let counted = per_column("g2") + per_column("g4");
+  let counted = per_column("g4");
+  assert!(
+    counted > 0,
+    "seed/GENERATION names no crates, so this test would assert nothing"
+  );
   assert_eq!(
     counted,
     listed().len(),
-    "every seed/GENERATION line should name g2 or g4, so every crate is checked \
-     through the blob that bootstraps it"
+    "every seed/GENERATION line should name g4, the one generation with a blob, so \
+     every crate is checked through the blob that bootstraps it"
   );
-}
-
-/// The g4 blob reads every crate, not only those marked `g4`: it parses the 3.x
-/// spelling beside the 4.0 one. At T1 no crate is marked `g4`, so without this
-/// the per-column run would check the g4 blob over nothing (doc 142 §5.2 step 7).
-#[test]
-fn the_g4_blob_reproduces_every_crate() {
-  let crates = listed();
-  assert!(
-    !crates.is_empty(),
-    "seed/GENERATION names no crates, so this test would assert nothing"
-  );
-  for (name, _) in &crates {
-    three_way("g4", name);
-  }
 }

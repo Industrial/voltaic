@@ -1,18 +1,20 @@
-//! `seed/voltaic-g2.wasm` is the compiler in the tree, in wasm.
+//! `seed/voltaic-g4.wasm` is the compiler in the tree, in wasm.
 //!
-//! Row 102 (`docs/100 - 102 - The Seed Across the Turn.md`) §3 step 4:
+//! Row 102 (`docs/100 - 102 - The Seed Across the Turn.md`) §3 step 4, written
+//! for the g2 blob and carried to the g4 blob by doc 142 §5.2 step 8:
 //!
 //! > Prove g2 reads generation 2. Run `voltaic-g2.wasm` over the five-program
 //! > port set from row 99 §1.2 and over `examples/*.vlt`, and diff against what
 //! > the in-tree compiler produces. g2 and the in-tree compiler must agree
 //! > byte-for-byte; they are the same compiler, one of them in wasm.
 //!
+//! The g2 comparison went with `voltaic-g2.wasm` (doc 142 §7, #504).
+//!
 //! # Why this is a different assertion from `fixpoint.rs`
 //!
 //! `fixpoint.rs` asks whether the compiler reproduces *itself* — stage1 ==
 //! stage2 — which is the oldest check in self-hosting and the one that makes a
-//! binary stage0 safe to trust. It runs on `voltaic-g1.wasm`, because g1 is what
-//! bootstraps the tree today.
+//! binary stage0 safe to trust. It runs on the blob that bootstraps the tree.
 //!
 //! This asks something narrower and, for one commit only, more useful: whether
 //! the blob that was *just built* is faithful to the tree it was built from. The
@@ -154,44 +156,9 @@ fn agree(label: &str, generation: &str, left: &Path, right: &Path) {
        They are the same compiler, one of them through `wasm-opt -Oz`, so a disagreement \
        means the committed blob is not the tree — a stale build, the wrong `target/`, or \
        a miscompile. Rebuild with `moon run :seed-refresh-{generation}` and re-record the \
-       hash; the g2 blob is frozen from doc 142 §5.3, so a g2 disagreement is a defect.",
+       hash.",
       rel.display()
     );
-  }
-}
-
-/// Row 102 §3 step 4, over every crate the blob will be asked to compile.
-///
-/// `seed/GENERATION` is the input list rather than a hand-written one, for its
-/// own comment's reason: a second copy drifts, and the copy that would drift here
-/// is exactly the set `bootstrap.sh` dispatches over.
-///
-/// Only the crates marked `g2` are compared. A `g4` crate's pages are written for
-/// 4.0, where a fallible call propagates with no `@!voltaic::propagate` (#513), so
-/// the frozen g2 blob reads them as 3.x and lowers them differently; it is never
-/// asked to compile them, and the g4 comparison below covers every crate. Since
-/// batch 8C every crate is `g4`, so the list is empty and the test passes having
-/// compared nothing, until #504 retires it with the g2 blob.
-#[test]
-fn the_g2_blob_and_the_tree_agree_on_every_ported_crate() {
-  let root = workspace_root();
-  let list =
-    std::fs::read_to_string(root.join("seed/GENERATION")).expect("should read seed/GENERATION");
-  let crates: Vec<String> = list
-    .lines()
-    .map(str::trim)
-    .filter(|l| !l.is_empty() && !l.starts_with('#'))
-    .filter(|l| l.split_whitespace().nth(2) == Some("g2"))
-    .filter_map(|l| l.split_whitespace().next().map(str::to_string))
-    .collect();
-  for name in &crates {
-    let vlt = root.join("crates").join(name).join("vlt");
-    if !vlt.is_dir() {
-      continue;
-    }
-    let mine = generate(&format!("turn-g2-{name}"), &vlt, |v, o| by_blob("g2", v, o));
-    let theirs = generate(&format!("turn-tree-{name}"), &vlt, by_tree);
-    agree(name, "g2", &mine, &theirs);
   }
 }
 
@@ -199,12 +166,11 @@ fn the_g2_blob_and_the_tree_agree_on_every_ported_crate() {
 /// is required to extend: the **g4** blob against the tree.
 ///
 /// This was the g2 blob's test until the examples were written in the 4.0
-/// spelling (batch 9 of doc 138). The frozen g2 blob reads 3.x only, so it can
-/// no longer parse them, and the g2 comparison over the crates above has been
-/// empty since batch 8C. The g4 blob is the compiler that reads this corpus, so
-/// it is the one held to it. Comparing g2 against the few examples it can still
-/// read was the other choice: it would compare a shrinking, unchosen subset and
-/// say nothing about the blob that bootstraps the tree. The g2 blob is retired
+/// spelling (batch 9 of doc 138). The frozen g2 blob read 3.x only, so it could
+/// no longer parse them. The g4 blob is the compiler that reads this corpus, so
+/// it is the one held to it. Comparing g2 against the few examples it could still
+/// read was the other choice: it would have compared a shrinking, unchosen subset
+/// and said nothing about the blob that bootstraps the tree. The g2 blob retired
 /// with #504.
 ///
 /// It also replaces the test that ran the 4.0 default pass over the staged
@@ -277,13 +243,9 @@ fn the_g4_blob_and_the_tree_agree_on_the_examples() {
 
 /// Doc 142 §5.2 step 8: the g4 blob is the tree too, over every ported crate.
 ///
-/// The g4 blob reads the 3.x spelling beside the 4.0 one, so it is held to every
-/// crate whatever its `seed/GENERATION` column says. Since batch 10 the tree
-/// refuses the retired spellings with `VLT0118` and the committed blob, built
-/// before it, does not: the two still agree because every crate is written in
-/// the 4.0 spelling, which both read alike. The refresh that makes the blob
-/// refuse them too is the integrator's g4 chain refresh (doc 138 §3.5, batch
-/// 10), not this test's.
+/// Since batch 10 the tree refuses the retired 3.x spellings with `VLT0118`, and
+/// since the g4 chain refresh after it (#821) so does the committed blob. The two
+/// agree on every crate because every crate is written in the 4.0 spelling.
 #[test]
 fn the_g4_blob_and_the_tree_agree_on_every_ported_crate() {
   let root = workspace_root();
