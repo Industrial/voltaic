@@ -2306,6 +2306,9 @@ module.exports = grammar({
 					"]",
 				),
 				$.arrow_type,
+				// #525: `fn (u8 -> u8)` asks for the pointer where a parenthesised
+				// arrow would be `impl Fn`; in an ascription it is the same pointer.
+				seq("fn", $.arrow_type),
 			),
 
 		// #525 (doc 141 §6.1): a parenthesised arrow is a function type,

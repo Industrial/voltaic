@@ -1461,11 +1461,19 @@ in the arrow and uncurried in the Rust. `impl`, `dyn` and `fn` become contextual
 | `impl FnOnce(u8) -> u8` | `impl FnOnce (u8 -> u8)` | `migrate4/arrow_type` |
 
 `VLT0136` narrows: an arrow is lowered in a parameter, a result, a field and inside another
-type. A local binding's ascription, `f : (u8 -> u8) = bump`, is still `VLT0136`
-(`crates/voltaic-cli/tests/ui/arrow_in_ascription.vlt.md`). The 3.x `fn(a) -> b`,
-`impl Fn(a) -> b` and `dyn Fn(a) -> b` are `VLT0118` (`retired/retired_fn_type.vlt.md`),
-except inside a `given` bound, `F: FnOnce(A) -> B`, which `migrate4/given` cannot yet respell
-(#523).
+type, and, since #525 finished, in a local binding's ascription, a module-scope value's type
+and a type alias, where it is the `fn` pointer as in a field: `f : (u8 -> u8) = bump` is
+`let f: fn(u8) -> u8 = bump;` (`crates/voltaic-cli/tests/run/arrow_ascription.vlt.md`). A
+3.x program that wrote `fn(u8) -> u8` there gets the same Rust from the arrow. The 3.x
+`fn(a) -> b`, `impl Fn(a) -> b` and `dyn Fn(a) -> b` are `VLT0118`
+(`retired/retired_fn_type.vlt.md`), except inside a `given` bound, `F: FnOnce(A) -> B`,
+which `migrate4/given` cannot yet respell (#523).
+
+`impl` and `dyn` are keywords only where a type begins: after a spaced `:`, `->`, `&`, `mut`,
+a lifetime, `(`, `<`, `,`, `[`, `+` or `=>`, or before a capitalised name, `Self`, a lifetime
+or `for`. Anywhere else each is a name, so `scaled dyn impl` is a call with two arguments
+(`crates/voltaic-cli/tests/run/keyword_freed.vlt.md`); `fn` is the pointer marker only
+before `(`. Nothing to rewrite: a 3.x program never used the words as names.
 
 Fixtures: `crates/voltaic-cli/tests/migrate4/arrow_type/types.vlt.md` and its
 `.migrated.vlt.md`.
@@ -1475,8 +1483,8 @@ Fixtures: `crates/voltaic-cli/tests/migrate4/arrow_type/types.vlt.md` and its
 `unsafe` is written only in a `rust` block in Voltaic 4 (ruling Q18), and so are `union`,
 `extern` blocks and `static`. The exported function's `extern "C"` marker stays, since
 nothing in it is unsafe (Q8), and `@unsafe no_mangle` is an attribute and stays. The 3.x
-spellings are `VLT0118` (`retired/retired_hatch_words.vlt.md`). The four words are not yet
-ordinary identifiers: a binding named `static` is still refused (#524, #527).
+spellings are `VLT0118` (`retired/retired_hatch_words.vlt.md`). Since #524 finished, the four
+words are names wherever their construct cannot stand, as the paragraph after the table says.
 
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
@@ -1492,6 +1500,14 @@ The examples are `crates/voltaic-cli/tests/migrate4/hatch/unsafe.vlt.md` and
 `unsafe.migrated.vlt.md`. A local whose method the moved `unsafe` block calls is declared
 `mut` afterwards, since Lattice cannot see into a `rust` block; that is the rewrite's one
 named difference in the Rust.
+
+Each 3.x spelling above is `VLT0118` on its word, the help showing the `rust` block
+(`crates/voltaic-cli/tests/ui/retired_hatch_words.vlt.md`,
+`crates/voltaic-cli/tests/ui/retired_hatch_items.vlt.md`). Outside those positions the four
+words are names: `extern` is the export marker only before its ABI string; `unsafe` is read
+as the 3.x construct only before an indented block, before `class`, `instance` or `extern`,
+and after a signature's `:`, `=>`, `const` or `async`; and `union` and `static` only at the
+left margin, so a field may be called either. `scaled extern unsafe` is a call.
 
 #### `with` becomes `do h` or a lambda, and `continue` goes (#526)
 
@@ -1599,7 +1615,9 @@ the target, and the last row says which of the retired words batch 10 already re
 `and` and `not` are contextual words in the tree as batch 10 leaves it, not lexer keywords,
 so a binding named `not` is refused by the migrator (#506's entry) rather than by the lexer.
 A word leaving the list is not an ordinary name until #527 cuts the table: a binding named
-`with`, `static` or `union` is still refused.
+`with` is still refused. The words #524 and #525 retired are the exception: `union`,
+`static`, `extern`, `unsafe`, `impl` and `dyn` are names wherever their construct cannot
+stand (the entries for #524 and #525 say where).
 
 #### What 4.0 does not change
 

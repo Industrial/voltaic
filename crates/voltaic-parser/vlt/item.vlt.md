@@ -11,7 +11,7 @@ import crate.ParseError
 import crate.block.return_in_tail
 import crate.expr.{digit_precedence, parse_expr, parse_spine}
 import crate.pattern.pattern_test
-import crate.signature.{capture_type, signature_only}
+import crate.signature.{capture_type, field_arrow, signature_only}
 import crate.token.{flush_word, token_text, unbrace}
 import crate.type_class.{angle_group, walk_member_for_tails}
 
@@ -75,7 +75,7 @@ const_decl p leading start visibility =
     | not is_static and p.check_type_name! = Some $ p.ident "expected the type the constant belongs to"
     | _                                    = None
   (p.expect (&TokenKind.Colon) "expected `:` and a type — doc 03 §13.4 requires one on a module-scope binding")?
-  ty = capture_type p "expected the binding's type" TypeStop.Greedy
+  ty = field_arrow $ capture_type p "expected the binding's type" TypeStop.Greedy
   (p.expect (&TokenKind.Eq) "expected `=` and a value — a module-scope binding must be initialised")?
   value = parse_expr p 0
   Ok (ConstDecl
@@ -93,7 +93,7 @@ pub(crate) value_decl : &mut Parser -> Vec Trivia -> usize -> Visibility -> Resu
 value_decl p leading start visibility =
   name = p.ident "expected the value's name"
   (p.expect (&TokenKind.Colon) "expected `:` and a type")?
-  ty = capture_type p "expected the value's type" TypeStop.Greedy
+  ty = field_arrow $ capture_type p "expected the value's type" TypeStop.Greedy
   (p.expect (&TokenKind.Eq) "expected `=` and a value")?
   value = parse_expr p 0
   Ok (ConstDecl
@@ -503,7 +503,7 @@ type_alias p leading start visibility =
     | generics.as_ref!.is_some_and (g -> g.starts_with '<') and owner.is_none! = Err $ ParseError.expected "a type alias with generic parameters names the type it belongs to, as in `type Pair<T> Square = (T, T)`" p.peek_span!
     | _                                                                        =
       (p.expect (&TokenKind.Eq) "expected `=` after the alias's name")?
-      ty = capture_type p "expected a type" TypeStop.Greedy
+      ty = field_arrow $ capture_type p "expected a type" TypeStop.Greedy
       Ok (TypeAlias
         name: name
         generics: generics

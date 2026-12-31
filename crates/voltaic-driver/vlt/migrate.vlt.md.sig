@@ -51,7 +51,7 @@ following : &[&str] -> usize -> usize ! mut k + diverge @ tokens shared, at shar
 rust_tokens : &str -> Vec<&str> ! mut start @ text shared
 line_at : &[usize] -> usize -> usize @ lines shared, at shared
 token_difference : &str -> &str -> usize -> usize -> Gate @ before shared, after shared, was_line owned, now_line shared
-named_difference : (fn(&str, &str) -> bool ! e) -> &str -> &str -> Gate ! mut i + diverge + e @ accepts shared, before shared, after shared
+named_difference : (&str -> &str -> bool ! e) -> &str -> &str -> Gate ! mut i + diverge + e @ accepts shared, before shared, after shared
 item_set : &str -> &str -> Gate ! mut current @ before shared, after shared
 rust_items : &str -> Vec<String> ! mut current @ text shared
 apply : &Path -> &str -> Result<Gate, String> ! fail String + io + mut current + mut depth + mut escaped + mut i + mut quoted + diverge @ path shared, migrated shared

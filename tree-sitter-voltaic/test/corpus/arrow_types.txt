@@ -110,3 +110,40 @@ boxed : Box (dyn (u8 -> u8)) -> u8
       (identifier)
       (identifier)
       (identifier))))
+
+================================================================
+an ascription's arrow, with and without the pointer marker
+================================================================
+
+main =
+  f : (u8 -> u8) = bump
+  g : fn (u8 -> u8) = bump
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (type_expression
+        (arrow_type
+          (type_expression
+            (identifier))
+          (type_expression
+            (identifier))))
+      (identifier))
+    (binding
+      (pattern_run
+        (identifier))
+      (type_expression
+        (arrow_type
+          (type_expression
+            (identifier))
+          (type_expression
+            (identifier))))
+      (identifier))
+    (expression_statement
+      (parenthesized))))

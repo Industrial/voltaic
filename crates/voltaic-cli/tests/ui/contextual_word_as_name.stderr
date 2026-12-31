@@ -1,7 +1,7 @@
-error[VLT0114]: `unsafe` reads as a keyword here, so it cannot be a name in this position
-  --> contextual_word_as_name.vlt.md:10:3
+error[VLT0114]: `async` reads as a keyword here, so it cannot be a name in this position
+  --> contextual_word_as_name.vlt.md:11:3
    |
-10 |   unsafe x = 1
-   |   ^^^^^^
-  = help: `unsafe` left the keyword list in Voltaic 4 and is an ordinary name except directly before what its construct takes: rename it here, or write it where a name is plainly meant, as in `unsafe = …` or `x.unsafe`
+11 |   async x = 1
+   |   ^^^^^
+  = help: `async` left the keyword list in Voltaic 4 and is an ordinary name except directly before what its construct takes: rename it here, or write it where a name is plainly meant, as in `async = …` or `x.async`
 

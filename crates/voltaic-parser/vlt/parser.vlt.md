@@ -17,7 +17,7 @@ import crate.expr.{parse_expr, parse_spine}
 import crate.item.{binds_a_value, const_decl, declares_an_operator, extern_block, foreign_class_block, import_decl, module_decl, operator_decl, own_type_class_block, pattern_synonym, test_decl, type_alias, value_decl, visibility}
 import crate.match_rows.{match_rows, one_scrutinee}
 import crate.pattern.{head_patterns, pattern_test}
-import crate.signature.{TypeStop, capture_type, clause, lend_names, signature_only, signature_receiverless, signature_unsigned, sole_equation_attributes}
+import crate.signature.{TypeStop, capture_type, clause, field_arrow, lend_names, signature_only, signature_receiverless, signature_unsigned, sole_equation_attributes}
 import crate.token.{inline_rust, unbrace}
 import crate.type_class.{class_decl, constraints, given_clause, instance_body, instance_decl, self_receiver}
 import crate.where_clause.{ensures_clause, where_predicates}
@@ -603,7 +603,7 @@ pub(crate) data Parser
       ty =
         | it.check (&TokenKind.Colon) =
           it.advance!
-          Some $ it.type_expr "expected a type after `:`"
+          Some $ field_arrow $ it.type_expr "expected a type after `:`"
         | _                             = None
       (it.expect (&TokenKind.Eq) "expected `=` in a binding")?
       valued = bound.is_irrefutable! and not it.opens_a_guard_list! and else_yields_a_value it

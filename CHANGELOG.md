@@ -496,6 +496,18 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   `target/voltaic/certificates/`, keyed by package, version, features, source text and
   compiler, or under `--cache <dir>`. Fixtures: vendored crates in
   `crates/voltaic-cli/tests/closure/`.
+- **#524 and #525 finished.** A parenthesised arrow in a local binding's ascription, a
+  module-scope value's type and a type alias is the `fn` pointer, as in a field, where it used
+  to be `VLT0136` (`run/arrow_ascription.vlt.md`); Lattice reads a written `fn(a) -> b` as the
+  arrow it is, so the ascription no longer warns `VLT1004`. The retired words are names
+  wherever their construct cannot stand: `extern` is the export marker only before its ABI
+  string, `unsafe` the 3.x construct only before an indented block, `class`, `instance` or
+  `extern` and after a signature's `:`, `impl` and `dyn` keywords only where a type begins,
+  and `union` and `static` only at the left margin, so `scaled dyn impl` and
+  `scaled extern unsafe` are calls and a field may be called `union`
+  (`run/keyword_freed.vlt.md`). `ui/retired_hatch_items.vlt.md` refuses the `extern` block,
+  `unsafe class` and `unsafe` function. `docs/GRAMMAR.md` regrades *Function pointers and
+  `Fn` bounds* `SUGARED`, as doc 141 §6.2 says.
 
 ## [3.1.0] - 2026-12-23
 

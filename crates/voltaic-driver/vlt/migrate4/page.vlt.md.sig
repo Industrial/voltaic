@@ -1,7 +1,7 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-migrate_text : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result<String, String> ! e) -> Outcome ! mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut hole + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + mut text + diverge + e @ path shared, page shared, rewrites shared, sidecar shared
-migrate_after : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result<String, String> ! e) -> &[(String, bool)] -> Outcome ! mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut hole + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + mut text + diverge + e @ path shared, page shared, rewrites shared, sidecar shared, history shared
+migrate_text : &Path -> &str -> &[Rewrite] -> (&Path -> &str -> Result<String, String> ! e) -> Outcome ! mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut hole + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + mut text + diverge + e @ path shared, page shared, rewrites shared, sidecar shared
+migrate_after : &Path -> &str -> &[Rewrite] -> (&Path -> &str -> Result<String, String> ! e) -> &[(String, bool)] -> Outcome ! mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut hole + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + mut text + diverge + e @ path shared, page shared, rewrites shared, sidecar shared, history shared
 reading_for : &str -> &[(String, bool)] -> Option<voltaic_lattice::PropagationReading> ! none @ name shared, ran shared
 rank : &str -> Option<usize> ! none @ name shared
 out_of_order : &str -> &[(String, bool)] -> Option<Refusal> ! none @ name shared, ran shared
@@ -9,10 +9,10 @@ ledger_path : &Path -> PathBuf @ path shared
 ledger_of : &Path -> Vec<(String, bool)> ! io @ path shared
 ledger_line : &str -> Option<(String, bool)> ! none @ line shared
 write_ledger : &Path -> &[(String, bool)] -> Result<(), String> ! fail String + io @ path shared, ran shared
-step : &Path -> &Rewrite -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<(String, Vec<Refusal>), Refusal> ! fail Refusal + mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut hole + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + diverge + e @ path shared, rewrite shared, page shared, sidecar shared
+step : &Path -> &Rewrite -> &str -> (&Path -> &str -> Result<String, String> ! e) -> Result<(String, Vec<Refusal>), Refusal> ! fail Refusal + mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut hole + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + diverge + e @ path shared, rewrite shared, page shared, sidecar shared
 relined : &str -> &str -> Vec<Refusal> -> Vec<Refusal> ! mut a + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + diverge @ was shared, now shared, sites shared
 moved_line : &[Hunk] -> usize -> usize ! mut grown + mut shrunk @ changes shared, line shared
-gated : &Path -> &Rewrite -> &str -> &str -> &Rewritten -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut head + mut hole + mut i + mut j + mut open + mut table + mut tail + diverge + e @ path shared, rewrite shared, page shared, before shared, done shared, text shared, sidecar shared
+gated : &Path -> &Rewrite -> &str -> &str -> &Rewritten -> &str -> (&Path -> &str -> Result<String, String> ! e) -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut head + mut hole + mut i + mut j + mut open + mut table + mut tail + diverge + e @ path shared, rewrite shared, page shared, before shared, done shared, text shared, sidecar shared
 moved_across : GateShape -> Refusal -> Refusal @ shape shared, refusal owned
 whole_file : String -> Refusal @ reason owned
 shaped : GateShape -> &[voltaic_diag::Code] -> &[(String, String)] -> &Path -> &str -> &str -> Gate @ shape shared, admits shared, renames shared, path owned, original shared, migrated owned
@@ -20,7 +20,7 @@ unbuilt : &Path -> &str -> &str -> bool @ path shared, original shared, migrated
 built : &Path -> &str -> Gate @ path shared, migrated shared
 shaped_rust : GateShape -> &[(String, String)] -> &str -> &str -> Gate @ shape shared, renames owned, before owned, after owned
 in_order : &str -> &str -> Gate @ before shared, after shared
-sidecar_kept : GateShape -> &[voltaic_diag::Code] -> &Rewritten -> &Path -> &str -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<(), Refusal> ! fail Refusal + mut hole + e @ shape shared, admits shared, done shared, path shared, before shared, after shared, sidecar shared
+sidecar_kept : GateShape -> &[voltaic_diag::Code] -> &Rewritten -> &Path -> &str -> &str -> (&Path -> &str -> Result<String, String> ! e) -> Result<(), Refusal> ! fail Refusal + mut hole + e @ shape shared, admits shared, done shared, path shared, before shared, after shared, sidecar shared
 without_dropped : &str -> &str -> &[String] -> String @ was shared, now shared, dropped shared
 without_gained : &str -> &str -> &[String] -> String @ now shared, was shared, dropped shared
 names_in_fact : &str -> &str -> bool @ line shared, name shared

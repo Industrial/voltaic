@@ -135,16 +135,29 @@ the only place that decides, so the parser and `retired`'s refusals read the sam
 
 A word is a name after `.`, `::` or `@`, and before a token that can only follow a name:
 `=`, `:`, `,`, a closing bracket, `.`, a binary operator, or a glued `!`. At the end of a
-line it is a name too, except `continue` and `return`, which stand alone, and `async`, `move` and
-`unsafe`, which open a block under them. `fn` is the keyword only before `(`, `as` only
+line it is a name too, except `continue` and `return`, which stand alone, and `async` and
+`move`, which open a block under them. `fn` is the keyword only before `(`, `as` only
 after an operand, and the declaration words `instance`, `newtype`, `errors`, `union`
-and `static` only at the start of a line or after `pub` or `unsafe`.
+and `static` only at the start of a line or after `pub` or `unsafe`; `union` and `static`
+only at the left margin, so a field may be called either.
+
+The words #524 and #525 retired read as their construct only where it can stand
+([doc 141 §5](<../../../docs/141 - Names, Records and Declarations.md#5-524--union-extern-static-move-to-the-rust-block-and-unsafe-q18>),
+[§6.1](<../../../docs/141 - Names, Records and Declarations.md#61-the-40-spelling>)).
+`extern` is the export marker only before its ABI string. `unsafe` is the 3.x construct
+only where one began: before an indented block, before `class`, `instance` or `extern`, and
+after the spaced `:`, `=>`, `const` or `async` of a signature. `impl` and `dyn` begin a
+type, so each is the keyword after a token a type follows (a spaced `:`, `->`, `&`, `mut`,
+a lifetime, `(`, `<`, `,`, `[`, `+`, `=>`) or before a capitalised name, `Self`, a
+lifetime or `for`, and a name everywhere else, as in `scaled dyn impl` and the label's
+value in `Cell union: impl`.
 
 ```voltaic
 pub contextual_keywords : &[Token] -> Vec Token
 contextual_keywords toks =
   out : Vec Token = Vec.new!
   at : usize      = 0
+  depth : usize   = 0
   loop
     Some token = toks.get at else break
     mut shown = token.clone!
@@ -152,13 +165,17 @@ contextual_keywords toks =
       | at == 0 = None
       | _       = toks.get (at - 1)
     after = toks.get (at + 1)
-    | &token.kind is TokenKind.Ident text and Keyword.contextual text is Some word and reads_as_keyword word before after =
+    | &token.kind is TokenKind.Ident text and Keyword.contextual text is Some word and reads_as_keyword word before after (toks.get (at + 2)) (depth == 0) =
       shown.kind = TokenKind.Kw word
-    | &token.kind is TokenKind.Str { parts, raw }                                                                         =
+    | &token.kind is TokenKind.Str { parts, raw }                                                                                                          =
       shown.kind = TokenKind.Str
         parts: contextual_parts parts
         raw: raw.clone!
-    | _                                                                                                                   = ()
+    | token.kind == TokenKind.Indent                                                                                                                       =
+      depth += 1
+    | token.kind == TokenKind.Dedent                                                                                                                       =
+      depth = depth.saturating_sub 1
+    | _                                                                                                                                                    = ()
     out.push shown
     at += 1
   out
@@ -173,15 +190,46 @@ contextual_parts parts =
     | _                                       = out.push $ part.clone!
   out
 
-reads_as_keyword : Keyword -> Option (&Token) -> Option (&Token) -> bool
-reads_as_keyword word before after =
+reads_as_keyword : Keyword -> Option (&Token) -> Option (&Token) -> Option (&Token) -> bool -> bool
+reads_as_keyword word before after beyond margin =
   member     = before.is_some_and (b -> b.kind is TokenKind.Dot or TokenKind.ColonColon or TokenKind.At or TokenKind.AtAt)
   line_start = before.is_none! or before.is_some_and heads_a_declaration
   loose_as   = word == Keyword.As and not before.is_some_and (b -> ends_an_operand $ &b.kind)
   stray      = declaration_word word and not line_start
-  | member or loose_as or stray = false
-  | word == Keyword.Fn          = after.is_some_and (n -> n.kind == TokenKind.LParen)
-  | _                           = after.is_some_and (n -> not ends_a_name word n)
+  indented   = word is Keyword.Union or Keyword.Static and not margin
+  | member or loose_as or stray or indented = false
+  | word == Keyword.Fn                      = after.is_some_and (n -> n.kind == TokenKind.LParen)
+  | word == Keyword.Extern                  = after.is_some_and (n -> n.kind is TokenKind.Str { .. })
+  | word == Keyword.Unsafe                  = unsafe_construct before after beyond
+  | word is Keyword.Impl or Keyword.Dyn     = after.is_some_and (n -> not ends_a_name word n) and (before.is_some_and type_follows or after.is_some_and begins_a_bound)
+  | _                                       = after.is_some_and (n -> not ends_a_name word n)
+
+unsafe_construct : Option (&Token) -> Option (&Token) -> Option (&Token) -> bool
+unsafe_construct before after beyond =
+  indents = beyond.is_some_and (n -> n.kind == TokenKind.Indent)
+  block   = after.is_some_and (n -> n.kind == TokenKind.Indent or n.kind == TokenKind.Newline and indents)
+  heads   = after.is_some_and (n -> n.kind == TokenKind.Kw Keyword.Class or spelled n (&["instance", "extern"]))
+  typed   = before.is_some_and (b -> ascribes b or b.kind == TokenKind.FatArrow or spelled b (&["const", "async"]))
+  block or heads or typed
+
+type_follows : &Token -> bool
+type_follows b =
+  opens = b.kind is TokenKind.Arrow or TokenKind.FatArrow or TokenKind.Amp or TokenKind.Label _ or TokenKind.LParen or TokenKind.Lt or TokenKind.Comma or TokenKind.LBracket or TokenKind.Plus
+  opens or ascribes b or spelled b (&["mut"])
+
+ascribes : &Token -> bool
+ascribes b = b.kind == TokenKind.Colon and b.ws_before
+
+begins_a_bound : &Token -> bool
+begins_a_bound n =
+  | n.kind is TokenKind.Kw (Keyword.SelfType) or TokenKind.Label _ = true
+  | &n.kind is TokenKind.Ident text                                = text == "for" or text.chars!.next!.is_some_and (c -> c.is_uppercase!)
+  | _                                                              = false
+
+spelled : &Token -> &[&str] -> bool
+spelled t words =
+  | &t.kind is TokenKind.Ident text = words.contains (&text.as_str!)
+  | _                               = false
 
 declaration_word : Keyword -> bool
 declaration_word word = word is Keyword.Instance or Keyword.Newtype or Keyword.Errors or Keyword.Union or Keyword.Static
@@ -202,7 +250,7 @@ ends_an_operand kind =
 
 ends_a_name : Keyword -> &Token -> bool
 ends_a_name word n =
-  | n.kind is TokenKind.Newline or TokenKind.Dedent or TokenKind.Eof                                                                                   = not (word is Keyword.Continue or Keyword.Return or Keyword.Async or Keyword.Unsafe or Keyword.Move)
+  | n.kind is TokenKind.Newline or TokenKind.Dedent or TokenKind.Eof                                                                                   = not (word is Keyword.Continue or Keyword.Return or Keyword.Async or Keyword.Move)
   | n.kind is TokenKind.Bang                                                                                                                           = not n.ws_before
   | n.kind is TokenKind.Eq or TokenKind.ColonEq or TokenKind.Colon or TokenKind.Comma or TokenKind.Semi or TokenKind.Dot or TokenKind.Question         = true
   | n.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace or TokenKind.FatArrow or TokenKind.Dollar                                     = true

@@ -399,13 +399,19 @@ fn the_generated_rust_always_parses() {
   // added three: `examples/extern_export.vlt.md` and
   // `examples/unsafe_class.vlt.md` hold their hatched items in `rust """`
   // items, and `crates/voltaic-cli/tests/ui/macro_ambiguous.vlt.md` is counted
-  // with them, so the ceiling is 7 files × 9 inputs, 63.
+  // with them, so the ceiling was 7 files × 9 inputs, 63. Batch 9 (#798) gave
+  // `examples/constants.vlt.md` a `rust """` item and #818 added
+  // `crates/voltaic-cli/tests/ui/retired_bare_empty_call.vlt.md`, which holds
+  // one, so the ceiling is 9 files × 9 inputs, 81. #817 crossed the old 63 with
+  // a fixture that only *named* the fence in its prose; the prose now says
+  // `rust` block, because a file the skip excuses for a mention is the widening
+  // the ceiling exists to catch.
   assert!(
-    (12..=63).contains(&fenced),
-    "expected 12 to 63 fence-carrying inputs to be skipped, not {fenced}. Below \
+    (12..=81).contains(&fenced),
+    "expected 12 to 81 fence-carrying inputs to be skipped, not {fenced}. Below \
      12 the corpus has lost its inline Rust or the sweep stopped reaching it; \
-     above 63 the skip is excusing something that carries no fence, because 63 \
-     is every input the seven fence-carrying files produce."
+     above 81 the skip is excusing something that carries no fence, because 81 \
+     is every input the nine fence-carrying files produce."
   );
 }
 
