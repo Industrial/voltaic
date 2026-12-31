@@ -148,10 +148,10 @@ trial_text text nth prefix rest braced =
     | line.starts_with "import " =
       at = seen
       seen += 1
-      | at == nth =
-        | not rest.is_empty! = out.push $ import_line prefix rest braced
-        continue
-    out.push $ line.to_string!
+      | at == nth and not rest.is_empty! = out.push $ import_line prefix rest braced
+      | at == nth                        = ()
+      | _                                = out.push $ line.to_string!
+    | _                          = out.push $ line.to_string!
   joined = out.join "\n"
   format "{joined}\n"
 

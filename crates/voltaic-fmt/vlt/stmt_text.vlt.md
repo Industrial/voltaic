@@ -12,7 +12,7 @@ import voltaic_lexer.{Trivia, TriviaKind, attribute_spelling}
 import crate.expr_text.expr_text
 import crate.format.{ArityScope, worded}
 import crate.instance_text.{class_block_instance, continues_its_line, items_text}
-import crate.item_text.{bare_block, guard_arm, inline_body, item_text, opens_a_block}
+import crate.item_text.{bare_block, broken_record, guard_arm, inline_body, item_text, opens_a_block}
 import crate.pattern_text.{binding_pattern_text, pattern_text}
 import crate.type_text.type_text
 
@@ -237,8 +237,9 @@ case_text scrutinee arms indent source =
     body =
       | &arm.body is Expr.Block { label = None, body, .. }                                                                            = format " =\n{(block_text body (indent + 1) source)}"
       | &arm.body is Expr.Block { label = Some _, .. }                                                                                = format " =\n{(indent_text (indent + 1))}{(code_text (&arm.body) (indent + 1) source)}"
+      | at != last and crate.expr_text.labelled_record (&arm.body) and (code_text (&arm.body) indent source).contains '\n'            = format " =\n{(indent_text (indent + 1))}{(code_text (&arm.body) (indent + 1) source)}"
       | &arm.body is other and (continues_its_line source (other.span!.0) or on_its_row other (at == last and arm.trailing.is_some!)) = format " = {(code_text other indent source)}"
-      | &arm.body is other                                                                                                            = format " =\n{(indent_text (indent + 1))}{(code_text other (indent + 1) source)}"
+      | _                                                                                                                             = format " =\n{(indent_text (indent + 1))}{(code_text (&arm.body) (indent + 1) source)}"
     comment = (comment_text $ &arm.trailing).map_or String.new! (c -> format "  {c}")
     rows.push (format "{pad}| {head}", Some $ format "{body}{comment}")
   aligned_rows $ rows
@@ -457,8 +458,8 @@ ladder_rows expr indent source rows =
 
 pub(crate) ladder_arm : &Block -> bool -> usize -> &str -> String
 ladder_arm body last indent source =
-  | bare_block body is None and body.stmts.as_slice! is [only] and only.leading.is_empty! and on_its_row (&only.expr) (last and only.trailing.is_some!) = format " = {(inline_body body indent source)}"
-  | _                                                                                                                                                   = guard_arm body indent source
+  | bare_block body is None and body.stmts.as_slice! is [only] and only.leading.is_empty! and on_its_row (&only.expr) (last and only.trailing.is_some!) and not (broken_record body last indent source) = format " = {(inline_body body indent source)}"
+  | _                                                                                                                                                                                                   = guard_arm body last indent source
 
 pub(crate) chained_row : &Block -> Option (&Expr)
 chained_row block =

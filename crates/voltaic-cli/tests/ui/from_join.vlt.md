@@ -6,14 +6,14 @@ the `.vlt`, naming both types. `ParseError` converts into `ReadError` through it
 row, so `read` is fine.
 
 ```voltaic
-errors ParseError
-  Empty  "empty"
+data ParseError
+  = Empty "empty"
 
-errors LoadError
-  Missing  "missing"
+data LoadError
+  = Missing "missing"
 
-errors ReadError
-  from ParseError as Parse  "parse: {0}"
+data ReadError
+  = Parse from ParseError "parse: {0}"
 
 parse : &str -> Result u8 ParseError
 parse s = s.parse!.map_err (_ -> ParseError.Empty)

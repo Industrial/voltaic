@@ -1,0 +1,7 @@
+error[VLT0118]: `with` is retired
+  --> retired_with.vlt.md:9:3
+  |
+9 |   with v = o.map
+  |   ^^^^
+  = help: a handler is `do h` with the block below it, and a callback bind `with v = o.map` is the lambda it stands for, `o.map (v -> …)`. `voltaic migrate` respells it
+

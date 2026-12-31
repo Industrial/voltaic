@@ -62,22 +62,22 @@ diff_command args =
   | words.is_empty! = Err $ "error: `diff --semantic` needs the base revision to compare with".to_string!
   | _               =
     base = words.remove 0
-    here = (std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}"))?
-    root = (repository_root $ &here)?
-    wanted = (narrowing (&root) (&here) $ words.as_slice!)?
-    files = (changed_files (&root) (&base) $ wanted.as_slice!)?
+    here = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
+    root = repository_root $ &here
+    wanted = narrowing (&root) (&here) $ words.as_slice!
+    files = changed_files (&root) (&base) $ wanted.as_slice!
     dirs : Vec String = Vec.new!
     each = files.iter!
     loop
       Some file = each.next! else break
       dir = (Path.new file).parent!.map_or String.new! (p -> p.display!.to_string!)
       | not dirs.contains (&dir) = dirs.push dir
-    scratch        = (checkout_base (&root) "diff" (&base) $ dirs.as_slice!)?
+    scratch        = checkout_base (&root) "diff" (&base) $ dirs.as_slice!
     rows : Vec Row = Vec.new!
     it1 = files.iter!
     loop
       Some file = it1.next! else break
-      found = (classified file (&scratch.join file) $ &root.join file)?
+      found = classified file (&scratch.join file) $ &root.join file
       rows.extend found
     | json =
       show $ &document rows.as_slice!
@@ -105,8 +105,8 @@ narrowing root here named =
 
 changed_files : &Path -> &str -> &[String] -> Result (Vec String) String
 changed_files root base wanted =
-  differ           = (git root $ &["diff", "--name-only", base, "--"])?
-  fresh            = (git root $ &["ls-files", "--others", "--exclude-standard"])?
+  differ           = git root $ &["diff", "--name-only", base, "--"]
+  fresh            = git root $ &["ls-files", "--others", "--exclude-standard"]
   out : Vec String = Vec.new!
   it = differ.lines!.chain fresh.lines!
   loop
@@ -133,21 +133,21 @@ side path =
   | not path.exists! = Ok (Side hashes: Vec.new! texts: Vec.new! normalised: Vec.new! interface: Interface.default!)
   | _                =
     shown      = path.display!.to_string!
-    raw        = ((std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}"))?
+    raw        = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
     text       = voltaic_driver.voltaic_text path raw
-    hashes     = ((voltaic_driver.hash_file path).map_err (e -> format "error: {e}"))?
-    spans      = ((voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
+    hashes     = (voltaic_driver.hash_file path).map_err (e -> format "error: {e}")
+    spans      = (voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}")
     texts      = (spans.iter!.map (s -> (s.0.clone!, slice_of (&text) s.1))).collect!
-    forms      = ((voltaic_driver.normalise_at path $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
+    forms      = (voltaic_driver.normalise_at path $ &text).map_err (e -> format "error: {shown} does not parse: {e}")
     normalised = (forms.into_iter!.map (n -> (n.name, n.text))).collect!
-    sidecar    = (crate.sig_command.built $ &path.to_path_buf!)?
+    sidecar    = crate.sig_command.built $ &path.to_path_buf!
     interface  = read_interface $ &voltaic_driver.sidecar_text (voltaic_lattice.render_sidecar $ &sidecar) path
     Ok (Side hashes: hashes texts: texts normalised: normalised interface: interface)
 
 classified : &str -> &Path -> &Path -> Result (Vec Row) String
 classified file old_path new_path =
-  was = (side old_path)?
-  now = (side new_path)?
+  was = side old_path
+  now = side new_path
   findings = compare_interfaces file (&was.interface) $ &now.interface
   rows = Vec.new!
   removed : Vec (&DefinitionHash) = Vec.new!

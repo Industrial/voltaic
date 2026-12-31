@@ -1,5 +1,5 @@
 -- Industrial/voltaic#624: `Conn` is an alias of `Db` in the sibling file, so the two names are one type and the program is valid Rust. Lattice reads the sibling's alias as it reads the file's own, so the conflict between the two names is gone and the holes take `Db`.
-import crate::caps::{Conn, Db}
+import crate.caps.{Conn, Db}
 
 data Eff a e r = Eff a (Option e) (Vec r)
 
@@ -7,10 +7,10 @@ and_then : Eff a e r -> (a -> Eff b e r) -> Eff b e r
 and_then first next = next first.0
 
 load : u32 -> Eff u32 String Db
-load n = Eff (n + 1) None (vec! \-> Db)
+load n = Eff (n + 1) None (vec Db)
 
 link : u32 -> Eff u32 String Conn
-link n = Eff n None (vec! \-> Db)
+link n = Eff n None (vec Db)
 
 aliased : u32 -> Eff u32 _ _
 aliased n = and_then (load n) link

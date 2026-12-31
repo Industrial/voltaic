@@ -11,5 +11,5 @@ negate n = 0 - n
 
 main : ()
 main =
-  println! \-> "{(add 1 2)}"
+  print "{(add 1 2)}"
   ()

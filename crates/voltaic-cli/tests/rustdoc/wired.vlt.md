@@ -6,10 +6,10 @@ Every command that judges a file reads the imported signatures (#45, leaf
 only typed anchor is the call into `probe`; `made` is written.
 
 ```voltaic
-import probe::Point
+import probe.Point
 
-pub read s = probe::parse s
+pub read s = probe.parse s
 
 pub made : f64 -> Point
-made x = Point::new x 2.0
+made x = Point.new x 2.0
 ```

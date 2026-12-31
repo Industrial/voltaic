@@ -285,7 +285,7 @@ handler_problems found =
       related: Vec.new!)
     | &h.handled is Some named and h.effects.is_empty! = open.push (Unresolved
       name: format "an effect is a `class` whose members take `&Self` or `&mut Self`, and a handler is a value of a type with an instance of one. Write the instance for `{named}`, as in `log (h {named}) message = …` (#135)."
-      shown: format "`{named}` has an instance of no effect, so this `with` handles nothing"
+      shown: format "`{named}` has an instance of no effect, so this `do` handles nothing"
       span: h.binder
       code: Code.HandlerShape
       related: Vec.new!)

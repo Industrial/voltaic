@@ -1,6 +1,6 @@
 announce : ()
 announce =
-  println! \-> "ready"
+  print "ready"
   ()
 
 main : ()

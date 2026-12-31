@@ -1,0 +1,21 @@
+error[VLT0118]: `&&` is retired
+  --> retired_logical_operators.vlt.md:8:14
+  |
+8 | both a b = a && b
+  |              ^^
+  = help: write `and`: `a and b` is `a && b`. `voltaic migrate` respells it
+
+error[VLT0118]: `||` is retired
+  --> retired_logical_operators.vlt.md:11:16
+   |
+11 | either a b = a || b
+   |                ^^
+  = help: write `or`: `a or b` is `a || b`, and after `is` bracket the test, `(x is A) or y`. `voltaic migrate` respells it
+
+error[VLT0118]: a prefix `!` is retired
+  --> retired_logical_operators.vlt.md:14:13
+   |
+14 | neither a = !a
+   |             ^
+  = help: write `not`: `not done` is `!done`, and `not (a == b)` brackets a comparison. `voltaic migrate` respells it
+

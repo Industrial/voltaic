@@ -15,4 +15,4 @@ chosen : &[(voltaic_ast::Span, voltaic_ast::Span)] -> Vec<(voltaic_ast::Span, vo
 bare_arguments : &str -> &[(voltaic_ast::Span, voltaic_ast::Span)] -> String ! mut floor @ text shared, found shared
 placed : &[(voltaic_ast::Span, voltaic_ast::Span)] -> Vec<((voltaic_ast::Span, voltaic_ast::Span), voltaic_ast::Span)> ! mut floor + mut removed @ found shared
 BORROW : Rewrite
-hash vh1:5e066d78db765eac5f9581ee9920f7137ea6b64078ca659eda471968eae0a79f BORROW
+hash vh1:40b6defb029d99e08832838d22266b56a17999eb180b797738e41ad2ad7799da BORROW

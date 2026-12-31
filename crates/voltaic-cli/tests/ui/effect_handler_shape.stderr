@@ -1,8 +1,8 @@
-error[VLT0710]: `Silent` has an instance of no effect, so this `with` handles nothing
+error[VLT0710]: `Silent` has an instance of no effect, so this `do` handles nothing
   --> effect_handler_shape.vlt.md:21:3
    |
-21 |   with Silent
-   |   ^^^^
+21 |   do Silent
+   |   ^^
   = help: an effect is a `class` whose members take `&Self` or `&mut Self`, and a handler is a value of a type with an instance of one. Write the instance for `Silent`, as in `log (h Silent) message = …` (#135).
 
 error[VLT0709]: `greet` needs `Log`, and nothing here handles it

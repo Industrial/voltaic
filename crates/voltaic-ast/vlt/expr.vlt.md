@@ -270,7 +270,7 @@ pub data Expr
             | lhs.as_ref! is Expr.Binary { op, lhs = first, rhs = second, .. } and op.compare_method!.is_some! = (first.as_ref!, vec (*op, second.as_ref!))
             | _                                                                                                =
               break 'done None
-          shared = found.1.last!.1
+          shared = ~found.1.last!.1
           | shared.span! != middle.span! or shared != middle.as_ref! = None
           | _                                                        =
             found.1.push (*last, right.as_ref!)

@@ -603,19 +603,17 @@ surrounding program toks source =
   it = program.items.iter!
   loop
     Some item = it.next! else break
-    | (named_of item).is_some!                          =
-      continue
-    | item is Item.Test _                               =
-      continue
-    | item is Item.Fn decl and decl.name.text == "main" =
-      continue
-    | item is Item.InlineRust _ or Item.Extern _        =
-      escaped = true
-    span = item.span!
-    text.push_str ((source.get (span.0..span.1)).unwrap_or "")
-    text.push '\n'
-    | escapes toks span =
-      escaped = true
+    | (named_of item).is_some!                          = ()
+    | item is Item.Test _                               = ()
+    | item is Item.Fn decl and decl.name.text == "main" = ()
+    | _                                                 =
+      | item is Item.InlineRust _ or Item.Extern _ =
+        escaped = true
+      span = item.span!
+      text.push_str ((source.get (span.0..span.1)).unwrap_or "")
+      text.push '\n'
+      | escapes toks span =
+        escaped = true
   (text, escaped)
 ```
 
@@ -632,10 +630,9 @@ imported program =
     | item is Item.Import decl =
       words : Vec String = (((decl.path.split not_word).filter (w -> not w.is_empty!)).map str.to_string).collect!
       root = words.first!.cloned!.unwrap_or_default!
-      | root == "std" or root == "core" or root == "alloc" =
-        continue
-      found.extend words
-      | &decl.alias is Some alias = found.push alias.text.clone!
+      | not (root == "std" or root == "core" or root == "alloc") =
+        found.extend words
+        | &decl.alias is Some alias = found.push alias.text.clone!
   found
 
 imports_its_crate : &Item -> bool

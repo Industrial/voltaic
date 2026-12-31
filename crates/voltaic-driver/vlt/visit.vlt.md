@@ -57,6 +57,7 @@ pub data Pass
   | Cursors (&'a RefCell (Vec Expr))
   | Dotted &'a crate.dotted.DotScope
   | Culled (&'a RefCell (Vec Expr))
+  | Retired (&'a RefCell (Vec Expr))
 ```
 
 The traversal over declarations. `rewrite_item` enters functions, the methods of
@@ -355,6 +356,7 @@ apply_pass e pass =
   | pass is Pass.Culled found        = crate.culled.culled_site e found
   | pass is Pass.Locals _            = ()
   | pass is Pass.Arrays found        = crate.mutable.array_site e found
+  | pass is Pass.Retired found       = crate.retired.retired_site e found
 ```
 
 `blank_number` is the one hook that lives here: it replaces a numeric literal's text,

@@ -1328,8 +1328,8 @@ const WITNESSES: &[Covers] = &[
   // --- user-declared effects (#135) ---
   Covers {
     row: "User-declared effects",
-    spelling: "`with Console`, then the code it handles indented below it",
-    witness: Witness::Toks(&["with", "«id»", "«nl»"]),
+    spelling: "`do Console`, then the code it handles indented below it (`with Console` until batch 10, #526)",
+    witness: Witness::Toks(&["do", "«id»", "«nl»"]),
   },
   // --- one-shot effects (#549): the word and the frame and answer it heads.
   // `resume` alone would be satisfied by a function of that name. ---

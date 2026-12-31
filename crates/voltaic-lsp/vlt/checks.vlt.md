@@ -86,7 +86,7 @@ pub(crate) Checks.start : Outbox Message -> Duration -> Self
 Checks.start outbox debounce =
   pair   = mpsc.channel!
   queue  = pair.1
-  handle = std.thread.spawn $ move -> work queue outbox debounce
+  handle = std.thread.spawn $ -> work queue outbox (debounce@owned)
   Checks
     jobs: Some pair.0
     worker: Some handle

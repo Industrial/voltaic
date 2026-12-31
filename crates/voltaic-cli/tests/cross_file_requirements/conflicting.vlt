@@ -1,6 +1,6 @@
 -- Industrial/voltaic#624: the requirement conflict of `mixed.vlt`, with the composed functions' signatures in the sibling `effects.vlt` rather than in this file. The holes take what does unify, and the mismatch is rustc's `E0271` at `tick`.
-import crate::caps::{Clock, Db}
-import crate::effects::{Eff, and_then, load, tick}
+import crate.caps.{Clock, Db}
+import crate.effects.{Eff, and_then, load, tick}
 
 mixed : u32 -> Eff u32 _ _
 mixed n = and_then (load n) tick

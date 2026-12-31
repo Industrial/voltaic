@@ -11,6 +11,6 @@ main =
   print "{seen | ?}"
   ages = {n: n * 10 | n in xs, n > 1}
   print "{ages | ?}"
-  hashed = {c | c in xs} : std::collections::HashSet i32
+  hashed = {c | c in xs} : std.collections.HashSet i32
   print "{(.len hashed)}"
 ```

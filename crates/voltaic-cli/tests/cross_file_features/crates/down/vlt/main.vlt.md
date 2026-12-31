@@ -8,14 +8,14 @@ passed to `up`'s open-record function. Then it prints what `up` did with them in
 own files.
 
 ```voltaic
-import up::door::{Closed, Door}
-import up::measure::{m, s}
-import up::named::greet
-import up::monad::both
-import up::result_monad::Monad
-import up::shape::Shape
-import up::square::Square
-import up::wrap::Shouted
+import up.door.{Closed, Door}
+import up.measure.{m, s}
+import up.named.greet
+import up.monad.both
+import up.result_monad.Monad
+import up.shape.Shape
+import up.square.Square
+import up.wrap.Shouted
 
 class Label
   label : &Self -> String
@@ -54,30 +54,30 @@ main =
   print "{(s.label!)}"
   print "{(both (Some 1) (Some 2)) | ?}"
   print "{(checked (Ok 1) (Ok 2)) | ?}"
-  refused : Result u8 String = Err $ String::from "no"
-  print "{(up::result_monad::checked (Ok 1) refused) | ?}"
+  refused : Result u8 String = Err $ String.from "no"
+  print "{(up.result_monad.checked (Ok 1) refused) | ?}"
   door : Door Closed = Door {
-    name = String::from "back",
+    name = String.from "back",
     opened = 2,
   }
   opened = door.open!
   print "{opened.name} {opened.opened}"
-  near = up::uses::shut $ String::from "front"
+  near = up.uses.shut $ String.from "front"
   ajar = near.open!
   print "{ajar.name} {ajar.opened}"
-  named = Name $ String::from "down"
+  named = Name $ String.from "down"
   print "{named}"
-  hello = up::uses::greeting ()
+  hello = up.uses.greeting!
   print "{hello}"
-  print "{(up::uses::described 7)}"
-  sprint = up::measure::speed (100.0 m) (10.0 s)
+  print "{(up.uses.described 7)}"
+  sprint = up.measure.speed (100.0 m) (10.0 s)
   pace = 1500.0 m / 300.0 s
-  lap = up::uses::lap ()
+  lap = up.uses.lap!
   print "{sprint.0} {pace.0} {lap.0}"
   city = City {
-    name = String::from "Utrecht",
+    name = String.from "Utrecht",
     people = 1,
   }
-  print "{(greet (&city))} {(up::uses::greeted ())}"
+  print "{(greet (&city))} {(up.uses.greeted!)}"
   ()
 ```

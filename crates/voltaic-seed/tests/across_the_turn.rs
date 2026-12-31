@@ -278,7 +278,12 @@ fn the_g4_blob_and_the_tree_agree_on_the_examples() {
 /// Doc 142 §5.2 step 8: the g4 blob is the tree too, over every ported crate.
 ///
 /// The g4 blob reads the 3.x spelling beside the 4.0 one, so it is held to every
-/// crate whatever its `seed/GENERATION` column says.
+/// crate whatever its `seed/GENERATION` column says. Since batch 10 the tree
+/// refuses the retired spellings with `VLT0118` and the committed blob, built
+/// before it, does not: the two still agree because every crate is written in
+/// the 4.0 spelling, which both read alike. The refresh that makes the blob
+/// refuse them too is the integrator's g4 chain refresh (doc 138 §3.5, batch
+/// 10), not this test's.
 #[test]
 fn the_g4_blob_and_the_tree_agree_on_every_ported_crate() {
   let root = workspace_root();

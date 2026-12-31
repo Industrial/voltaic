@@ -27,7 +27,7 @@ data_text decl known =
       | decl.constructors.as_slice! is [only] and only.name.text == decl.name.text =
         held =
           | &only.fields is ConstructorFields.Record named = record named (&inner) true
-          | _                                              = (payload (&only.fields) $ &inner)?
+          | _                                              = payload (&only.fields) $ &inner
         Ok $ declared name (&decl.generics) (&held.ty) $ &held.guard
       | _                                                                          =
         | decl.constructors.is_empty! = Err $ String.from "a type with no constructors is not printed"
@@ -127,7 +127,7 @@ alias_text decl known =
   | _                   =
     params = alias_params decl
     inner = within known $ params
-    held = (shape_of (&decl.ty.text) $ &inner)?
+    held = shape_of (&decl.ty.text) $ &inner
     name = plain $ &decl.name.text
     shown : Vec String = (params.iter!.map (word -> word.to_uppercase!)).collect!
     Ok $ declared name shown (&held.ty) $ &held.guard

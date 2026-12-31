@@ -66,14 +66,13 @@ lift_as source path verify idiomatic =
       return Ok $ finish rendered count false (Some $ String.from "the round trip did not settle") ""
     built = ~build (&rendered.text) path
     | built is Err offset =
-      | narrow (&rendered.marks) offset $ &mut state =
-        continue
-      Some index = owner (&rendered.regions) offset $ forced.as_slice! else return Ok $ finish rendered count false (Some $ String.from "the lifted file does not build") ""
-      range = file.items[index].span!.byte_range!
-      | plain_range (&mut state) range.start range.end =
-        continue
-      forced[index] = Some $ String.from "its lifted form does not build"
-      ()
+      | narrow (&rendered.marks) offset $ &mut state = ()
+      | _                                            =
+        Some index = owner (&rendered.regions) offset $ forced.as_slice! else return Ok $ finish rendered count false (Some $ String.from "the lifted file does not build") ""
+        range = file.items[index].span!.byte_range!
+        | not plain_range (&mut state) range.start range.end =
+          forced[index] = Some $ String.from "its lifted form does not build"
+          ()
     | _                   =
       Ok generated = built else return Ok $ finish rendered count false None ""
       Ok emitted = syn.parse_file $ &generated else return Ok $ finish rendered count false (Some $ String.from "the generated Rust does not parse") ""
@@ -209,9 +208,9 @@ render source file forced stmts =
         | with_members is Ok lines and held.is_some! =
           data_text[pair.0] = Some lines
           lifted_types.push name
-          Some index = partner else continue
-          absorbed[index] = true
-          data_impl[pair.0] = Some index
+          | partner is Some index =
+            absorbed[index] = true
+            data_impl[pair.0] = Some index
         | with_members is Ok lines                   =
           data_text[pair.0] = Some lines
           lifted_types.push name
@@ -246,7 +245,7 @@ render source file forced stmts =
     range = item.span!.byte_range!
     gap   = slice source from range.start
     from  = range.end
-    out.push_str (&(gap_text $ &gap)?)
+    out.push_str $ &gap_text (&gap)
     | absorbed[index] or constructor_import item lifted_types.as_slice! = ()
     | _                                                                 =
       start = out.len!
@@ -287,10 +286,10 @@ render source file forced stmts =
   lead =
     | monadic = crate.idiom.PRELUDE
     | _       = ""
-  shift = lead.len!
-  text  = format "{lead}{(out.trim_end!)}\n"
-  regions := (regions.into_iter!.map (r -> (r.0, r.1 + shift, r.2 + shift))).collect!
-  marks := (marks.into_iter!.map (m -> (m.0 + shift, m.1 + shift, m.2))).collect!
+  shift   = lead.len!
+  text    = format "{lead}{(out.trim_end!)}\n"
+  regions = (regions.into_iter!.map (r -> (r.0, r.1 + shift, r.2 + shift))).collect!
+  marks   = (marks.into_iter!.map (m -> (m.0 + shift, m.1 + shift, m.2))).collect!
   Ok (Rendered text: text hatches: hatches marks: marks regions: regions kept: kept)
 
 first_impl : &syn.File -> &str -> Option usize

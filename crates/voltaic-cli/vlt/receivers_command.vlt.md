@@ -93,7 +93,7 @@ classes_pass path source dry_run wide =
   | edits.is_empty!    = Ok (0, String.new!)
   | not settled source = Err $ String.from "not a formatter fixpoint before the respell"
   | _                  =
-    migrated = (gated path source $ edits)?
+    migrated = gated path source $ edits
     | not dry_run =
       (replace path (&migrated))?
       | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
@@ -196,7 +196,7 @@ receivers_data path source dry_run =
         | gated path source (&other) is Err why = left.push $ format "`{name}`: respelling is refused: {why}"
     | chosen.is_empty! =
       return Ok (0, left)
-    migrated = (gated path source $ chosen)?
+    migrated = gated path source $ chosen
     | not dry_run =
       (replace path (&migrated))?
       | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path

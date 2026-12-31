@@ -32,7 +32,11 @@ fn program(path: &Path) -> voltaic_ast::Program {
     path,
     std::fs::read_to_string(path).expect("should read the program"),
   );
-  voltaic_parser::parse_source(&source).expect("the program should parse")
+  let mut program = voltaic_driver::parse_at(path, &source).expect("the program should parse");
+  // The analysis resolves a dotted owner, `Port.parse`, to the path it names, as
+  // every build does; the bare parser leaves it a field read.
+  let _ = voltaic_driver::analyse_at(&mut program, path);
+  program
 }
 
 fn scratch(tag: &str) -> PathBuf {

@@ -104,6 +104,10 @@ cd "$(dirname "$0")"
 #   `synonym`'s output as it writes it. Writing a synonym out keeps the column the
 #   equations' `=` were aligned to, which the formatter re-aligns; `migrate4_culled.rs`
 #   compares the page byte for byte.
+# - `crates/voltaic-cli/tests/migrate4/retired/retired_with.migrated.vlt.md` (#526):
+#   `with`'s output as it writes it. The lambda stays on the line under the `=` it
+#   was written under, which the formatter joins onto the `=` line;
+#   `migrate4_retired.rs` compares the page byte for byte.
 # - `crates/voltaic-lsp/tests/navigate/dotted.vlt.md`: its last code block has no
 #   closing fence, so the page's trailing newline is not the formatter's to keep.
 # - `crates/voltaic-lsp/tests/evaluate/inner_shapes.vlt.md`: its record literal is
@@ -116,7 +120,7 @@ cd "$(dirname "$0")"
 # `g4`; a crate still `g2` keeps its 3.x source as it is until it crosses. The
 # fixtures outside the crates' `vlt/` are checked whatever their spelling.
 EXCLUDE='^(crates/voltaic-cli/tests/migrate/v2|crates/voltaic-cli/tests/fmt_literate|crates/voltaic-driver/tests/literate|crates/voltaic-lsp/tests/literate|crates/voltaic-cli/tests/ui|crates/voltaic-cli/tests/cross_file_features|crates/voltaic-cli/tests/edition|crates/voltaic-driver/tests/edition|crates/voltaic-cli/tests/hash|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures|crates/voltaic-seed/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/(syntax|column_in_line)\.vlt$|^crates/voltaic-cli/tests/check/literate\.vlt\.md$|^crates/voltaic-lsp/tests/navigate/shapes\.vlt(\.md)?$|^tests/skeleton/shapes\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern|short_lambdas|leading_dot_list_argument)\.vlt$|^crates/voltaic-cli/tests/migrate/(attributes|generation_one|data_old|unformatted|export_pub|interpolation|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|compound|pipeline|type_arguments|assoc_generic|retired_self|retired_self_triple|do_block|mixed_hole|mixed_brace|mixed_literal)\.vlt$|^crates/voltaic-cli/tests/migrate/(headers|it|it_capture|it_pub|members[a-z_]*|receivers[a-z_]*|simplify)(\.migrated|\.simplified)?\.vlt$|^crates/voltaic-lattice/tests/modes/(record_fields|statement_forms)\.vlt|^crates/voltaic-cli/tests/(unread_callee/vlt/|lint/prefix_after_callee\.vlt)|^crates/voltaic-cli/tests/migrate4/shadow_[a-z]+(\.migrated)?\.vlt\.md$|^crates/voltaic-cli/tests/migrate4/headers/instances\.migrated\.vlt\.md$|^crates/voltaic-cli/tests/migrate4/culled/synonym\.migrated\.vlt\.md$|^crates/voltaic-lsp/tests/navigate/dotted\.vlt\.md$|^crates/voltaic-lsp/tests/evaluate/inner_shapes\.vlt\.md$'
-
+EXCLUDE="$EXCLUDE|^crates/voltaic-cli/tests/migrate4/retired/retired_with\\.migrated\\.vlt\\.md\$"
 NOT_G4="$(awk '!/^#/ && NF >= 3 && $3 != "g4" { print $1 }' seed/GENERATION | paste -sd '|')"
 if [ -n "$NOT_G4" ]; then
     EXCLUDE="$EXCLUDE|^crates/($NOT_G4)/vlt/"

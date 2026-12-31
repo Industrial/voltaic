@@ -12,7 +12,7 @@ run_all : &Pipeline -> u8 -> u8
 run_all pipeline x = pipeline.steps.iter!.fold x (acc f -> f acc)
 
 main =
-  steps : Vec (Box (dyn Fn(u8) -> u8)) = Vec.new!
+  steps : Vec (Box (dyn (u8 -> u8))) = Vec.new!
   steps.push (Box.new $ n -> n + 1)
   steps.push (Box.new $ n -> n * 2)
   pipeline = Pipeline steps: steps

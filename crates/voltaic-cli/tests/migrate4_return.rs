@@ -77,14 +77,10 @@ fn the_migrated_program_prints_what_the_original_did() {
   if support::skip_without_rustc("the_migrated_program_prints_what_the_original_did") {
     return;
   }
-  let before = support::transpile_path(&fixture("shapes.vlt.md")).run();
-  // rustc names the crate after the file, and `shapes.migrated` is not a name.
-  let dir = std::env::temp_dir().join(format!("voltaic-return-{}", std::process::id()));
-  std::fs::create_dir_all(&dir).expect("should create a scratch directory");
-  let copy = dir.join("shapes_migrated.vlt.md");
-  std::fs::copy(fixture("shapes.migrated.vlt.md"), &copy).expect("should copy the migration");
-  let after = support::transpile_path(&copy).run();
-  std::fs::remove_dir_all(&dir).ok();
+  // Both sides are 3.x, since the fixture exercises one rewrite, so both are
+  // read the migrator's way (`transpile_retired`).
+  let before = support::transpile_retired(&fixture("shapes.vlt.md"), "return_before").run();
+  let after = support::transpile_retired(&fixture("shapes.migrated.vlt.md"), "return_after").run();
   assert_eq!(before, after);
   assert!(!before.is_empty(), "the fixture prints its results");
 }

@@ -20,7 +20,7 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-applied : impl Fn(Option u8, Option u8) -> Option (u8, u8) -> Option (u8, u8)
+applied : (Option u8 -> Option u8 -> Option (u8, u8)) -> Option (u8, u8)
 applied f = f (Some 1) (Some 2)
 
 paired : Option (u8, u8)

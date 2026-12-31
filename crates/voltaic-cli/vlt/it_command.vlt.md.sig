@@ -18,7 +18,7 @@ column : &str -> usize -> usize @ source shared, at owned
 Equation.name field
 Equation.edits field
 Equation.captured field
-hash vh1:6fef9589d7f133e01b487e2fa51eb4aa8a64e74bc3397b65da288db446b711e6 it_command
+hash vh1:076b500a623bf46bebe900aa88ac308c20d0d3577eb99187d44aa6827509048d it_command
 hash vh1:890cdfcefd3b3eca8f5c97a2be5c9b8f1375434c2de2646adc78868033643369 splice
 hash vh1:49e33bc5ed8171b1086250e984684d069264b63bbb022c5dcc56d5e4cb52acd0 string_edits
 hash vh1:b0284feb08ae711d77d52e3228d04b917dc8faaa78dd98864f0fd5a5fcf321e8 named

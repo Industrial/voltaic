@@ -187,3 +187,17 @@ fn a_row_keeps_its_labelled_block_under_it() {
   let reparsed = voltaic_parser::parse_source(&printed).expect("the output should re-parse");
   assert_eq!(voltaic_fmt::format(&reparsed, &printed), printed);
 }
+
+/// #515: a labelled record too long for its row puts a field a line beneath
+/// its name, so it starts on the line under the row's `=`, as
+/// `record_row.vlt` writes it, in a guard row and a pattern row. Printed on
+/// the row header, `| n > 0 = Pair`, its fields read as the row's body and the
+/// rows after it no longer parse.
+#[test]
+fn a_row_keeps_its_long_record_under_it() {
+  let source = read("record_row.vlt");
+  let printed = format(&source);
+  assert_eq!(printed, source);
+  let reparsed = voltaic_parser::parse_source(&printed).expect("the output should re-parse");
+  assert_eq!(voltaic_fmt::format(&reparsed, &printed), printed);
+}

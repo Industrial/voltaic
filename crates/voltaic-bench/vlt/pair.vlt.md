@@ -45,11 +45,7 @@ pairs root =
     | not rust_path.is_file! = ()
     | _                      =
       read = (std.fs.read_to_string $ &rust_path).ok!
-      function =
-        | read.and_then (text -> first_public_function $ &text) is Some f = f
-        | read.and_then (text -> first_public_function $ &text) is None   =
-          continue
-      found.push (Pair stem: stem function: function vlt: vlt_path r#rust: rust_path)
+      | read.and_then (text -> first_public_function $ &text) is Some function = found.push (Pair stem: stem function: function vlt: vlt_path r#rust: rust_path)
   found
 ```
 
@@ -62,12 +58,9 @@ first_public_function text =
   it = text.lines!
   loop
     Some line = it.next! else break
-    rest =
-      | line.trim_start!.strip_prefix "pub fn " is Some r = r
-      | line.trim_start!.strip_prefix "pub fn " is None   =
-        continue
-    name : String = (rest.chars!.take_while (c -> c.is_alphanumeric! or *c == '_')).collect!
-    | not name.is_empty! =
-      return Some name
+    | line.trim_start!.strip_prefix "pub fn " is Some rest =
+      name : String = (rest.chars!.take_while (c -> c.is_alphanumeric! or *c == '_')).collect!
+      | not name.is_empty! =
+        return Some name
   None
 ```

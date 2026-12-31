@@ -1,0 +1,19 @@
+data Pair
+  first  f64
+  second f64
+
+pick : i32 -> f64 -> Pair
+pick n x =
+  | n > 0 =
+    Pair
+      first: x.mul_add 2.0 1.0
+      second: x.mul_add 3.0 1.0
+  | _     = Pair first: 0.0 second: 0.0
+
+sort : Option i32 -> f64 -> Pair
+sort o x =
+  | o is Some n =
+    Pair
+      first: x.mul_add 2.0 1.0
+      second: x.mul_add 3.0 1.0
+  | o is None   = Pair first: 0.0 second: 0.0

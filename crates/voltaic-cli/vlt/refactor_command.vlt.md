@@ -96,7 +96,7 @@ has one, unless `--dry-run` asked only for the edit and the certificate.
 ```voltaic
 pub(crate) refactor_command : &[String] -> Result () String
 refactor_command args =
-  parsed = (parse_refactor_args args)?
+  parsed = parse_refactor_args args
   made =
     | parsed.kind == "rename" = ~(renamed (&parsed.words[0]) $ &parsed.words[1])
     | parsed.kind == "move"   = ~(moved (&parsed.words[0]) $ &parsed.words[1])
@@ -110,7 +110,7 @@ refactor_command args =
     | made is Ok outcome =
       edits       = outcome.0
       certificate = outcome.1
-      | not parsed.dry_run = (written $ edits.as_slice!)?
+      | not parsed.dry_run = written $ edits.as_slice!
       | parsed.json        =
         show $ &document (&parsed.kind) edits.as_slice! (&certificate) (not parsed.dry_run)
         return Ok ()
@@ -123,7 +123,7 @@ written edits =
   it = edits.iter!
   loop
     Some edit = it.next! else break
-    ((std.fs.write (&edit.path) (&edit.after)).map_err (e -> format "error: cannot write {(.display edit.path)}: {e}"))?
+    (std.fs.write (&edit.path) (&edit.after)).map_err (e -> format "error: cannot write {(.display edit.path)}: {e}")
   sidecars = edits.iter!
   loop
     Some edit = sidecars.next! else break
@@ -149,13 +149,13 @@ hash as it was, since locals are not part of a hash.
 ```voltaic
 renamed : &str -> &str -> Result (Vec Edit, Certificate) String
 renamed place wanted =
-  located_at = (place_of place)?
+  located_at = place_of place
   path       = located_at.0
   shown      = path.display!.to_string!
-  raw        = ((std.fs.read_to_string $ &path).map_err (e -> format "error: cannot read {shown}: {e}"))?
+  raw        = (std.fs.read_to_string $ &path).map_err (e -> format "error: cannot read {shown}: {e}")
   text       = voltaic_driver.voltaic_text (&path) raw.clone!
   | offset_at (&text) located_at.1 located_at.2 is Some offset =
-    renaming = (voltaic_lsp.renaming_at (&text) (&path) offset wanted)?
+    renaming = voltaic_lsp.renaming_at (&text) (&path) offset wanted
     old = renaming.name.clone!
     spans : Vec (usize, usize) = (renaming.spans.iter!.map (s -> (raw_offset (&raw) (&text) s.0, raw_offset (&raw) (&text) s.1))).collect!
     spans.sort!
@@ -165,13 +165,13 @@ renamed place wanted =
       others = (importers path $ &old).into_iter!
       loop
         Some other = others.next! else break
-        changed = (importer_edit (&other) (&old) wanted)?
+        changed = importer_edit (&other) (&old) wanted
         | changed is Some edit = edits.push edit
     kind =
       | published        = "published"
       | renaming.defined = "private"
       | _                = "local"
-    certificate = (certified edits.as_slice! (&old) wanted)?
+    certificate = certified edits.as_slice! (&old) wanted
     | kind == "local" and not certificate.moved.is_empty! =
       return Err $ refused $ &format "renaming a local moved the hash of {(.join ", " (.as_slice certificate.moved))}"
     | published                                           =
@@ -202,8 +202,8 @@ certified edits old wanted =
     gate   = voltaic_driver.gate_alpha renames.as_slice! (&edit.path) (&before) $ &after
     | not gate.passed! =
       return Err $ refused $ &format "{(.display edit.path)}: {(gate.explain!)}"
-    was = ((voltaic_driver.hash_source (&edit.path) $ &before).map_err (e -> format "error: {e}"))?
-    now = ((voltaic_driver.hash_source (&edit.path) $ &after).map_err (e -> format "error: {e}"))?
+    was = (voltaic_driver.hash_source (&edit.path) $ &before).map_err (e -> format "error: {e}")
+    now = (voltaic_driver.hash_source (&edit.path) $ &after).map_err (e -> format "error: {e}")
     each = was.iter!
     loop
       Some one = each.next! else break
@@ -239,11 +239,11 @@ place_of : &str -> Result (PathBuf, usize, usize) String
 place_of place =
   | not is_module_path place = position_of place
   | _                        =
-    located = (located_name place)?
+    located = located_name place
     shown   = located.file.display!.to_string!
-    raw     = ((std.fs.read_to_string $ &located.file).map_err (e -> format "error: cannot read {shown}: {e}"))?
+    raw     = (std.fs.read_to_string $ &located.file).map_err (e -> format "error: cannot read {shown}: {e}")
     text    = voltaic_driver.voltaic_text (&located.file) raw
-    spans   = ((voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
+    spans   = (voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}")
     | spans.iter!.find (s -> s.0 == located.name) is Some held =
       span = held.1
       body = (text.get (span.0..span.1)).unwrap_or ""
@@ -424,9 +424,9 @@ import, the Rust would differ beyond the substitution.
 importer_edit : &Path -> &str -> &str -> Result (Option Edit) String
 importer_edit path old wanted =
   shown = path.display!.to_string!
-  raw = ((std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}"))?
+  raw = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
   text = voltaic_driver.voltaic_text path raw.clone!
-  tokens = ((voltaic_lexer.lex $ &text).map_err (e -> format "error: {shown} does not lex: {e | ?}"))?
+  tokens = (voltaic_lexer.lex $ &text).map_err (e -> format "error: {shown} does not lex: {e | ?}")
   spans : Vec (usize, usize) = Vec.new!
   dotted = false
   it = tokens.iter!
@@ -464,9 +464,9 @@ reordered : &str -> &[String] -> Result (Vec Edit, Certificate) String
 reordered file names =
   path = PathBuf.from file
   shown = path.display!.to_string!
-  raw = ((std.fs.read_to_string $ &path).map_err (e -> format "error: cannot read {shown}: {e}"))?
+  raw = (std.fs.read_to_string $ &path).map_err (e -> format "error: cannot read {shown}: {e}")
   text = voltaic_driver.voltaic_text (&path) raw.clone!
-  spans = ((voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
+  spans = (voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}")
   slots : Vec (usize, usize) = Vec.new!
   pieces : Vec String = Vec.new!
   it = names.iter!
@@ -496,12 +496,12 @@ reordered file names =
   edit        = Edit path: path.clone! before: raw.clone! after: after
   before_text = text.clone!
   after_text  = voltaic_driver.voltaic_text (&path) edit.after.clone!
-  pair        = ((voltaic_driver.transpiled (&path) (&before_text) $ &after_text).map_err (gate -> refused $ &gate.explain!))?
+  pair        = (voltaic_driver.transpiled (&path) (&before_text) $ &after_text).map_err (gate -> refused $ &gate.explain!)
   gate        = voltaic_driver.item_set (&pair.0) $ &pair.1
   | not gate.passed! = Err $ refused $ &gate.explain!
   | _                =
-    mut was = ((voltaic_driver.hash_source (&path) $ &before_text).map_err (e -> format "error: {e}"))?
-    mut now = ((voltaic_driver.hash_source (&path) $ &after_text).map_err (e -> format "error: {e}"))?
+    mut was = (voltaic_driver.hash_source (&path) $ &before_text).map_err (e -> format "error: {e}")
+    mut now = (voltaic_driver.hash_source (&path) $ &after_text).map_err (e -> format "error: {e}")
     was.sort_by_key (h -> h.name.clone!)
     now.sort_by_key (h -> h.name.clone!)
     | was != now = Err $ refused "a definition's hash moved"

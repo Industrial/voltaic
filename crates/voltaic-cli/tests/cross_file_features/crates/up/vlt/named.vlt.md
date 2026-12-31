@@ -6,5 +6,5 @@ is published, and each caller implements it for its own records.
 
 ```voltaic
 pub greet : &{ name String .. } -> String
-greet r = format! \-> "hello, {r.name}"
+greet r = format "hello, {r.name}"
 ```

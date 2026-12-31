@@ -85,8 +85,8 @@ semver_command args =
   parsed = parse_semver_args args
   sides =
     | &parsed.base is Some revision = (~regenerated_sides revision $ &parsed.inputs[0])?
-    | _                             = ((crate.interface.interface_set $ &parsed.inputs[0])?, (crate.interface.interface_set $ &parsed.inputs[1])?)
-  found     = (compare_sets sides.0.as_slice! $ sides.1.as_slice!)?
+    | _                             = (crate.interface.interface_set $ &parsed.inputs[0], crate.interface.interface_set $ &parsed.inputs[1])
+  found     = compare_sets sides.0.as_slice! $ sides.1.as_slice!
   answer_of = verdict $ found.as_slice!
   short     = parsed.declared.is_some_and (d -> d < answer_of)
   | parsed.json = show $ &document found.as_slice! answer_of parsed.declared
@@ -151,7 +151,7 @@ regenerated_sides revision dir =
   here     = dir.canonicalize!.map_err (e -> format "error: cannot read {(dir.display!)}: {e}")
   inside   = (here.strip_prefix (&root)).map_err (_ -> format "error: {(dir.display!)} is outside the repository")
   relative = inside.display!.to_string!
-  scratch  = (checkout_base (&root) "semver" revision $ std.slice.from_ref $ &relative)?
+  scratch  = checkout_base (&root) "semver" revision $ std.slice.from_ref $ &relative
   old_dir  = scratch.join (&relative)
   old      = regenerated $ &old_dir
   new      = regenerated $ &here
@@ -166,12 +166,12 @@ relative to the directory as `interface_set` keys them.
 pub(crate) regenerated : &Path -> Result (Vec (String, Interface)) String
 regenerated dir =
   files     = sources_under dir
-  hashed    = (voltaic_driver.hash_files $ files.as_slice!)?
+  hashed    = voltaic_driver.hash_files $ files.as_slice!
   mut found = Vec.new!
   it = files.iter!
   loop
     Some file = it.next! else break
-    sidecar = (crate.sig_command.built file)?
+    sidecar = crate.sig_command.built file
     text = voltaic_driver.sidecar_text (voltaic_lattice.render_sidecar $ &sidecar) file
     mut read = read_interface $ &text
     published : Vec String = (read.sidecar.published.iter!.map (p -> p.name.clone!)).collect!
@@ -193,7 +193,7 @@ pub(crate) one_file : &PathBuf -> &PathBuf -> Result () String
 one_file input older =
   recorded  = (std.fs.read_to_string older).map_err (e -> format "error: cannot read {(older.display!)}: {e}")
   before    = read_interface $ &recorded
-  sidecar   = (crate.sig_command.built input)?
+  sidecar   = crate.sig_command.built input
   text      = voltaic_driver.sidecar_text (voltaic_lattice.render_sidecar $ &sidecar) input
   after     = read_interface $ &text
   shown     = input.file_name!.map_or (input.display!.to_string!) (n -> n.to_string_lossy!.to_string!)

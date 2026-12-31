@@ -23,12 +23,7 @@ assoc_of krate block variables start reached crate_name family =
   it = block.items.iter!
   loop
     Some member_id = it.next! else break
-    | krate.index.get member_id is Some member =
-      ItemEnum.AssocType {
-        type_,
-        ..
-      } = &member.inner else continue
-      | type_ is Some ty and member.name.clone! is Some name and map_type krate ty variables own reached crate_name family is Some shown = own.assoc.push (name, shown)
+    | krate.index.get member_id is Some member and &member.inner is ItemEnum.AssocType { type_, .. } and type_ is Some ty and member.name.clone! is Some name and map_type krate ty variables own reached crate_name family is Some shown = own.assoc.push (name, shown)
   own
 ```
 
@@ -63,16 +58,13 @@ closure_of bounds =
   it = bounds.iter!
   loop
     Some bound = it.next! else break
-    GenericBound.TraitBound {
-      trait_,
-      ..
-    } = bound else continue
-    | not CLOSURES.contains (&(trait_.path.rsplit "::").next!.unwrap_or "") = ()
-    | _                                                                     =
-      | found.is_some! =
-        return None
-      found = trait_.args.as_deref!
-      ()
+    | bound is GenericBound.TraitBound { trait_, .. } =
+      | not CLOSURES.contains (&(trait_.path.rsplit "::").next!.unwrap_or "") = ()
+      | _                                                                     =
+        | found.is_some! =
+          return None
+        found = trait_.args.as_deref!
+        ()
   found
 
 pub(crate) arrow_text : &Crate -> &GenericArgs -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
@@ -381,7 +373,7 @@ convert_family krates =
     loose = loose_slice_impls krate
     | not loose.is_empty! = rows.extend (impl_rows krate SLICE_ANY loose.as_slice! "slice" reachable[at].as_slice! (&name) (family.as_slice!, provided.as_slice!))
     at += 1
-  rows := derefed $ rows.as_slice!
+  mut rows = derefed $ rows.as_slice!
   rows.extend (provided_rows provided.as_slice! $ family.as_slice!)
   rows.sort!
   rows.dedup!

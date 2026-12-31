@@ -2,7 +2,7 @@
 
 #513 (doc 140 §7.1, §7.3): a propagated call whose value goes where either the `Result` or
 its payload would fit is `VLT0717`, still a warning. `n` is used only in a `{n:?}`
-hole, and `parse a` is passed straight to `assert_eq!`; 3.x propagates both, and so does
+hole, and `parse a` is passed straight to `assert_eq`; 3.x propagates both, and so does
 this file, but the refusal will reject them. `shown` uses its value as the payload and is
 silent.
 

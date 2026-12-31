@@ -331,7 +331,7 @@ like any other refined type. `single_field` tests the one-constructor, one-field
 ```voltaic
 ranged_check : &DataDecl -> Option Checked
 ranged_check d =
-  one        = (crate.ranged.ranged_type d)?
+  one        = crate.ranged.ranged_type d
   mut bounds = Vec.new!
   bounds.extend ((i64.try_from one.low).ok!.map (n -> Predicate.compare (Term.variable SUBJECT) Comparison.AtLeast (Term.literal n)))
   bounds.extend ((i64.try_from one.high).ok!.map (n -> Predicate.compare (Term.variable SUBJECT) Comparison.AtMost (Term.literal n)))

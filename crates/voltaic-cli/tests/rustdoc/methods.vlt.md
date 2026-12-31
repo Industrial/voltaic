@@ -6,11 +6,11 @@ with an argument, and a trait method. With
 probe-0.1.0-61.vlt.sig in the cache each one takes the method's return type.
 
 ```voltaic
-import probe::{Area, Circle, Point}
+import probe.{Area, Circle, Point}
 
-length x = (Point::new x 1.0).norm
+length x = (Point.new x 1.0).norm
 
-grown x = (Point::new x 1.0).scaled 2.0
+grown x = (Point.new x 1.0).scaled 2.0
 
-ring k = (Circle::unit!).area! * k
+ring k = Circle.unit!.area! * k
 ```

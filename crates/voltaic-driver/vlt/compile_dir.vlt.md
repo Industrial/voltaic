@@ -75,9 +75,11 @@ compile_file source out store fingerprint included =
       cached = write_outputs source out (&path) $ &hit
       Ok (Outcome written: cached was_cached: true)
     | _                            =
-      program  = (crate.edition.parse_at source (&text)).map_err (failure -> diagnose source text (&failure))
-      analysis = crate.annotate.analyse_at (&mut program) source
+      program    = (crate.edition.parse_at source (&text)).map_err (failure -> diagnose source text (&failure))
+      analysis   = crate.annotate.analyse_at (&mut program) source
+      propagated = crate.lint.propagation_refusals source (&text) (&program)
       | not analysis.open.is_empty! = Err $ crate.annotate.refusals source (&text) analysis.open.as_slice!
+      | not propagated.is_empty!    = Err propagated
       | _                           =
         scope   = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
         emitted = voltaic_emit.emit_with_map (&program) (&text) (&path)

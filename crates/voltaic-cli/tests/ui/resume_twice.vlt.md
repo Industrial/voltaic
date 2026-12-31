@@ -31,7 +31,7 @@ main =
   loop
     | fine is Poll.Done _ =
       break
-    fine := resume fine 2
+    fine = resume fine 2
   state = (poll 1).step!
   once  = resume state 2
   twice = resume state 3

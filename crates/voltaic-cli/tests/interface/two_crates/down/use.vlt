@@ -1,4 +1,4 @@
-import up::{Point, loud}
+import up.{Point, loud}
 
 reach : &Point -> f64
 reach p = p.depth

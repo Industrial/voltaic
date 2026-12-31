@@ -597,10 +597,10 @@ own_sidecar from =
 
 pub(crate) home_sidecar : &Path -> &str -> Option PathBuf
 home_sidecar from named =
-  split = (named.split_once "::")?
+  split = named.split_once "::"
   mut file =
     | split.0 == "crate" = vlt_above from
-    | _                  = crate.packages.crate_vlt_dir from (&(crate_of named)?)
+    | _                  = crate.packages.crate_vlt_dir from (&crate_of named)
   it = split.1.split "::"
   loop
     Some segment = it.next! else break

@@ -4,5 +4,5 @@ The `shapes` crate of the REPL project: `area` halves the product of its sides, 
 
 ```voltaic
 pub area : i32 -> i32 -> i32
-area w h = units::double (w * h) / 2
+area w h = units.double (w * h) / 2
 ```

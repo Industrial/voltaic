@@ -10,5 +10,5 @@ add a b =
 
 main : ()
 main =
-  println! \-> "{(add 1 2)}"
+  print "{(add 1 2)}"
   ()

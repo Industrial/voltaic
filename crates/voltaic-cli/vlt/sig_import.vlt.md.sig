@@ -1,17 +1,17 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
 of : String -> bool -> Own @ text owned, schemed owned
-sig_import : &[String] -> Result<(), String> ! fail String + io + mut cached + mut depth + mut failed + mut imported + mut index + mut out + mut plain + mut previous + mut refused + mut rows + mut std_dir + mut std_only + mut with_std + diverge @ args shared
-convert_files : &[PathBuf] -> &Path -> bool -> Result<(), String> ! fail String + io + mut depth + mut previous + mut refused + mut rows + diverge @ files shared, target shared, plain shared
-import_locked : &Path -> &Path -> bool -> Result<(), String> ! fail String + io + mut cached + mut depth + mut failed + mut imported + mut previous + mut rows + diverge @ root shared, target shared, plain shared
-convert_one : &Path -> &Path -> bool -> Result<String, String> ! fail String + io + mut depth + mut previous + mut rows + diverge @ json shared, target shared, plain shared
+sig_import : &[String] -> Result<(), String> ! fail String + io + mut cached + mut depth + mut failed + mut imported + mut index + mut out + mut plain + mut previous + mut refused + mut std_dir + mut std_only + mut with_std + diverge @ args shared
+convert_files : &[PathBuf] -> &Path -> bool -> Result<(), String> ! fail String + io + mut depth + mut previous + mut refused + diverge @ files shared, target shared, plain shared
+import_locked : &Path -> &Path -> bool -> Result<(), String> ! fail String + io + mut cached + mut depth + mut failed + mut imported + mut previous + diverge @ root shared, target shared, plain shared
+convert_one : &Path -> &Path -> bool -> Result<String, String> ! fail String + io + mut depth + mut previous + diverge @ json shared, target shared, plain shared
 read_crate : &Path -> bool -> Result<Crate, String> ! fail String + io @ json shared, plain owned
 std_json_dir : Option<PathBuf> ! none + io
 import_std : &Path -> &Path -> bool -> Result<String, String> ! fail String + io @ dir shared, target shared, plain shared
 default_std : &Path -> bool -> () ! io @ target shared, plain shared
 pinned_std_file : Option<String> ! none + io
 refusal : &str -> u64 -> bool -> String @ shown shared, found shared, plain owned
-convert : &Crate -> &[(String, Provided)] -> Converted ! mut depth + mut previous + mut rows + diverge @ krate shared, std shared
+convert : &Crate -> &[(String, Provided)] -> Converted ! mut depth + mut previous + diverge @ krate shared, std shared
 visit : &Crate -> Id -> &str -> &str -> u32 -> &mut Vec<(Id, String)> -> () ! diverge @ krate shared, id owned, prefix shared, named shared, depth shared, reached shared
 joined : &str -> &str -> String @ prefix shared, name shared
 rows_of : &Crate -> &Item -> &str -> &[(Id, String)] -> &str -> (&[(String, String)], &[Provided]) -> Vec<String> ! diverge @ krate shared, item shared, path shared, reached shared, crate_name shared, tables shared
@@ -57,21 +57,21 @@ hash vh1:2626db096c8c31f86e93aebe13c5890300d87e305c6967f151c12ed956b29dc3 Conver
 hash vh1:02b90a5dcc5e44073902fada75ecf496ca6966f48557ec9d047ebdfc0b73da05 CLOSURES
 hash vh1:eb0fef78f85233172f04b912d46de00d9d312590811f71310a2257894660cc57 Own
 hash vh1:aa3a4b53fbf88b3ae0b630465815421d4f188c79fdb116218d46b01bed3eaf24 Own::of
-hash vh1:059b0f9e04fdbd6d45e2109dc313052bdf44442afb93b9faa6c3378bae1a467d sig_import
-hash vh1:3b526df9bdf38a886d1dffe14974b87c7a84ad09771c1426ac8ef14388508c2b convert_one
+hash vh1:2ced953b982c323d6d71edd8b99b97ac4ddbe7411cbfec547482d488a95059ac sig_import
+hash vh1:1ff1718676c1d1c1f93d090895ffe1785c807e7a41aeaa95cd709b6e3cd1f59f convert_one
 hash vh1:90bbdc48e9dd67c87b820890a97c349f4b64516152d1240d8ad6e78df5cab3cb std_json_dir
-hash vh1:509c8f0aae84094c62e523ef1eca6af77ce8835cb60fabe2f6f5a7817ef8200b import_std
+hash vh1:75ef9666f6973955054da3dea7b70430fd85ebbdedf14861e4108251d0518cc3 import_std
 hash vh1:37dc29de6e9a7823e0916350bb284df07de91a2c10afd73ea687167c532ae860 pinned_std_file
-hash vh1:5b947883b3186d3be4ee8faa0c7a75a523edef5954d05d07a0dcd9e71edbc1a4 convert
+hash vh1:509b814dbbdec0458c42abe93f7b704f6900873ce6c363cbc40b4f1d4b4a13e1 convert
 hash vh1:0de8e39133a45dbe20ed66666b1c03179b1a68214d7686b64b586e0b7c40c7a8 visit
-hash vh1:8db14d431347a10869e067e5026c148a21886e13b227f5fd66a597eb60ea64a6 rows_of
-hash vh1:e9dd705cb60404bc00bdd77bdb3015cf886a3ea9529b268fe11e1256ecac1644 impl_rows
+hash vh1:8469db6dfdb43b497185de853e7141e37c985c5afcf7caca456db792bbb55b14 rows_of
+hash vh1:354e40c3dcd8189de623f8e3a46fe4a11e4b7605006ad503e473191f883b150b impl_rows
 hash vh1:ec9be0676db4aecb6e227338e58ec3aede9550f2e4a3718b6eb7b5a7240d497e Method
 hash vh1:eec31f10ff7d5fd7977b34c3b1d10d317f0f9bca79e922de37e201d15a842d7f Provided
 hash vh1:b6428a4058dc1d1aa75f794c9f6d956cdedd78207a698ee3d67b78748ecf001c SELF_MARK
-hash vh1:d9bc67cf9a4608a6d76a3db3c688ab2cee00deb6f9a5238c6f54fd10e6528247 provided_in
+hash vh1:0917c90b50e06ca321bcabdb7dffde0e89722166d7098daaa747644677df7d5d provided_in
 hash vh1:46372efc607501563b6caa925e27a9281899d530bdbe70744e77e3650052a73d filled
-hash vh1:acfce898f93f05dadff6901d3c74e768634217686d28517147d3e6746cc16438 scheme_text
+hash vh1:70c0ad27614f962378e4b34f060eb5b508b8e8755414249b94087dac711c7642 scheme_text
 hash vh1:2ab02d697ea92d27f5d3f59f056e427c0f913445691ac3d1833afac57177a5c9 lettered
 hash vh1:c98b706b8d2f9e1b52775e96a5250f09a9972ffed3445a2f540542bf67fb74e3 shifted
 hash vh1:20600868cf600b384251aab750a46c613954ea78d3c5a960380baa6b947eb30e is_scheme

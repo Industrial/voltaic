@@ -24,7 +24,7 @@ lift_type ty =
     Ok $ format "[{inner}]"
   | ty is Type.Array a                     =
     inner = lift_type $ &a.elem
-    size  = (crate.expr.lift_expr $ &a.len)?
+    size  = crate.expr.lift_expr $ &a.len
     Ok $ format "[{inner}; {size}]"
   | ty is Type.Tuple t                     =
     parts : Vec String = Vec.new!

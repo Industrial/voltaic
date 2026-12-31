@@ -134,7 +134,11 @@ clause_text clause name signed width indent source =
 
 `on_the_eq_line` decides whether a body stays on the `=` line, `guards_text` prints guard
 rows, aligned, with `guard_row` and `guard_arm` for one row, and `inline_body` a body
-written after the `=`.
+written after the `=`. `broken_record` is a row whose value is a labelled record too long
+for one line: its fields go one a line beneath its name, and beneath a row's `=` that
+are read as the row's body, so a row other than the last starts the record on the line
+under the `=`, as a binding's does (#515). The last row's fields end the ladder, so it
+keeps the record on the row.
 
 ```voltaic
 pub(crate) on_the_eq_line : &Block -> &Clause -> bool -> bool
@@ -156,21 +160,31 @@ guards_text guards indent source =
     | &r#guard.condition is Some condition = condition_text condition (indent + 1) source
     | &r#guard.condition is None           = String.from "_")).collect!
   width = (tests.iter!.map (t -> last_width t)).max!.unwrap_or 0
-  printed : Vec String = ((tests.iter!.zip guards).map (row ->
-    gap = " ".repeat (width - last_width row.0)
-    format "{pad}| {row.0}{gap}{(guard_row (&row.1.body) (indent + 1) source)}")).collect!
+  count = guards.len!
+  printed : Vec String = ((tests.iter!.zip guards).enumerate!.map (row ->
+    pair = row.1
+    gap  = " ".repeat (width - last_width pair.0)
+    format "{pad}| {pair.0}{gap}{(guard_row (&pair.1.body) (row.0 + 1 == count) (indent + 1) source)}")).collect!
   printed.join "\n"
 
-pub(crate) guard_row : &Block -> usize -> &str -> String
-guard_row body indent source =
-  | bare_block body is Some inner = format " =\n{(block_text inner (indent + 1) source)}"
-  | bare_block body is None       = format " = {(inline_body body indent source)}"
+pub(crate) guard_row : &Block -> bool -> usize -> &str -> String
+guard_row body last indent source =
+  | bare_block body is Some inner         = format " =\n{(block_text inner (indent + 1) source)}"
+  | broken_record body last indent source = format " =\n{(block_text body (indent + 1) source)}"
+  | _                                     = format " = {(inline_body body indent source)}"
 
-pub(crate) guard_arm : &Block -> usize -> &str -> String
-guard_arm body indent source =
+pub(crate) guard_arm : &Block -> bool -> usize -> &str -> String
+guard_arm body last indent source =
   | bare_block body is Some inner                                     = format " =\n{(block_text inner (indent + 1) source)}"
+  | broken_record body last indent source                             = format " =\n{(block_text body (indent + 1) source)}"
   | bare_block body is None and continues_its_line source body.span.0 = format " = {(inline_body body indent source)}"
-  | bare_block body is None                                           = format " =\n{(block_text body (indent + 1) source)}"
+  | _                                                                 = format " =\n{(block_text body (indent + 1) source)}"
+
+pub(crate) broken_record : &Block -> bool -> usize -> &str -> bool
+broken_record body last indent source =
+  | last                           = false
+  | body.stmts.as_slice! is [only] = crate.expr_text.labelled_record (&only.expr) and (inline_body body indent source).contains '\n'
+  | _                              = false
 
 pub(crate) bare_block : &Block -> Option (&Block)
 bare_block block =

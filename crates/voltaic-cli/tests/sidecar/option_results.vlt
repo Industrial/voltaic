@@ -16,8 +16,8 @@ double x = x * 2
 
 boxed x = Boxed $ double x
 
-listed x = Vec::from ([double x, 1])
+listed x = Vec.from ([double x, 1])
 
-made x = vec! \-> double x \-> 1
+made x = vec (double x) 1
 
 both x = Some $ Boxed $ made x

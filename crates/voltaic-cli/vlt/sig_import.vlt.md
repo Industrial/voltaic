@@ -312,8 +312,8 @@ convert krate std =
   loop
     Some pair = it.next! else break
     | krate.index.get (&pair.0) is Some item = rows.extend (rows_of krate item (&pair.1) reached.as_slice! name (&[], provided.as_slice!))
-  rows := derefed $ rows.as_slice!
-  rows := (rows.iter!.map (row -> respelled row std)).collect!
+  rows = derefed $ rows.as_slice!
+  rows : Vec String = (rows.iter!.map (row -> respelled row std)).collect!
   rows.sort!
   rows.dedup!
   text = voltaic_lattice.render_sidecar $ &voltaic_lattice.Sidecar.new!
@@ -795,15 +795,9 @@ deref_row krate block placed own reached crate_name family =
   it = block.items.iter!
   loop
     Some member_id = it.next! else break
-    | krate.index.get member_id is Some member =
-      ItemEnum.AssocType {
-        type_,
-        ..
-      } = &member.inner else continue
-      | member.name.as_deref! != Some "Target" = ()
-      | type_ is Some ty                       =
-        shown = map_type krate ty placed own reached crate_name family
-        return Some shown
+    | krate.index.get member_id is Some member and &member.inner is ItemEnum.AssocType { type_, .. } and member.name.as_deref! == Some "Target" and type_ is Some ty =
+      shown = map_type krate ty placed own reached crate_name family
+      return Some shown
   None
 
 pub(crate) derefed : &[String] -> Vec String

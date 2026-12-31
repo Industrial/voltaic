@@ -18,5 +18,5 @@ main =
     x = 1,
   }
   over (.x) doubled p
-  println! \-> "{p.x}"
+  print "{p.x}"
 ```

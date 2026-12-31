@@ -181,10 +181,9 @@ body_of text name =
       | line == "}}" =
         break
       trimmed = line.trim!
-      | trimmed.starts_with '!' =
-        continue
-      out.push_str (strip_debug trimmed)
-      out.push '\n'
+      | not trimmed.starts_with '!' =
+        out.push_str (strip_debug trimmed)
+        out.push '\n'
   out
 
 pub(crate) bodies_of : &str -> String

@@ -7,17 +7,17 @@ of `measure.vlt.md`, and a record of this file passed to the open-record functio
 `named.vlt.md`.
 
 ```voltaic
-import crate::door::{Closed, Door}
-import crate::measure::{m, s}
-import crate::named::greet
-import crate::shape::Shape
-import crate::wrap::Shouted
+import crate.door.{Closed, Door}
+import crate.measure.{m, s}
+import crate.named.greet
+import crate.shape.Shape
+import crate.wrap.Shouted
 
 @derive Display via Shouted
 pub data Greeting String
 
 pub greeting : Greeting
-greeting = Greeting $ String::from "hello"
+greeting = Greeting $ String.from "hello"
 
 pub shut : String -> Door Closed
 shut name = Door {
@@ -42,7 +42,7 @@ pub data Pet
 pub greeted : String
 greeted =
   pet = Pet {
-    name = String::from "Rex",
+    name = String.from "Rex",
   }
   greet (&pet)
 ```

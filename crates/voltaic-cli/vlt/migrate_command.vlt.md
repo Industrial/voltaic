@@ -432,21 +432,20 @@ interpolation_files files dry_run strict original =
       refused.push shown
     | _                                                                                    =
       judged = ~interpolation_gate path (&moved) strict original
-      | &judged is Err reason     =
+      | &judged is Err reason =
         print "{shown}: refused: {reason}"
         refused.push shown
-        continue
-      | &judged is Ok (Some note) = print "{shown}: review: {note}"
-      | _                         = ()
+      | _                     =
+        | &judged is Ok (Some note) = print "{shown}: review: {note}"
 
-      | dry_run                             =
-        print "{shown}: would rewrite"
-        written += 1
-      | replace path (&moved) is Err reason =
-        print "{shown}: refused: {reason}"
-        refused.push shown
-      | _                                   =
-        written += 1
+        | dry_run                             =
+          print "{shown}: would rewrite"
+          written += 1
+        | replace path (&moved) is Err reason =
+          print "{shown}: refused: {reason}"
+          refused.push shown
+        | _                                   =
+          written += 1
   turned_away = refused.len!
   print "{written} rewritten, {left} left for the default pass, {turned_away} refused and left untouched"
   | refused.is_empty! = Ok ()

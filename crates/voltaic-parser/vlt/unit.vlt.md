@@ -405,7 +405,7 @@ measured_word p =
         | _                  =
           word    = numeric.clone!
           rest    = p.rest!
-          reading = (read (&rest[1..rest.len!]) $ &p.units)?
+          reading = read (&rest[1..rest.len!]) $ &p.units
           p.advance!
           skip p reading.taken
           p.units.measure (&reading.dimension)

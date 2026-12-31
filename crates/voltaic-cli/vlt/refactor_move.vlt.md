@@ -85,9 +85,9 @@ source's path, and `module_text` writes a module path in Rust's spelling, `crate
 ```voltaic
 module_of : &Path -> &Path -> Option (Vec String)
 module_of root file =
-  inside = (file.strip_prefix root).ok!?
+  inside = (file.strip_prefix root).ok!
   shown = inside.display!.to_string!
-  stem = (bare $ &shown)?
+  stem = bare $ &shown
   parts : Vec String = ((stem.split '/').map (p -> p.to_string!)).collect!
   | parts.len! == 1 and (parts[0] == "lib" or parts[0] == "main") = Some $ Vec.new!
   | _                                                             = Some parts
@@ -196,24 +196,24 @@ reported as the interface losing the old path and gaining the new one, which is 
 ```voltaic
 pub(crate) moved : &str -> &str -> Result (Vec Edit, Certificate) String
 moved place target_given =
-  located = (located_name place)?
+  located = located_name place
   target  = PathBuf.from target_given
   | not target.is_file! = Err $ format "error: {target_given} does not exist; `refactor move` moves a definition into a file the crate already has"
   | _                   =
-    root_full   = (located.root.canonicalize!.map_err (e -> format "error: cannot read {(located.root.display!)}: {e}"))?
-    from_full   = (located.file.canonicalize!.map_err (e -> format "error: cannot read {(located.file.display!)}: {e}"))?
-    target_full = (target.canonicalize!.map_err (e -> format "error: cannot read {target_given}: {e}"))?
+    root_full   = located.root.canonicalize!.map_err (e -> format "error: cannot read {(located.root.display!)}: {e}")
+    from_full   = located.file.canonicalize!.map_err (e -> format "error: cannot read {(located.file.display!)}: {e}")
+    target_full = target.canonicalize!.map_err (e -> format "error: cannot read {target_given}: {e}")
     | from_full == target_full = Err $ format "error: `{located.name}` is already in {target_given}"
     | _                        =
       | (module_of (&root_full) $ &target_full) is Some to_module =
         inside      = (target_full.strip_prefix (&root_full)).map_or target.clone! (p -> p.to_path_buf!)
         target_path = located.root.join inside
-        made        = (move_edits located (&target_path) $ to_module.as_slice!)?
+        made        = move_edits located (&target_path) $ to_module.as_slice!
         edits       = made.0
         published   = made.1
         old_path    = format "{(module_text (located.segments.as_slice!))}::{located.name}"
         new_path    = format "{(module_text (to_module.as_slice!))}::{located.name}"
-        certificate = (certified_move (&located.root) edits.as_slice! old_path $ new_path)?
+        certificate = certified_move (&located.root) edits.as_slice! old_path $ new_path
         | published =
           certificate.removed = vec $ old_path.clone!
           certificate.added = vec $ new_path.clone!
@@ -235,9 +235,9 @@ move_edits : &Located -> &Path -> &[String] -> Result (Vec Edit, bool) String
 move_edits located target to_module =
   from_path = located.file.clone!
   shown = from_path.display!.to_string!
-  raw = ((std.fs.read_to_string $ &from_path).map_err (e -> format "error: cannot read {shown}: {e}"))?
+  raw = (std.fs.read_to_string $ &from_path).map_err (e -> format "error: cannot read {shown}: {e}")
   text = voltaic_driver.voltaic_text (&from_path) raw.clone!
-  spans = ((voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
+  spans = (voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}")
   held : Vec (&(String, voltaic_ast.Span)) = (spans.iter!.filter (s -> s.0 == located.name)).collect!
   | held.len! != 1 = Err $ format "error: {shown} has no definition named `{located.name}`"
   | _              =
@@ -269,7 +269,7 @@ move_edits located target to_module =
       | import_of line is Some taken and taken.path != to_text and taken.entries.iter!.any (e -> used.iter!.any (u -> u == entry_local e)) = target_lines.push (line.trim!.to_string!)
     siblings : Vec String = ((spans.iter!.map (s -> s.0.clone!)).filter (n -> n != &located.name and not n.contains ' ' and not n.contains '.' and used.contains n)).collect!
     | not siblings.is_empty! = target_lines.push (import_line $ &Import lead: "import ".to_string! path: from_text.clone! entries: siblings dotted: false)
-    target_raw = ((std.fs.read_to_string target).map_err (e -> format "error: cannot read {(target.display!)}: {e}"))?
+    target_raw = (std.fs.read_to_string target).map_err (e -> format "error: cannot read {(target.display!)}: {e}")
     target_text = voltaic_driver.voltaic_text target target_raw.clone!
     have : Vec String = (target_text.lines!.map (l -> l.trim!.to_string!)).collect!
     fresh : Vec String = (target_lines.into_iter!.filter (l -> not have.contains l)).collect!
@@ -352,9 +352,12 @@ without_empty_blocks text =
         i = j + 1
         | not kept.is_empty! and kept[kept.len! - 1].trim!.is_empty! and i < lines.len! and lines[i].trim!.is_empty! =
           i += 1
-        continue
-    kept.push lines[i]
-    i += 1
+      | _                                              =
+        kept.push lines[i]
+        i += 1
+    | _                                  =
+      kept.push lines[i]
+      i += 1
   kept.join "\n"
 
 with_imports : &Path -> &str -> &[String] -> String
@@ -528,7 +531,7 @@ them.
 certified_move : &Path -> &[Edit] -> &str -> &str -> Result Certificate String
 certified_move root edits old_path new_path =
   scratch = scratch_dir root
-  | scratch.exists! = ((std.fs.remove_dir_all $ &scratch).map_err (e -> format "error: cannot clear {(scratch.display!)}: {e}"))?
+  | scratch.exists! = (std.fs.remove_dir_all $ &scratch).map_err (e -> format "error: cannot clear {(scratch.display!)}: {e}")
 
   name = (root.canonicalize!.ok!.and_then (p -> p.file_name!.map (n -> n.to_string_lossy!.to_string!))).unwrap_or "vlt".to_string!
   before = (scratch.join "before").join (&name)
@@ -539,22 +542,22 @@ certified_move root edits old_path new_path =
   loop
     Some edit = it.next! else break
     inside = (edit.path.strip_prefix root).map_or edit.path.clone! (p -> p.to_path_buf!)
-    ((std.fs.write (after.join (&inside)) (&edit.after)).map_err (e -> format "error: cannot write the scratch copy: {e}"))?
+    (std.fs.write (after.join (&inside)) (&edit.after)).map_err (e -> format "error: cannot write the scratch copy: {e}")
   again = edits.iter!
   loop
     Some edit = again.next! else break
     inside = (edit.path.strip_prefix root).map_or edit.path.clone! (p -> p.to_path_buf!)
     copied = after.join (&inside)
     | (crate.sig_command.sidecar_path $ &copied).exists! = (crate.sig_command.write_sidecar $ &copied)?
-  was  = (crate_rust $ &before)?
-  now  = (crate_rust $ &after)?
+  was  = crate_rust $ &before
+  now  = crate_rust $ &after
   gate = voltaic_driver.item_set (&without_uses was.as_slice! "" "") $ &without_uses now.as_slice! new_path old_path
   | not gate.passed! =
     _cleared = (std.fs.remove_dir_all $ &scratch).ok!
     Err $ refused $ &gate.explain!
   | _                =
-    baseline = (rustc_verdict (&scratch.join "rust-before") $ was.as_slice!)?
-    verdict  = (rustc_verdict (&scratch.join "rust-after") $ now.as_slice!)?
+    baseline = rustc_verdict (&scratch.join "rust-before") $ was.as_slice!
+    verdict  = rustc_verdict (&scratch.join "rust-after") $ now.as_slice!
     hashes   = moved_hashes (&before) $ &after
     _cleared = (std.fs.remove_dir_all $ &scratch).ok!
     | &baseline is Some complaint = Err $ refused $ &format "rustc refuses the crate before the move, so the move cannot be certified: {complaint}"
@@ -589,11 +592,11 @@ copy_sources from to =
     Some file = it.next! else break
     inside = (file.strip_prefix from).map_or file.clone! (p -> p.to_path_buf!)
     copied = to.join (&inside)
-    | copied.parent! is Some dir = ((std.fs.create_dir_all dir).map_err (e -> format "error: cannot create {(dir.display!)}: {e}"))?
+    | copied.parent! is Some dir = (std.fs.create_dir_all dir).map_err (e -> format "error: cannot create {(dir.display!)}: {e}")
 
     ((std.fs.copy (&file) (&copied)).map_err (e -> format "error: cannot copy {(file.display!)}: {e}"))?
     sidecar = crate.sig_command.sidecar_path $ &file
-    | sidecar.exists! = ((std.fs.copy (&sidecar) (crate.sig_command.sidecar_path $ &copied)).map_err (e -> format "error: cannot copy {(sidecar.display!)}: {e}"))?
+    | sidecar.exists! = (std.fs.copy (&sidecar) (crate.sig_command.sidecar_path $ &copied)).map_err (e -> format "error: cannot copy {(sidecar.display!)}: {e}")
   Ok ()
 ```
 
@@ -611,9 +614,9 @@ crate_rust root =
   loop
     Some file = it.next! else break
     shown  = file.display!.to_string!
-    raw    = ((std.fs.read_to_string $ &file).map_err (e -> format "error: cannot read {shown}: {e}"))?
+    raw    = (std.fs.read_to_string $ &file).map_err (e -> format "error: cannot read {shown}: {e}")
     source = voltaic_driver.voltaic_text (&file) raw
-    built  = ((voltaic_driver.transpile (&file) $ &source).map_err (d -> refused $ &format "{shown} does not build: {(voltaic_diag.render (&d) true)}"))?
+    built  = (voltaic_driver.transpile (&file) $ &source).map_err (d -> refused $ &format "{shown} does not build: {(voltaic_diag.render (&d) true)}")
     inside = (file.strip_prefix root).map_or shown.clone! (p -> p.display!.to_string!)
     stem   = (bare $ &inside).unwrap_or inside.clone!
     out.push (format "{stem}.rs", built)
@@ -643,16 +646,16 @@ rustc_verdict dir files =
   loop
     Some file = it.next! else break
     path = dir.join (&file.0)
-    | path.parent! is Some parent = ((std.fs.create_dir_all parent).map_err (e -> format "error: cannot create {(parent.display!)}: {e}"))?
+    | path.parent! is Some parent = (std.fs.create_dir_all parent).map_err (e -> format "error: cannot create {(parent.display!)}: {e}")
 
-    ((std.fs.write (&path) (&file.1)).map_err (e -> format "error: cannot write {(path.display!)}: {e}"))?
+    (std.fs.write (&path) (&file.1)).map_err (e -> format "error: cannot write {(path.display!)}: {e}")
   root_file =
     | (dir.join "lib.rs").is_file! = dir.join "lib.rs"
     | _                            = dir.join "main.rs"
   | not root_file.is_file! = Ok $ Some $ "the crate has no `lib` or `main` source for rustc to start from".to_string!
   | _                      =
     | voltaic_driver.rustc_path! is Some rustc =
-      out = (((((std.process.Command.new $ &rustc).args (["--edition", "2024", "--crate-type", "lib", "--crate-name", "moved", "--error-format=short", "--emit=metadata", "-o"])).arg (dir.join "moved.rmeta")).arg (&root_file)).output!.map_err (e -> format "error: cannot run rustc: {e}"))?
+      out = ((((std.process.Command.new $ &rustc).args (["--edition", "2024", "--crate-type", "lib", "--crate-name", "moved", "--error-format=short", "--emit=metadata", "-o"])).arg (dir.join "moved.rmeta")).arg (&root_file)).output!.map_err (e -> format "error: cannot run rustc: {e}")
       | out.status.success! = Ok None
       | _                   =
         said   = (String.from_utf8_lossy $ &out.stderr).to_string!

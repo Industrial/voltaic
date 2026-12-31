@@ -92,6 +92,7 @@ module remap
 module resolve
 module respell
 module respell_loop
+module retired
 module resumable
 module resumable_machine
 module stepping
@@ -121,7 +122,7 @@ pub import compile_dir.{Compiled, compile_dir, compile_dir_with, compile_include
 pub import compile_tree.{Artifact, Emitted, GEN_CACHE_VARIABLE, GenCache, compile_tree, differs, emit_file, emit_file_beside, emit_file_cached, emit_file_with, gen_cache_dir, map_beside, orphan_sidecars, orphans, prune, vlt_tree, write_changed}
 pub import dependency.{Locked, NamedCrates, RUSTDOC_FORMAT, dependency_signatures, imported_paths, local_text, lock_root, locked_packages, sig_file, sigs_dir, std_sig_files, target_dir, type_variables_of}
 pub import discharge.{Edits, propagation_edits}
-pub import edition.{crate_edition, edition_key, manifest_edition, metadata_edition, parse_at}
+pub import edition.{crate_edition, edition_key, manifest_edition, metadata_edition, parse_at, parse_at_accepting}
 pub import fold.fold_dollars
 pub import hash.{DefinitionHash, HASH_TAG, Normalised, definition_spans, hash_file, hash_files, hash_sidecar_path, hash_sidecar_text, hash_source, normalise, normalise_at}
 pub import interface.{complete_interface, interface_hashes, interface_paths, interface_refusals, interface_text, interface_warnings}
@@ -130,7 +131,7 @@ pub import judge.{judge, judgements}
 pub import kani.{KANI_BOUND, kani}
 pub import lazy.{Laziness, laziness}
 pub import legacy.legacy_interpolation
-pub import lint.lint
+pub import lint.{lint, propagation_refusals}
 pub import literate.{code_blocks, is_literate, is_sidecar, is_voltaic, literate_twin, replace_suffix, sidecar_stem, source_stem, translate, voltaic_text}
 pub import lowering.{Access, Lowering, Oracle, Pure, erase, oracles}
 pub import members.{Moved, members, members_among}
@@ -164,7 +165,7 @@ pub import resolve.{publishes_sidecars, upstream, upstream_requirements, upstrea
 pub import respell.{relowered, respell}
 pub import schema.{Column, Enumeration, Schema, SchemaError, Table, parse_schema}
 pub import scope.{ShadowReading, field_reads, field_shadows, reassign, typo_bindings}
-pub import sibling::resettled
+pub import sibling.resettled
 pub import skip.{NO_SKIP_VARIABLE, SKIP_ENVIRONMENT, SKIP_STORE_VARIABLE, Skip, is_recorded, record, rust_tokens, skip_key, skip_store}
 pub import specialise.specialise
 pub import unheader.{Header, Kept, Spread, headers, unheader}

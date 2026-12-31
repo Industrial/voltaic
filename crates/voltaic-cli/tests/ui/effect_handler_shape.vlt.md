@@ -18,7 +18,7 @@ greet name = log name
 
 main : ()
 main =
-  with Silent
+  do Silent
     greet $ "ada".to_string!
     ()
 ```

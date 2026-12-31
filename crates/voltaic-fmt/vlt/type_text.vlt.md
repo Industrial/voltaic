@@ -3,9 +3,9 @@
 Types are kept as text, so printing one means respacing it. `type_words` writes a type
 with juxtaposed application. `type_text` prints a type from the words of the source when
 they agree with the tree's text, `field_type` does the same for a field and parenthesises
-an application, and a type with a unit of measure keeps its written form. `written_type`,
-which prints an alias or an ascription from the tree's text, keeps a function type written
-in the arrow spelling, `dyn (() -> v)`, as a signature does, where the tree holds Rust's
+an application, and a type with a unit of measure keeps its written form. `type_text`, and
+`written_type`, which prints an alias or an ascription from the tree's text, keep a function
+type written in the arrow spelling, `dyn (() -> v)`, as a signature does, where the tree holds Rust's
 `dyn Fn() -> v` ([#525](<../../../docs/141 - Names, Records and Declarations.md#61-the-40-spelling>)):
 `arrow_spelled` is a type written with an arrow and no Rust function type whose words are
 the tree's but for the `Fn` or `fn` the arrow lowers to. `tree_text` is the tree's text
@@ -41,9 +41,9 @@ raw_words ty source =
 pub(crate) type_text : &TypeExpr -> &str -> String
 type_text ty source =
   as_written = raw_words ty source
-  | measured $ as_written            = type_spacing $ as_written
-  | same_words as_written $ &ty.text = type_words $ as_written
-  | _                                = type_words $ &tree_text ty
+  | measured $ as_written                                                   = type_spacing $ as_written
+  | same_words as_written (&ty.text) or arrow_spelled as_written (&ty.text) = type_words $ as_written
+  | _                                                                       = type_words $ &tree_text ty
 
 pub(crate) written_type : &TypeExpr -> &str -> String
 written_type ty source =

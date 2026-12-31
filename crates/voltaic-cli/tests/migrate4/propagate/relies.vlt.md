@@ -9,7 +9,7 @@ would stop the propagation the file relies on, and reports the file for review (
 parse_one : &str -> Result usize String
 parse_one text =
   | text == "ok" = Ok 1
-  | _            = Err $ "bad".to_string ()
+  | _            = Err $ "bad".to_string!
 
 widened : Result usize String
 widened =
@@ -18,7 +18,7 @@ widened =
 
 main : ()
 main =
-  | widened is Ok n = println! \-> "{n}"
+  | widened is Ok n = println "{n}"
   | _               = ()
   ()
 ```

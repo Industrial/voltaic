@@ -3,7 +3,7 @@
 The program: fill an inventory and report on it. `empty` is a function of `store.vlt` that takes nothing, so its bare name is a call here as it is there, and `remove` is a member declared there whose `Result` this file's `else` discharges (#647).
 
 ```voltaic
-import crate::store::{Inventory, empty}
+import crate.store.{Inventory, empty}
 
 pub money : u64 -> String
 money cents = "${cents / 100}.{cents % 100 | 02}"

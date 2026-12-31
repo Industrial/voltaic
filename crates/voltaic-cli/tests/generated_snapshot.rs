@@ -9,7 +9,9 @@
 //!
 //! A file the compiler rejects is recorded as `!! rejected` with its first
 //! diagnostic code, so a rejection that starts to compile (or the reverse) is as
-//! visible as a changed line of Rust.
+//! visible as a changed line of Rust. One refused only for a 3.x spelling
+//! (`VLT0118`, batch 10) is recorded as `!! retired` and the Rust the migrator
+//! reads it as, so the emitter's output for the 3.x corpora stays pinned.
 //!
 //! Regenerate with `VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test
 //! generated_snapshot`, then review the diff.
@@ -89,13 +91,25 @@ fn generated(rel: &str, scratch: &Path) -> String {
     .arg(&out_path)
     .output()
     .expect("should run the voltaic binary");
+  let code = diagnostic_code(&String::from_utf8_lossy(&out.stderr));
   match std::fs::read_to_string(&out_path) {
     Ok(rust) if out.status.success() => rust,
-    _ => format!(
-      "!! rejected {}\n",
-      diagnostic_code(&String::from_utf8_lossy(&out.stderr))
-    ),
+    _ if code == "VLT0118" => retired(rel).unwrap_or_else(|| format!("!! rejected {code}\n")),
+    _ => format!("!! rejected {code}\n"),
   }
+}
+
+/// A file refused for a retired spelling, read the way the migrator reads it
+/// (`voltaic_driver::transpile`, doc 142 §9 OQ5). Most of these are a crate's
+/// own test corpus, parsed by that crate's tests in 3.x, and the snapshot keeps
+/// their Rust under a marker rather than losing it to one `!! rejected` line.
+fn retired(rel: &str) -> Option<String> {
+  let path = workspace_root().join(rel);
+  let text = voltaic_driver::voltaic_text(&path, std::fs::read_to_string(&path).ok()?);
+  let rust = voltaic_driver::transpile(&path, &text).ok()?;
+  Some(format!(
+    "!! retired VLT0118, read as `voltaic migrate` reads it\n{rust}"
+  ))
 }
 
 fn render(scratch: &Path) -> String {

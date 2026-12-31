@@ -1,0 +1,7 @@
+error[VLT0118]: `name! \->` is retired
+  --> retired_bang_macro.vlt.md:8:13
+  |
+8 | listed = vec! \-> 1 \-> 2
+  |             ^
+  = help: call a macro like a function: `assert_eq a b`, `print "{x}"`, `vec 1 2 3`, and `name!` when it takes nothing. `voltaic migrate` respells it
+

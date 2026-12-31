@@ -447,10 +447,8 @@ voltaic-driver/vlt/linear.vlt.md	walk_rows	diverge
 voltaic-driver/vlt/linear.vlt.md	walk_statement	diverge
 voltaic-driver/vlt/linear.vlt.md	yield_of	diverge
 voltaic-driver/vlt/linear.vlt.md	yield_of_call	diverge
-voltaic-driver/vlt/lint.vlt.md	allow_pragma	diverge
-voltaic-driver/vlt/lint.vlt.md	comment_pragma_message	diverge
-voltaic-driver/vlt/lint.vlt.md	lint	diverge
-voltaic-driver/vlt/lint.vlt.md	shadow_sites	diverge
+voltaic-driver/vlt/lint.vlt.md	operand_start	diverge
+voltaic-driver/vlt/lint.vlt.md	restored	diverge
 voltaic-driver/vlt/lint.vlt.md	suppressed_spans	diverge
 voltaic-driver/vlt/lint.vlt.md	walk_item	diverge
 voltaic-driver/vlt/lint.vlt.md	walk_member	diverge
@@ -795,6 +793,8 @@ voltaic-driver/vlt/resumable.vlt.md	segment	diverge
 voltaic-driver/vlt/resumable_machine.vlt.md	drawn	diverge
 voltaic-driver/vlt/resumable_machine.vlt.md	held_in	diverge
 voltaic-driver/vlt/resumable_machine.vlt.md	prepare	diverge
+voltaic-driver/vlt/retired.vlt.md	retired	diverge
+voltaic-driver/vlt/retired.vlt.md	token_refusals	diverge
 voltaic-driver/vlt/schema.vlt.md	column_of	diverge
 voltaic-driver/vlt/schema.vlt.md	parse_schema	diverge
 voltaic-driver/vlt/schema.vlt.md	skip_group	diverge

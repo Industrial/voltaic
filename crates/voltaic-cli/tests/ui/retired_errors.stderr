@@ -1,0 +1,7 @@
+error[VLT0118]: `errors` is retired: an error type is a `data`
+  --> retired_errors.vlt.md:7:1
+  |
+7 | errors ConfigError
+  | ^^^^^^
+  = help: write `data ConfigError = Missing String "missing key: {0}"`, each variant ending in its message, and a conversion as `| Parse from std.num.ParseIntError "…"`. `voltaic migrate` respells it
+

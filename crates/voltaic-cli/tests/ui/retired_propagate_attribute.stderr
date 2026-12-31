@@ -1,6 +1,7 @@
-warning[VLT0118]: propagation is the default; delete the attribute
-  --> propagate_attribute.vlt.md:9:1
+error[VLT0118]: propagation is the default; delete the attribute
+  --> retired_propagate_attribute.vlt.md:8:1
   |
-9 | @!voltaic::propagate
+8 | @!voltaic::propagate
   | ^^^^^^^^^^^^^^^^^^^^
   = help: from 4.0 a fallible call passes its error up in every file, so `@!voltaic::propagate` says nothing: `voltaic migrate --only propagate_default` deletes it, and `~` before a call keeps its `Result` as a value
+

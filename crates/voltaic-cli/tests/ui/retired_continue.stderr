@@ -1,0 +1,7 @@
+error[VLT0118]: `continue` is removed in Voltaic 4
+  --> retired_continue.vlt.md:14:7
+   |
+14 |       continue
+   |       ^^^^^^^^
+  = help: put the rest of the loop body under the condition that lets it run, `| e is Some x =` and the rest indented below it; `voltaic migrate --only continue` does this, and a labelled block left by `break 'label` is the early exit that remains
+

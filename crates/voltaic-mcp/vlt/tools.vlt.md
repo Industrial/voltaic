@@ -283,7 +283,7 @@ pub voltaic_binary : Option PathBuf
 voltaic_binary =
   | std.env.var_os "VOLTAIC" is Some named and (Path.new $ &named).is_file! = Some $ PathBuf.from named
   | _                                                                       =
-    here   = std.env.current_exe ().unwrap_or_default!
+    here   = std.env.current_exe!.unwrap_or_default!
     beside = ~(here.parent!.into_iter!.flat_map (dir -> [dir.join "voltaic", dir.join "../voltaic"])).find (p -> p.is_file!)
     | beside is Some found = Some found
     | _                    = ~(std.env.var_os "PATH").and_then (paths -> ((std.env.split_paths $ &paths).map (dir -> dir.join "voltaic")).find (p -> p.is_file!))
