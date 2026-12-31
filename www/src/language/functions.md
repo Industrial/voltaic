@@ -12,6 +12,7 @@ judgement is inferred, which `voltaic sig` prints back to you —
 ```text
 scaled : u64 -> u64 @ n shared
 doubled : u64 -> u64 @ n owned
+quadrupled : u64 -> u64 @ n owned
 main : () ! io
 ```
 
@@ -59,8 +60,8 @@ in the signature. A member of a *class* takes
 its signature from the class declaration. An instance is a block headed by the
 class's name, written under the type it is for: a `Display` block under
 `data Square` is `impl Display for Square`, with no `instance` keyword (the 3.x
-`instance` header still builds in the window, and `voltaic migrate` moves it
-under its type). Where the class is in
+`instance` header is retired, #523, but not yet refused, and `voltaic migrate`
+moves it under its type). Where the class is in
 another file, the parser reads it through the class's sidecar. A member whose
 body does not settle its type is `VLT0128`.
 

@@ -51,10 +51,15 @@ final count asserted by a test when #527 closes: `data`, `class`, `type`,
 pending its ruling. `newtype`, `errors`, `given`, `instance`, `union`,
 `extern` (the block), `static`, `unsafe`, `continue`, `with`, `deriving`, `mut`,
 `move`, `async` and `const` leave it: each is inferred, merged into another
-construct or moved into a `rust` block, and each 3.x use is `VLT0118` at 4.0.0,
-naming its replacement. `as`, `dyn`, `fn`, `impl`, `from`, `ref`, `raw`, `via`,
-`par` and `unit` are contextual, not reserved. A reserved word used as a name is
-`VLT0114`.
+construct or moved into a `rust` block. `newtype`, `errors`, `with`,
+`continue`, `union`, `static`, `unsafe`, an `extern` block and a closure's
+`move` are refused today with `VLT0118`, naming the replacement. `instance`,
+`given`, `return`, a written `mut`, `const` and `async` are retired but still
+build, until the migrator can rewrite every use of them; `voltaic migrate`
+already respells most. The keyword table itself has not been cut yet (#527), so
+these words are still reserved and cannot be names. `as`, `dyn`, `fn`, `impl`,
+`from`, `ref`, `raw`, `via`, `par` and `unit` are contextual, not reserved. A
+reserved word used as a name is `VLT0114`.
 
 ## The boolean operators are words
 

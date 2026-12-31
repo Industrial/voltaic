@@ -240,8 +240,8 @@ admitting a construct at all, not a quality to aim for.
 > **One exception to erasure, ruled 2026-12-12 (Industrial/voltaic#52).** Plan 97 leaf 5
 > erases every refinement: the generated Rust carries no check derived from a predicate.
 > That stays the default. The exception is a refined `data` whose author names a
-> **checking constructor**, `@voltaic::refine check = Port::parse` above
-> `data Port u16 where it.0 >= 1 && it.0 <= 49151`. The runtime check is the author's own
+> **checking constructor**, `@voltaic::refine check = Port.parse` above
+> `data Port u16 where it.0 >= 1 and it.0 <= 49151` (4.0 spelling). The runtime check is the author's own
 > function, called by the author's own code at the boundary the author marks, so the
 > compiler still inserts nothing: the solver proves that the function builds a `Port`
 > only where the predicate holds, and assumes the predicate on the `Some` / `Ok` branch of
@@ -287,7 +287,7 @@ admitting a construct at all, not a quality to aim for.
 > - **Tail-resumptive: lifted, and shipped by #135.** A handler that answers at once and lets
 >   the computation continue needs no runtime representation at all, so the old reason never
 >   applied to it: the continuation is the rest of the caller's own function. An effect is a
->   `class`, a handler is an `instance`, `with h` scopes it, and the capability is a generic
+>   `class`, a handler is an `instance`, `with h` scopes it (`do h` since #526 retired `with`), and the capability is a generic
 >   parameter, `&impl Log`. It is not a member of the effect row, whose alphabet stays closed
 >   at seven (doc 86 §5.1).
 > - **One-shot: lifted, and shipped by #549** (2026-12-20; until then *"lifted in principle,
@@ -382,7 +382,7 @@ admitting a construct at all, not a quality to aim for.
 | Implicit cloning | — | non-negotiable: doc 01 §25.1 and doc 86 §6.5. Mode inference chooses `&`, `&mut` or by-value and **never** inserts a `.clone()` to make a program compile |
 | Inheritance / `extends` | Java | Rust has no inheritance, so there is nothing to lower to; classes plus composition are the answer (doc 87 §22.4) |
 | Declaration reflection (`Fields`, `FieldNames` beyond a derive template) | — | a construct that enumerates a declaration's shape is a macro system with no `macro` keyword. **Venue: the `macro` construct, which is `UNREACHABLE` rather than declined** — the `rust` block reaches it, and a Voltaic surface for macro definition is a generation of its own (doc 87 §22.4, row 98 §6) |
-| Deriving templates — one `instance` stamped onto every declaration naming it (`Forward`, `Zeroed`), and `Fields` / `FieldNames` | plan 89 (Voltaic's own) | **deleted 2026-12-07 by plan 98** (Industrial/voltaic#31, owner decision Q9). Structural classes subsume the template's *blanket* use: `describe (s impl Display) = …` is one `impl<S: Display> Describe for S` over every type satisfying the constraint (doc 96 §10.12). What nothing replaces is the *per-declaration* use: an impl written once and specialised to each type's own fields, such as `Forward` (`Display` through `Field0`) or `Zeroed` (`Target $ Default::default ()`). That is substitution over a declaration's shape, the same reflection the row above declines, and Rust's venue for it is a derive macro in its own crate. The loss is accepted rather than redesigned: the nearest form is the impl written per type with receiver equations, `fmt (m Meters) f = Display::fmt (&m.0) f`. `tests/unreachable/template.vlt.md` asserts the old example still fails. **Limited lift, 2026-12-12** (Industrial/voltaic#151, owner's ruling): delegation through **one** named wrapper type, on a single-field `data` only, as `@derive Ord via Reverse` (`examples/deriving_via.vlt.md`). It needs only `Field0`, never a declaration's shape, and the class's methods must take `&self`/`&Self` and return no `Self`. `Fields` / `FieldNames` reflection and every other per-declaration template stay declined |
+| Deriving templates — one `instance` stamped onto every declaration naming it (`Forward`, `Zeroed`), and `Fields` / `FieldNames` | plan 89 (Voltaic's own) | **deleted 2026-12-07 by plan 98** (Industrial/voltaic#31, owner decision Q9). Structural classes subsume the template's *blanket* use: `describe (s impl Display) = …` is one `impl<S: Display> Describe for S` over every type satisfying the constraint (doc 96 §10.12). What nothing replaces is the *per-declaration* use: an impl written once and specialised to each type's own fields, such as `Forward` (`Display` through `Field0`) or `Zeroed` (`Target $ Default::default ()`). That is substitution over a declaration's shape, the same reflection the row above declines, and Rust's venue for it is a derive macro in its own crate. The loss is accepted rather than redesigned: the nearest form is the impl written per type with receiver equations, `fmt (m Meters) f = Display.fmt (&m.0) f`. `tests/unreachable/template.vlt.md` asserts the old example still fails. **Limited lift, 2026-12-12** (Industrial/voltaic#151, owner's ruling): delegation through **one** named wrapper type, on a single-field `data` only, as `@derive Ord via Reverse` (`examples/deriving_via.vlt.md`). It needs only `Field0`, never a declaration's shape, and the class's methods must take `&self`/`&Self` and return no `Self`. `Fields` / `FieldNames` reflection and every other per-declaration template stay declined |
 
 > **`Implicit cloning` survived the charter reversal, and that is worth saying
 > plainly.** Generation 2 infers modes — it decides `&`, `&mut` or by-value from
@@ -504,7 +504,7 @@ juxtaposed type arguments of #313 give `::<T>` no new room: a type juxtaposed af
 is already that method's first argument. What changed is the diagnostic. `::<` after a method, a
 leading-dot method or a path segment used to be `VLT0101` *"expected a line break after the
 statement"* (`VLT0103` in a path); it is now `VLT0118`, and its help spells the ascription:
-`xs : Vec u8 = (…).collect ()` for a binding, `((…).collect ()) : Vec u8` for an expression, and a
+`xs : Vec u8 = (…).collect!` for a binding, `((…).collect!) : Vec u8` for an expression, and a
 `rust` block for the one case no ascription reaches, a call such as `size_of::<T>()` whose type
 appears in no value (`crates/voltaic-cli/tests/ui/turbofish.vlt.md`).
 
@@ -520,8 +520,9 @@ Worth stating, because the difference is the whole point of this document being 
 `docs/GRAMMAR.md`:
 
 - **Macro invocation** was `UNREACHABLE`, not declined. Doc 18 §7 retired `!` as a suffix and
-  nothing replaced it as a spelling until plan 64's `name! \-> e`; it is `SUGARED` in
-  `docs/GRAMMAR.md` (`examples/macros.vlt.md`). *Corrected 2026-12-07 (#36): this bullet
+  nothing replaced it as a spelling until plan 64; it is `SUGARED` in
+  `docs/GRAMMAR.md` (`examples/macros.vlt.md`), and since #510 a macro is called like a
+  function, `name a b` (plan 64's `\->` arguments are retired, `VLT0118`). *Corrected 2026-12-07 (#36): this bullet
   still called it unreachable, and cited `tests/unreachable/macro_call.vlt`, a fixture no
   commit in this repository's history has ever contained.*
 - **Macro definition** is `UNREACHABLE`, **not declined**, agreeing with the `macro`
@@ -536,10 +537,11 @@ Worth stating, because the difference is the whole point of this document being 
   macro definition was both declined and unreachable.*
 - **Formerly gaps, now reachable:** `as` casts (#133, `n as u8`) and raw borrows (#284, `&raw const n`) closed at Voltaic 2.x. `unsafe trait`, `unsafe impl` and the FFI export direction sat on this line with them until
   issue #44 made them reachable as `unsafe class`, `unsafe instance` and an `extern "C"`
-  signature marker.
+  signature marker. Since #524 the first two are `HATCHED`, written in a `rust` block, and the
+  marker stays.
 - **Crate-visibility deletion** (doc 87 §8.2: `export(crate)` and `export(in ...)` become "no marker") is declined for 3.0 (#349). The unmarked default is `pub(super)`-shaped, so 891 corpus items would change generated visibility and cross-directory users would stop compiling. `pub(crate)` stays spelled. See doc 97 §10.56.
 - **Deleting `import` and `module`** (doc 87, #350 PR 3b) is declined for 3.0 (orchestrator decision, owner-delegated, reversible). About 340 import lines and 141 `module` lines cannot go: 177 import lines name only lowercase items (functions, modules, constants), which the resolver does not index; 104 are `pub import` re-exports, which are API; 9 are glob, `as` or `self` forms; the rest name a capitalised item the resolver cannot prove; names spelled only in a `rust """` hatch or a macro argument are invisible to the resolver (`voltaic migrate --imports` keeps them, pinned by `imports_keeps_names_spelled_only_in_a_hatch_or_a_macro_argument`); and `generate.vlt` and `parser.vlt` keep theirs because the resolver emits a `use` per name and their generated Rust would pass the 1,500-line cap. Shipped instead: the import-free resolver (#352), `VLT0501` on ambiguity, and `voltaic migrate --imports` (#353, #354). See doc 97 §10.56.
-- **Deleting `?`, defaulting propagation on, and deleting `<-`** are declined for 3.0 (#332 PR 3, orchestrator decision, owner-delegated, reversible). Only `try` goes. About 40 corpus lines (foreign-type chains, `?` before `is`/`else`) name calls no finder can resolve, so explicit `?` stays; `#![voltaic::propagate]` stays per file; `<-` stays as `do`'s bind.
+- **Deleting `?`, defaulting propagation on, and deleting `<-`** are declined for 3.0 (#332 PR 3, orchestrator decision, owner-delegated, reversible). Only `try` goes. About 40 corpus lines (foreign-type chains, `?` before `is`/`else`) name calls no finder can resolve, so explicit `?` stays; `#![voltaic::propagate]` stays per file; `<-` stays as `do`'s bind. *Superseded for 4.0 by #503's ruling 10 (#513): errors propagate by default, and `@!voltaic::propagate` and a written `?` the compiler supplies are `VLT0118`; `?` stays legal elsewhere, and `<-` stays.*
 - Keyword cull (#289 wave 4): the count is 38, not doc 97 section 1.4's eleven (39 until #320 deleted `self` on 2026-12-12; it is `VLT0118` and `voltaic migrate` respells it). Measured 2026-12-09: all 40 lexer keywords were read by the parser, and none shielded only the output. `try` was the one that existed only to refuse a retired spelling (VLT0118), so it is now an identifier, and the parser refuses `try` followed by an indented body (`voltaic migrate` respells it as before). A user may now name a binding `try`; it emits as `r#try`. Kept, and the decision that keeps each:
   - `import`, `module` (#350, declined deletion); `pub` (#348 and #350, the export marker stays); `else` (#332, `else`-infix); `is` (pattern test, kept with `else`); `or` and `as` (waves 9 and #133 still spell or-patterns and casts); `Self`, `true`, `false` (the reserved list in owner Q4 on #32, counted separately from the eleven).
   - `data`, `newtype`, `deriving`, `errors`, `union`, `type`, `class`, `instance`, `given`, `where`, `impl`, `dyn`, `fn`, `const`, `static`, `mut`, `move`, `async`, `unsafe`, `extern`, `loop`, `do`, `break`, `continue`, `return`, `with`, `test`, `rust`: each spells a construct in the corpus today (the lowest counts: `union` 2, `errors` 3, `extern` 3, `with` 4, `fn` 5, `static` 5), and no ruling has chosen the replacement spelling that would let it go contextual. Reopen as a keyword-by-keyword decision for 3.0; `keyword_usage.rs` asserts 38 so each cull changes the number on purpose.
@@ -551,7 +553,7 @@ Type arguments in <…> (#313): refused as VLT0118 wherever a juxtaposed spellin
 
 ## A plain string literal is not converted to `String` (#15)
 
-`Err "fixed text"` in a function returning `Result _ String` emits `Err("fixed text")`, and rustc rejects it: `&str` is not `String`. Voltaic does not insert `String::from` where Lattice knows the expected type is `String`. Doc 86 §10.1 rules that an ascription pins a type and inserts no conversion, and doc 01 §25.1 declines implicit clones; a conversion that allocates is the same kind of thing. Write `Err "fixed text".to_string ()`, or an interpolated literal (`Err "fixed {name}"`), which emits `format!` and is already a `String`. The owner ruled this on #15 Q4; rustc's message stays the diagnostic.
+`Err "fixed text"` in a function returning `Result _ String` emits `Err("fixed text")`, and rustc rejects it: `&str` is not `String`. Voltaic does not insert `String::from` where Lattice knows the expected type is `String`. Doc 86 §10.1 rules that an ascription pins a type and inserts no conversion, and doc 01 §25.1 declines implicit clones; a conversion that allocates is the same kind of thing. Write `Err "fixed text".to_string!`, or an interpolated literal (`Err "fixed {name}"`), which emits `format!` and is already a `String`. The owner ruled this on #15 Q4; rustc's message stays the diagnostic.
 
 ## Voltaic 4: rulings of the design session (#503, #517)
 

@@ -19,8 +19,11 @@ a type argument, an arrow inside an arrow) it is a `fn` pointer. A prefix
 overrides that: `fn (A -> B)` is a pointer anywhere, `dyn (A -> B)` is
 `dyn Fn(A) -> B`, and `impl FnMut (A -> B)` or `dyn FnOnce (A -> B)` name
 their trait. A multi-argument function is curried in the arrow and uncurried in
-the Rust. A local binding's ascription with an arrow is still `VLT0136` in the
-window. `impl`, `dyn` and `fn` are contextual words, not keywords.
+the Rust. A local binding's ascription with an arrow, `f : (u8 -> u8) = bump`,
+is `VLT0136`. Rust's own spellings `fn(A) -> B`, `impl Fn(A) -> B` and
+`dyn Fn(A) -> B` are 3.x and `VLT0118`, except in a bound such as
+`F: FnOnce(A) -> B`, which `given` still carries. `impl`, `dyn` and `fn` are
+contextual words, not keywords.
 
 {{#include ../../../examples/ascription.vlt.md:2:}}
 
@@ -146,7 +149,7 @@ Rust:
 unit's Rust name is chosen, is `docs/104 - 106 - Units of Measure.md`.
 
 A `pub unit` is imported like any other name, from another file of the crate or
-from another crate: `import crate::measure::{m, s}`. Its wrapper and its
+from another crate: `import crate.measure.{m, s}`. Its wrapper and its
 arithmetic are declared once, by the file that declares the unit, for every
 dimension that file uses or derives, so the importing file writes none of them
 and imports the types it names. A dimension the declaring file never wrote, such

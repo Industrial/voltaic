@@ -36,7 +36,8 @@ A nullary *constant* is declared `NAME : T = v` and named bare.
 `c.pos` is a field read and `c.depth!` a method call with no arguments. In
 Voltaic 4 the `!` says which, so nothing is left for the solver to decide; the
 sample's bare `c.depth`, resolved by inference for a method declared in the
-program, is the 3.x reading and still builds in the window. `x.f y` is a call
+program, is the 3.x reading. It still builds: Voltaic 4 refuses `c.depth ()`
+with `VLT0118`, but not yet a bare method name (#509). `x.f y` is a call
 whatever the types are, because a field access takes no arguments.
 
 ## Chains, and composition as a lambda

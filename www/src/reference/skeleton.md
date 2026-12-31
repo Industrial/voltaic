@@ -11,14 +11,14 @@ generated Rust.
 ```text
 $ voltaic explain main tests/skeleton/shapes.vlt.md
 tests/skeleton/shapes.vlt.md: main  32:1
-  bind let scaled  34:3
+  bind let scaled  33:3
     value:
-      call twice (direct, resolved)  34:12
-  bind let shown  35:3
+      call twice (direct, resolved)  33:12
+  bind let shown  34:3
     value:
-      closure \v  35:12
+      closure \v  34:12
         body:
-          call double (direct, resolved)  35:18
+          call double (direct, resolved)  34:17
 …
 $ voltaic explain main src/app.vlt --json
 $ voltaic explain --all src/ --json

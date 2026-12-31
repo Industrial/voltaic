@@ -86,6 +86,36 @@ the attested digests and runs `slsa-verifier` on them. It uploads nothing,
 and creates no release. A run *without* **Dry run** must be
 dispatched on a tag ref.
 
+## Releasing 4.0.0
+
+4.0.0 is a generation turn as well as a version, so it takes these steps on top of the
+ones above, in this order. [`docs/138 - Voltaic 4 Plan of Plans.md`](<138 - Voltaic 4 Plan of Plans.md#8-the-release-gate-for-400>)
+§8 is the full release gate, and its steps are not repeated here.
+
+1. **Every 4.0 ticket is closed or listed.** Each child of #503 is closed, or has a
+   `docs/DECLINED.md` row, or is named under *Not yet refused* in `CHANGELOG.md` with the
+   owner's agreement that it ships in a 4.x. The 3.x spellings that still build after batch
+   10 are listed there and in `docs/MIGRATION.md` §3.12's status tables.
+2. **The seed refuses 3.x.** Batch 10's committed `seed/voltaic-g4.wasm` was built before
+   the refusal, so it still reads 3.x. Refresh it on `main` in its own commit (doc 138's "g4
+   chain refresh"): `moon run :seed-refresh-g4`, then
+   `VOLTAIC_UPDATE=1 cargo test -p voltaic-seed --test blob`, recording the previous blob in
+   `seed/SEED.md`, and confirm `fixpoint` and `across_the_turn` are green.
+3. **Give notice before tagging.** Tell the equilibrium maintainer at least a day before
+   `v4.0.0` is tagged (#542): equilibrium ports downstream repositories with agents that
+   follow `docs/MIGRATION.md` at the release tag literally, and a release in the middle of a
+   port discards their work.
+4. **The guide is the release's guide.** In `docs/MIGRATION.md` §3.12, replace the dated
+   *Status* paragraph and its two tables with what the release ships, and correct the
+   keyword table from #527. The owner reads the guide before the tag (#542's human gate).
+   Then run every command in §3.12's *The upgrade, command by command* verbatim against the
+   installed 4.0.0 and the published `voltaic-cli` 3.1.0 (doc 138 §8, steps 4 and 5).
+5. **The release notes.** Rename `CHANGELOG.md`'s `### 4.0.0 (in progress)` to
+   `## [4.0.0] - <date>` under `## [Unreleased]`, drop *(in progress)* wording from its
+   opening paragraph, and bump the version as step 1 of *Cutting a release* says.
+6. **Then tag** as above. `voltaic-cli` 3.1.0 stays published: the guide installs it beside
+   4.0.0 for `voltaic migrate --original`, and the route for 2.0 code goes through it.
+
 ## What the workflow does
 
 | Job | What it does |

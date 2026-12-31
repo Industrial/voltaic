@@ -9,10 +9,19 @@ lift: 5 item(s), 1 kept whole in `rust` blocks, 2 kept in all
 warning[VLT0197]: src/shapes.rs:6:1: kept trait Shape in a `rust` block: `trait Shape` has no lifted form yet
 warning[VLT0197]: src/shapes.rs:17:3: kept statement in a `rust` block: a turbofish has no lifted form: Voltaic pins the type with an ascription instead
 lift: the lifted file builds to the same Rust
+$ voltaic migrate src/shapes.vlt
 ```
 
 Without `--out` the Voltaic goes to standard output and the report to standard
 error.
+
+**`lift` still writes the Voltaic 3 spelling**: `::` paths, `f ()` for a call with
+no arguments, `println! \-> …` for a macro call. Voltaic 4 refuses those with
+`VLT0118`, so a lifted file is not finished until `voltaic migrate` has respelled
+it, which is the second command above. The migrator holds each of its rewrites to
+the same Rust in the same way `lift` does (see [Migrating to
+Voltaic 4](https://github.com/Industrial/voltaic/blob/main/docs/MIGRATION.md)). The
+samples on this page show the file after both commands.
 
 ## The guarantee
 
@@ -69,17 +78,25 @@ pub data Pair
 
 instance given <T: Clone, U> (Pair T U)
   pub left : &Self -> T
-  left it = it.first.clone ()
+  left it = it.first.clone!
 
-instance std::fmt::Display Holder
-  fmt : &Self -> &mut std::fmt::Formatter '_ -> std::fmt::Result
+instance std.fmt.Display Holder
+  fmt : &Self -> &mut std.fmt.Formatter '_ -> std.fmt.Result
   fmt it f =
-    count = it.items.len ()
+    count = it.items.len!
     write!(f, "holder of {count}")
 
 pub largest : given <'a, T> &'a [T] -> &'a T where T: PartialOrd
 largest xs = &xs[0]
 ```
+
+The two `instance` blocks and the `given <…>` binders are spellings Voltaic 4
+retires (#523) but still builds. On this file `voltaic migrate`'s `headers`
+rewrite refuses at the `Pair` block, because moving `T: Clone` out of the `impl`
+header changes the Rust, so it leaves both blocks as they are and keeps the
+rewrites before it. In a file whose only instance is the `Display` one, it moves
+the block under `data Holder`, but writes the class as `std::fmt::Display`; respell
+that path `std.fmt.Display` by hand.
 
 - Functions, with `pub`, `const`, `async` and `unsafe`, attributes and `///`
   comments.
@@ -139,10 +156,12 @@ pub fn describe(xs: &[u32], name: &str) {
 ```
 
 ```text
+import std.num.ParseIntError
+
 pub pair : &str -> &str -> Result (u32, u32) ParseIntError
 pair a b = do
-  x <- a.parse ()
-  y <- b.parse ()
+  x <- a.parse!
+  y <- b.parse!
   Ok (x, y)
 
 pub doubled : Vec u32 -> Vec u32
@@ -151,9 +170,7 @@ doubled xs =
   out
 
 pub describe : &[u32] -> &str -> ()
-describe xs name =
-  println! \-> "{(name.trim ())} has {(xs.len ())} items"
-  ()
+describe xs name = print "{(name.trim!)} has {(xs.len!)} items"
 ```
 
 - **`?` chains become `do`**, in a function that returns `Option` or `Result`

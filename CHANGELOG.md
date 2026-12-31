@@ -15,8 +15,9 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 **Voltaic 4: smaller, more English, workspace-wide** (#503). The release notes below are
 written for 4.0.0 and collect the per-ticket entries that follow them; the version is still
-3.1.0 until the release commit, and the retired spellings keep building until batch 10 of
-`docs/138 - Voltaic 4 Plan of Plans.md` refuses them.
+3.1.0 until the release commit. Batch 10 of `docs/138 - Voltaic 4 Plan of Plans.md` refuses
+most retired spellings with `VLT0118`; the ones that still build are listed under *Not yet
+refused* below.
 
 **The surface.** Every change below is a respelling of Rust that 3.x already reached; the
 generated Rust is the same.
@@ -41,15 +42,44 @@ generated Rust is the same.
 
 **Upgrading from 3.x.** `voltaic migrate` with no flag runs every 4.0 rewrite in order, each
 proven against the Rust the file generated, and writes the prefix that passed; `--only
-continue` is the one rewrite held to your tests instead. The 4.0 migrator reads 3.x only: a
-2.0 or 0.x tree goes through 3.1.0 first. `docs/MIGRATION.md` §3.12 has the commands in
-order, the dry-run report and what is refused and why; downstream projects also move their
-`voltaic-driver` and `voltaic-diag` build-dependency pins to `=4.0.0`.
+continue` and then `--only return` are the two rewrites held to your tests instead. The 4.0
+migrator reads 3.x only: a 2.0 or 0.x tree goes through 3.1.0 first. `docs/MIGRATION.md`
+§3.12 has the commands in order, the dry-run report, what is refused and why, and one
+entry per surface and keyword ticket; downstream projects also move their `voltaic-driver`
+and `voltaic-diag` build-dependency pins to `=4.0.0`.
+
+**Not yet refused.** These 3.x spellings still build after batch 10, because the migrator
+cannot yet rewrite every case alone: a record built with braces (#515), `instance` and
+`given` (#523, #527), `return` (#526), a written `mut` (#518), `const` (#521) and `async`
+(#520). The keyword table is not cut yet (#527), so the words leaving it are still reserved.
 
 **Measured.** Over the compiler's own source, the crates that have crossed to the 4.0
 surface save 1.008x of the characters of the Rust they generate, where the same crates in
 3.1.0 saved 0.972x, and 1.602x of the lines where they saved 1.498x
 (`docs/144 - Voltaic 4 Measurements.md` §1, measured mid-turn and re-run at the release).
+
+- **The 3.x spellings are refused** (batch 10; #506, #507, #509, #510, #511, #512, #513,
+  #519, #522, #524, #525, #526). A check after parsing,
+  `crates/voltaic-driver/vlt/retired.vlt.md`, refuses each with `VLT0118` and the 4.0
+  spelling in its help: `::` outside a `rust` block or a verbatim macro body, `:=`,
+  `name! \->`, `&&`, `||`, a prefix `!`, a backslash lambda, `()` as an empty argument list
+  after a method, a path or a bracketed callee, Rust-style `fn(…)`, `impl Fn(…)` and
+  `dyn Fn(…)` types, a written `move`, and the words `newtype`, `errors`, `with`,
+  `continue`, `union`, `static`, `unsafe` and an `extern` block. `@!voltaic::propagate` and
+  a written `?` the compiler supplies itself are now errors rather than warnings.
+  `voltaic migrate` reads through an entry point that skips the check, so the 4.0 migrator
+  still reads 3.x. `VLT1003` is no longer emitted. Each refusal has a `ui/retired_*` case and
+  a `migrate4/retired/` fixture (`migrate4_retired.rs`). The formatter now starts a long
+  labelled record that is the value of a ladder or pattern row, other than the last, on the
+  line under the `=`.
+
+- **The 4.0 documentation** (#542). `docs/MIGRATION.md` §3.12 states which spellings batch
+  10 refuses and which still build, and each surface and keyword entry names its refusal
+  fixture. The book under `www/` describes the 4.0 surface as batch 10 leaves it; its
+  `voltaic lift` page shows `lift` followed by `voltaic migrate`, since `lift` still writes
+  3.x spelling. `docs/GRAMMAR.md`, `docs/DECLINED.md` and `docs/CONFORMANCE.md` are
+  regraded so that no row cites a removed construct as current. `docs/RELEASING.md` has the
+  4.0.0 release steps.
 
 - **The surface freezes, and a file can state its edition** (#532, doc 143 §3).
   `docs/STABILITY.md` is the policy: for all of 4.x the syntax, what a program means, the

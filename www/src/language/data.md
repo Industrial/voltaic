@@ -45,7 +45,8 @@ argument is bracketed, `area (Rect w: 3 h: 4)`. A spread comes last,
 may come in any order and are evaluated in the order written. A positional value
 or labels on a tuple constructor are `VLT0146`; a missing or unknown field is
 rustc's error, reported at the label. **Patterns keep their braces.** The 3.x
-literal `Point { x = 1.5, y = 2.5 }` still builds in the window.
+literal `Point { x = 1.5, y = 2.5 }` is retired (#515) but not yet refused: it
+still builds, and `voltaic migrate` respells it where it can.
 
 ## One keyword for both
 
