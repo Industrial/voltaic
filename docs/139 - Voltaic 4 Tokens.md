@@ -167,7 +167,12 @@ reason:
   4.0 reading is purely additive;
 - for a name it knows neither way, the window keeps the 3.x reading (a macro call). The
   fallback flips to *function* at refusal (batch 10), where a wrong guess is loud
-  (`E0425`/`E0423`), never silent.
+  (`E0425`/`E0423`), never silent. *Flipped 2026-12-31, after batch 10:*
+  `macro_names.vlt.md`'s `names_a_function` answers rule 5 for a bare `name!`, so a name
+  known neither way is a function, and `retired.vlt.md` refuses a bare `f ()` with the rest.
+  The corpora carried one such call that the flip changes, `counter ()` in
+  `tests/check/mut_unknown_receiver.vlt.md`, and every corpus and the hermetic bootstrap
+  were byte-identical across it.
 
 `name! \->` and a verbatim body keep their 3.x readings throughout the window. So batch 3 A
 stays one PR, #510 then #509, and §10 R3 (doc 138's) can be closed at G0 if the owner

@@ -1,0 +1,7 @@
+error[VLT0118]: a bare `.must` is retired
+  --> retired_must.vlt.md:13:19
+   |
+13 |   a = (port "80").must
+   |                   ^^^^
+  = help: write `.must!`: `.must` unwraps, which is a call with no arguments, as in `(port "80").must!`. `voltaic migrate --only bang_call` respells it
+

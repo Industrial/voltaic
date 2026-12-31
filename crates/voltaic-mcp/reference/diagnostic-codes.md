@@ -134,6 +134,7 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0302` | field shadow |
 | `VLT0172` | apply after call |
 | `VLT0174` | macro ambiguous |
+| `VLT0173` | glued not equal |
 | `VLT0170` | or after is |
 | `VLT0171` | lambda shape |
 | `VLT0146` | construction shape |

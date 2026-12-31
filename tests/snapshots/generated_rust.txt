@@ -5701,6 +5701,7 @@ fn tally(rows: &[Vec<u64>]) -> u64 {
 === crates/voltaic-cli/tests/migrate/retired.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/retired_else.migrated.vlt
+!! retired VLT0118, read as `voltaic migrate` reads it
 // `catch` and `??` deleted (#289): `voltaic migrate` respells both to `else`. The Rust
 // is the `unwrap_or` family now, not a `match`, so retired_else.vrs records the Rust of
 // the migrated form.
@@ -6380,6 +6381,44 @@ fn elapsed() -> u128 {
 
 fn main() {
     println!("{}", elapsed() > 0);
+}
+=== crates/voltaic-cli/tests/migrate4/bang_call/fallback.migrated.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # Calls the file does not define, and `.must`
+//!
+//! `counter` is a function of a `rust` block, which Voltaic does not read, so it knows
+//! `counter` neither as a function nor as a macro. A bare `counter!` is the call in Voltaic 4,
+//! so `counter ()` is respelled. `.must` is the unwrap spelled as a field and becomes `.must!`.
+
+fn counter() -> u32 { 7 }
+
+fn port(text: &str) -> Result<u16, String> {
+    text.parse().map_err(|e| e.to_string())
+}
+
+fn main() {
+    let a = counter();
+    let b = port("80").unwrap();
+    println!("{a} {b} {}", port("81").unwrap());
+}
+=== crates/voltaic-cli/tests/migrate4/bang_call/fallback.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # Calls the file does not define, and `.must`
+//!
+//! `counter` is a function of a `rust` block, which Voltaic does not read, so it knows
+//! `counter` neither as a function nor as a macro. A bare `counter!` is the call in Voltaic 4,
+//! so `counter ()` is respelled. `.must` is the unwrap spelled as a field and becomes `.must!`.
+
+fn counter() -> u32 { 7 }
+
+fn port(text: &str) -> Result<u16, String> {
+    text.parse().map_err(|e| e.to_string())
+}
+
+fn main() {
+    let a = counter();
+    let b = port("80").unwrap();
+    println!("{a} {b} {}", port("81").unwrap());
 }
 === crates/voltaic-cli/tests/migrate4/bang_call/ladder.migrated.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -9839,6 +9878,31 @@ fn listed() -> Vec<i32> {
 fn listed() -> Vec<i32> {
     vec!(1, 2)
 }
+=== crates/voltaic-cli/tests/migrate4/retired/retired_bare_empty_call.migrated.vlt.md
+//! # The retired `()` argument list after a bare name
+//!
+//! A bare `name!` is a call of any name the compiler does not know to be a macro (#509, doc
+//! 139 §2.3), so `counter ()` on a function of a `rust` block is `VLT0118`, and
+//! `voltaic migrate` respells it `counter!`.
+
+fn counter() -> u32 { 7 }
+
+fn twice() -> u32 {
+    counter() * 2
+}
+=== crates/voltaic-cli/tests/migrate4/retired/retired_bare_empty_call.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The retired `()` argument list after a bare name
+//!
+//! A bare `name!` is a call of any name the compiler does not know to be a macro (#509, doc
+//! 139 §2.3), so `counter ()` on a function of a `rust` block is `VLT0118`, and
+//! `voltaic migrate` respells it `counter!`.
+
+fn counter() -> u32 { 7 }
+
+fn twice() -> u32 {
+    counter() * 2
+}
 === crates/voltaic-cli/tests/migrate4/retired/retired_braced_record.migrated.vlt.md
 //! # The retired braced record
 //!
@@ -10185,6 +10249,33 @@ fn adder(n: u32) -> impl Fn(u32) -> u32 {
 
 fn adder(n: u32) -> impl Fn(u32) -> u32 {
     move |x| x + n
+}
+=== crates/voltaic-cli/tests/migrate4/retired/retired_must.migrated.vlt.md
+//! # The retired bare `.must`
+//!
+//! `.must` unwraps, a call with no arguments, so Voltaic 4 writes it `.must!` (#509, Q7 of doc
+//! 138 §6.2). The bare spelling is `VLT0118`, and `voltaic migrate` appends the `!`.
+
+fn port(text: &str) -> Result<u16, String> {
+    text.parse().map_err(|e| e.to_string())
+}
+
+fn eighty() -> u16 {
+    port("80").unwrap()
+}
+=== crates/voltaic-cli/tests/migrate4/retired/retired_must.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The retired bare `.must`
+//!
+//! `.must` unwraps, a call with no arguments, so Voltaic 4 writes it `.must!` (#509, Q7 of doc
+//! 138 §6.2). The bare spelling is `VLT0118`, and `voltaic migrate` appends the `!`.
+
+fn port(text: &str) -> Result<u16, String> {
+    text.parse().map_err(|e| e.to_string())
+}
+
+fn eighty() -> u16 {
+    port("80").unwrap()
 }
 === crates/voltaic-cli/tests/migrate4/retired/retired_newtype.migrated.vlt.md
 //! # The retired `newtype`
@@ -12353,6 +12444,25 @@ fn main() {
     cells.borrow_mut()[0] = 9;
     println!("{}", cells.borrow()[0]);
 }
+=== crates/voltaic-cli/tests/run/bang_call_fallback.vlt.md
+//! # bang_call_fallback
+//!
+//! #509's fallback, flipped at refusal
+//! ([doc 139 §2.3](<../../../../docs/139 - Voltaic 4 Tokens.md#23-doc-138-44-the-split-is-not-needed>)).
+//! `counter` and `seed` are defined in a `rust` block, which Voltaic does not read, so it
+//! knows neither as a function nor as a macro, and a bare `counter!` is the call `counter()`.
+//! A name Voltaic does know as a macro stays one: `line!` is in Rust's standard macro table
+//! and emits `line!()`, and `loud!` is the `macro_rules!` of the same block.
+
+fn counter() -> u32 { 7 }
+fn seed() -> u64 { 35 }
+macro_rules! loud { () => { "LOUD" } }
+
+fn main() {
+    let a = counter();
+    let b = seed() + 7;
+    println!("{a} {b} {} {}", loud!(), line!() > 0);
+}
 === crates/voltaic-cli/tests/run/bare_lambda_positions.vlt.md
 //! # Lambdas without the backslash, in every position
 //!
@@ -13889,7 +13999,7 @@ fn main() {
 === crates/voltaic-cli/tests/run/else_forms.vlt.md
 //! # else_forms
 //!
-//! #289 wave 7, run. `e else v`, `e else x -> body`, `.must` and `~e` are
+//! #289 wave 7, run. `e else v`, `e else x -> body`, `.must!` and `~e` are
 //! the surface of row 95's discharge: each lowers by the row of the value on
 //! its left, and the old `try`, `catch` and `??` still work beside them.
 
@@ -21760,6 +21870,8 @@ const fn tag(n: u8) -> u8 {
 !! rejected VLT0711
 === crates/voltaic-cli/tests/ui/from_two_fields.vlt.md
 !! rejected VLT0147
+=== crates/voltaic-cli/tests/ui/glued_not_equal.vlt.md
+!! rejected VLT0173
 === crates/voltaic-cli/tests/ui/hole_unfilled.vlt.md
 !! rejected VLT0726
 === crates/voltaic-cli/tests/ui/hole_unsolved.vlt.md
@@ -22008,6 +22120,22 @@ fn doubled(xs: Vec<i32>) -> Vec<i32> {
 fn listed() -> Vec<i32> {
     vec!(1, 2)
 }
+=== crates/voltaic-cli/tests/ui/retired_bare_empty_call.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # retired_bare_empty_call
+//!
+//! #509, `VLT0118`, for a bare name. A bare `name!` is a call of any name the compiler does
+//! not know to be a macro, so `counter!` calls a function defined in a `rust` block, and
+//! `counter ()` is the retired spelling of the same call
+//! ([doc 139 §2.3](<../../../../docs/139 - Voltaic 4 Tokens.md#23-doc-138-44-the-split-is-not-needed>)).
+
+fn counter() -> u32 { 7 }
+
+fn main() {
+    let a = counter();
+    let b = counter();
+    println!("{a} {b}");
+}
 === crates/voltaic-cli/tests/ui/retired_braced_data.vlt.md
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_braced_record.vlt.md
@@ -22229,6 +22357,24 @@ const fn neither(a: bool) -> bool {
 
 fn adder(n: u32) -> impl Fn(u32) -> u32 {
     move |x| x + n
+}
+=== crates/voltaic-cli/tests/ui/retired_must.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # retired_must
+//!
+//! #509, `VLT0118`. `.must` unwraps, which is a call with no arguments, so Voltaic 4 writes it
+//! `.must!` like every other one (Q7 of
+//! [doc 138 §6.2](<../../../../docs/138 - Voltaic 4 Plan of Plans.md#62-surface-batch-0-a>)).
+//! The bare `.must` is refused, and the spelled one on the line below is not.
+
+fn port(text: &str) -> Result<u16, String> {
+    text.parse().map_err(|e| e.to_string())
+}
+
+fn main() {
+    let a = port("80").unwrap();
+    let b = port("81").unwrap();
+    println!("{a} {b}");
 }
 === crates/voltaic-cli/tests/ui/retired_newtype.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -24597,7 +24743,7 @@ pub fn described(text: &str) -> Result<String, String> {
 === crates/voltaic-emit/tests/statement_do/rows.vlt.md
 !! rejected VLT0130
 === crates/voltaic-emit/tests/statement_do/then_await.vlt.md
-!! rejected VLT0130
+!! rejected VLT0118
 === crates/voltaic-fmt/tests/fmt/alignment.canonical.vlt
 !! retired VLT0118, read as `voltaic migrate` reads it
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -28422,6 +28568,7 @@ fn walk(xs: &[i64]) -> i64 {
     0
 }
 === crates/voltaic-lattice/tests/hypotheses/for_range_rebound.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # For range rebound
 //!
 //! A program for `hypotheses.rs`, which solves it with Lattice and checks the case its name gives: for range rebound. The test concerns what a branch tells the solver about a program point ([doc 95](<../../../../docs/95 - 97 - Refinements.md>)).
@@ -28554,7 +28701,7 @@ fn scan(xs: &mut Vec<i64>, i: usize) -> usize {
     if i < xs.len() && f(xs) { probe(i) } else { 0 }
 }
 === crates/voltaic-lattice/tests/hypotheses/passed_shadowed.vlt.md
-!! rejected VLT0601
+!! rejected VLT0118
 === crates/voltaic-lattice/tests/hypotheses/passed_shared.vlt.md
 //! # Passed shared
 //!
@@ -30765,6 +30912,17 @@ impl Shape for Square {
 !! rejected VLT0130
 === crates/voltaic-parser/tests/implied_subject/implied.vlt.md
 !! rejected VLT0801
+=== crates/voltaic-parser/tests/implied_subject/implied_call.vlt.md
+//! # The implied subject called with `!`
+//!
+//! A bare `len!` in a parameter's `where` is the no-argument call of a member, `xs.len!`, as a
+//! bare `len` is the member itself. `implied_subject.rs` parses it and checks that both calls
+//! are method calls on `xs`. There is no spelled-out twin, because `voltaic fmt` writes
+//! `xs.len!` back as `len!`.
+
+fn head(xs: &[i64]) -> i64 {
+    xs[0]
+}
 === crates/voltaic-parser/tests/implied_subject/named.vlt.md
 !! rejected VLT0801
 === crates/voltaic-parser/tests/inner_attribute_derive/export_blank_derive.vlt.md
@@ -32432,6 +32590,7 @@ pub fn platform(n: u32) -> u32 {
     }
 }
 === tests/probes/dioxus/component_app.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # A component with no props
 //!
 //! A PascalCase component with no props and a non-literal body.
@@ -32452,6 +32611,7 @@ fn Title() -> &'static str {
     "voltaic"
 }
 === tests/probes/dioxus/component_multi_equation.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # A component of several equations
 //!
 //! Several equations must keep the prop name rather than a generated one.

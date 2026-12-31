@@ -428,8 +428,12 @@ build, so nothing after the parser can tell the two spellings apart
 ([§6.2](<../../../docs/139 - Voltaic 4 Tokens.md#62-lowering>)). The unit argument
 spans the `!` itself, one byte where `()` is two, which is how `is_bang_call` knows a
 call ended in `!`: such a call takes no arguments, so one juxtaposed after it at the head
-of an application is `VLT0172`. A bare `name!` is not here; `macro_call` reads it, and the
-driver decides whether it names a macro or a function.
+of an application is `VLT0172`. `.must!` is the one exception: it builds the `.must` node
+3.x wrote, spanning the `!`, because `.must` is the unwrap the driver lowers and never a
+method of its own (Q7 of
+[doc 138 §6.2](<../../../docs/138 - Voltaic 4 Plan of Plans.md#62-surface-batch-0-a>)).
+A bare `name!` is not here; `macro_call` reads it, and the driver decides whether it names
+a macro or a function.
 
 ```voltaic
 takes_a_bang : &Expr -> bool
@@ -438,8 +442,9 @@ takes_a_bang _ = false
 
 bang_call : Expr -> Span -> Span -> Expr
 bang_call lhs span bang =
-  | lhs is Expr.Field { recv, name, .. } = Expr.Dot recv: recv name: name args: (vec (Expr.Unit span: bang)) span: span
-  | lhs is other                         = Expr.Call callee: (Box.new other) args: (vec (Expr.Unit span: bang)) is_dollar: false span: span
+  | lhs is Expr.Field { recv, name, .. } and name.text == "must" = Expr.Field recv: recv name: name span: span
+  | lhs is Expr.Field { recv, name, .. }                         = Expr.Dot recv: recv name: name args: (vec (Expr.Unit span: bang)) span: span
+  | lhs is other                                                 = Expr.Call callee: (Box.new other) args: (vec (Expr.Unit span: bang)) is_dollar: false span: span
 
 is_bang_call : &Expr -> bool
 is_bang_call e = 'done

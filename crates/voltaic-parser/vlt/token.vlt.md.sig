@@ -14,12 +14,12 @@ token_text : &TokenKind -> String @ kind shared
 unbrace : &str -> String @ raw shared
 names_given : &Parser -> bool @ p shared
 reserved_given : &Parser -> ParseError @ p shared
-hash vh1:38746a29b841c87e617560480ad87c4153c82c3e86b7e117004f3eb17b2ac10c expr_from_tokens
+hash vh1:5d2aeee560266f85f41f258ed6a7a2bdd04c60c2f84a785e0fcefbf66bc9f76f expr_from_tokens
 hash vh1:6e34e29457c6c84a5c70ad1cb7339ede2e4d9f622a3c03d0819ad2cf580dff7b flush_word
 hash vh1:e9f71d0a77b1dc0c8b539a4c1afc92f6a7091ce697c064a11b96bb991be42b2b inline_rust
 hash vh1:055e441a7fac168a2ceac9f3d70d35144860753129c832b977586b06ad348e0d is_word
 hash vh1:4e0be9a5632b4ddce5e577064d7e5df047f014a6b185c9cc78ac435c9270d255 member_name
-hash vh1:14d840f2631d6e734695903e7158298bf262fd65e624c304b948c48e5391ba37 reserved_word
+hash vh1:bf4c494bef8fd9322261b8b7554269935aae5b024226e394247ad0ddbc91d95f reserved_word
 hash vh1:7e5ff83a77c19b39ef0e5a170bf302c241a719a1c8c564bc893b9941385e1abd rust_hatch
 hash vh1:5ebc192ce015f873f36df4b254908b695958bf3ab4a2066c0aa714b4e4968e20 rust_string_body
 hash vh1:27535db6fddab767da624cf215e2336f84c6039543c9b2368732989615b14e9f scan_run

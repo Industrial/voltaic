@@ -12,7 +12,7 @@ rust """
 """
 
 main =
-  c = counter ()
+  c = counter!
   c.bump!
   print "{c.get!}"
 ```
