@@ -57,24 +57,42 @@ fn workspace_root() -> PathBuf {
     .to_path_buf()
 }
 
-/// Each keyword variant and the word it spells, read from `keyword.vlt`.
+/// Each reserved keyword variant and the word it spells, read from
+/// `keyword.vlt`'s `Keyword.from_text` rows.
 ///
 /// Textual, because the lexer exports no table of them. A spelling this misses
 /// shows up as a short count, which the assertion below notices.
 fn spellings() -> BTreeMap<String, String> {
+  rows("from_text")
+}
+
+/// Each contextual keyword variant and its word, from the `Keyword.contextual`
+/// rows: the words #524–#527 took off the reserved list that still spell a
+/// construct where `voltaic_parser::contextual_keywords` reads them as one.
+fn contextual_spellings() -> BTreeMap<String, String> {
+  rows("contextual")
+}
+
+fn rows(head: &str) -> BTreeMap<String, String> {
   let text =
     std::fs::read_to_string(workspace_root().join("crates/voltaic-lexer/vlt/keyword.vlt.md"))
       .expect("keyword.vlt should be readable");
+  let colons = format!("Keyword::{head} \"");
+  let dotted = format!("Keyword.{head} \"");
   let mut found = BTreeMap::new();
   let mut lines = text.lines().map(str::trim).peekable();
   while let Some(line) = lines.next() {
     // `from_text`'s rows, `| text is "mut" =`, since plan 99 wave 2 deleted
     // `case` (#32); the arm `"mut" ->` read the same way before it. The
     // equation head is `Keyword.from_text` since the lexer crossed to g4.
-    let Some(rest) = line
-      .strip_prefix("| text is \"")
-      .or_else(|| line.strip_prefix("Keyword::from_text \""))
-      .or_else(|| line.strip_prefix("Keyword.from_text \""))
+    let ladder = if head == "from_text" {
+      line.strip_prefix("| text is \"")
+    } else {
+      None
+    };
+    let Some(rest) = ladder
+      .or_else(|| line.strip_prefix(colons.as_str()))
+      .or_else(|| line.strip_prefix(dotted.as_str()))
     else {
       continue;
     };
@@ -171,25 +189,96 @@ fn consumed_by_the_parser() -> Vec<String> {
   found
 }
 
+/// The keyword set of Voltaic 4, doc 141 §9's twenty, as #527 closes the cull.
+///
+/// Eighteen are reserved by the lexer. `and` and `not` are the other two: the
+/// parser reads them from their operands (doc 139 §3.3), and the lexer still
+/// hands them over as names so that `voltaic migrate` can read a 3.x binding
+/// called `not`, so they are counted here from `BOOLEAN_WORDS` rather than from
+/// `Keyword::from_text`.
+const KEYWORDS: &[&str] = &[
+  "data", "class", "type", "where", "pub", "import", "module", "test", "rust", "do", "loop",
+  "break", "else", "is", "or", "and", "not", "Self", "true", "false",
+];
+
+/// The contextual words, listed beside the keywords as #527 asks: syntax
+/// where their neighbours make them so, and ordinary names everywhere else.
+///
+/// The first twenty left the reserved list at #524–#527 and are
+/// `Keyword::contextual`'s rows; most are retired 4.0 spellings that
+/// `voltaic migrate` still reads and `retired.vlt.md` refuses in place. The rest
+/// were always read by their text alone.
+const CONTEXTUAL: &[&str] = &[
+  "mut", "const", "static", "impl", "instance", "newtype", "deriving", "errors", "with",
+  "continue", "return", "given", "as", "dyn", "fn", "move", "async", "unsafe", "extern", "union",
+  "from", "pattern", "infix", "infixl", "infixr", "over", "in", "ref", "unit", "par", "raw", "via",
+];
+
+/// **The keyword set is the twenty doc 141 §9 proposed, and the contextual
+/// words are listed beside it.**
+///
+/// A cull or an addition changes one of these lists on purpose. The reserved
+/// count went 55 → 52 → 48 → 38 before Voltaic 4 (docs/DECLINED.md, #289 wave
+/// 4), and to eighteen with #524–#527.
+#[test]
+fn the_keyword_set_is_the_twenty() {
+  let mut reserved: Vec<String> = spellings().into_values().collect();
+  reserved.extend(
+    voltaic_lexer::BOOLEAN_WORDS
+      .iter()
+      .map(|w| (*w).to_string()),
+  );
+  reserved.sort();
+  let mut wanted: Vec<String> = KEYWORDS.iter().map(|w| (*w).to_string()).collect();
+  wanted.sort();
+  assert_eq!(
+    reserved, wanted,
+    "the reserved words and the boolean words should be doc 141 section 9's twenty"
+  );
+  assert_eq!(
+    spellings().len(),
+    18,
+    "eighteen words are reserved by the lexer"
+  );
+  assert_eq!(
+    voltaic_lexer::CONTEXTUAL_WORDS,
+    CONTEXTUAL,
+    "the contextual words changed; list them here as well"
+  );
+  for word in voltaic_lexer::BOOLEAN_WORDS {
+    assert!(
+      voltaic_lexer::Keyword::from_text(word).is_none(),
+      "`{word}` is lexed as a name (doc 139 section 3.3)"
+    );
+  }
+  let contextual = contextual_spellings();
+  for word in contextual.values() {
+    assert!(
+      CONTEXTUAL.contains(&word.as_str()),
+      "`{word}` is a `Keyword::contextual` row but not a contextual word"
+    );
+    assert!(
+      voltaic_lexer::Keyword::from_text(word).is_none(),
+      "`{word}` is contextual and must not also be reserved"
+    );
+  }
+  assert_eq!(
+    contextual.len(),
+    20,
+    "twenty words left the reserved list at #524 to #527"
+  );
+}
+
 /// **Every keyword either spells a construct or shields the output.**
 ///
 /// A keyword that does neither is dead weight and should be culled — that is
 /// what this gate is for, and it is how `not`, `implements` and `pure` were
-/// found and removed, taking the set from 55 to 52.
-///
-/// It fails in both useful directions: adding a keyword with no construct and
-/// no Rust collision, and culling one that is still shielding the output.
+/// found and removed, taking the set from 55 to 52. A contextual keyword is
+/// held to the stricter half: it shields nothing, since it is a name wherever
+/// the parser does not read it, so the parser must read it.
 #[test]
 fn every_keyword_spells_a_construct_or_shields_the_output() {
   let spellings = spellings();
-  assert_eq!(
-    spellings.len(),
-    38,
-    "the keyword count is 38, not doc 97's eleven (docs/DECLINED.md, #289 wave 4): every \
-     remaining keyword spells a construct the parser reads, and the decisions that keep \
-     them are recorded; #320 deleted `self`, which took doc 86 section 9.1's count to ten. \
-     A cull or an addition changes this number on purpose"
-  );
   let consumed = consumed_by_the_parser();
 
   let idle: Vec<String> = spellings
@@ -206,12 +295,29 @@ fn every_keyword_spells_a_construct_or_shields_the_output() {
      Rust keywords — so they shield nothing and cost every program that would \
      use them as a name. Cull them: {idle:#?}"
   );
+
+  let unread: Vec<String> = contextual_spellings()
+    .iter()
+    .filter(|(variant, _)| !consumed.contains(variant))
+    .map(|(variant, word)| format!("{variant} (`{word}`)"))
+    .collect();
+  assert!(
+    unread.is_empty(),
+    "these contextual words spell no construct the parser reads, so nothing needs them: \
+     {unread:#?}"
+  );
 }
 
 /// The measurement itself, printed so wave 4 has the numbers.
+///
+/// It counts the contextual words too, which is #506's criterion for `and` and
+/// `not`: a `Keyword::contextual` word where `contextual_keywords` reads it as
+/// the keyword, and every other contextual or boolean word by its text, since
+/// the parser reads those by their text.
 #[test]
 fn the_corpus_says_which_keywords_are_live() {
   let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+  let mut words: BTreeMap<String, usize> = BTreeMap::new();
   let mut lexed = 0usize;
   let files = sources();
   for path in &files {
@@ -225,9 +331,22 @@ fn the_corpus_says_which_keywords_are_live() {
       continue;
     };
     lexed += 1;
-    for token in &tokens {
-      if let voltaic_lexer::TokenKind::Kw(keyword) = &token.kind {
-        *counts.entry(format!("{keyword:?}")).or_default() += 1;
+    for token in &voltaic_parser::contextual_keywords(&tokens) {
+      match &token.kind {
+        voltaic_lexer::TokenKind::Kw(keyword) => {
+          *counts.entry(format!("{keyword:?}")).or_default() += 1;
+          if voltaic_lexer::Keyword::from_text(keyword.text()).is_none() {
+            *words.entry(keyword.text().to_string()).or_default() += 1;
+          }
+        }
+        voltaic_lexer::TokenKind::Ident(text)
+          if voltaic_lexer::BOOLEAN_WORDS.contains(&text.as_str())
+            || (CONTEXTUAL.contains(&text.as_str())
+              && voltaic_lexer::Keyword::contextual(text).is_none()) =>
+        {
+          *words.entry(text.clone()).or_default() += 1;
+        }
+        _ => {}
       }
     }
   }
@@ -252,6 +371,14 @@ fn the_corpus_says_which_keywords_are_live() {
   println!("used at all:    {}", counts.len());
   println!("least-used:     {:?}", &ranked[..ranked.len().min(15)]);
   println!("never used:     {unused:?}");
+  println!("contextual:     {words:?}");
+
+  for word in voltaic_lexer::BOOLEAN_WORDS {
+    assert!(
+      words.get(*word).copied().unwrap_or_default() > 0,
+      "`{word}` is one of the twenty and the corpus should use it"
+    );
+  }
 
   // Every keyword the corpus never uses should be one Rust needs shielded —
   // otherwise it is the dead weight the gate above rejects. Asserted here too,

@@ -412,7 +412,7 @@ token to the last line before its `Dedent`.
 ```voltaic
 pub(crate) folding : &str -> Vec FoldingRange
 folding source =
-  | voltaic_lexer.lex source is Ok toks =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok toks =
     found          = Vec.new!
     open : Vec u32 = Vec.new!
     last           = 0 : u32
@@ -434,7 +434,7 @@ folding source =
       | _                                               =
         last = line
     found
-  | _                                   = Vec.new!
+  | _                                                                                                = Vec.new!
 ```
 
 `formatting` replaces the whole document with `voltaic fmt`'s output, or answers no
@@ -607,7 +607,7 @@ none.
 pub(crate) semantic_tokens : &str -> SemanticTokensResult
 semantic_tokens source =
   tokens =
-    | voltaic_lexer.lex source is Ok lexed = lexed
+    | voltaic_lexer.lex source is Ok lexed = voltaic_parser.contextual_keywords $ &lexed
     | voltaic_lexer.lex source is Err _    =
       return SemanticTokensResult.Tokens (SemanticTokens {
         result_id = None,

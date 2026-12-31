@@ -74,7 +74,7 @@ pub(crate) data Parser
         trailing: trailing
         labels: crate.label.arg_labels $ it.labels.as_slice!
         units: it.units.used!)
-    | _                       = Err it.r#errors
+    | _                       = Err (it.r#errors.iter!.map (e -> crate.support.word_named toks e.clone!)).collect!
 
   pub(crate) rest : &Self -> &'a [Token]
   rest = &toks[pos.min toks.len!..it.toks.len!]
@@ -921,11 +921,12 @@ pub(crate) data Parser
 
   pub(crate) ident : &mut Self -> &str -> Result Ident ParseError
   ident message =
-    | &it.peek!.kind is TokenKind.Ident text =
+    | &it.peek!.kind is TokenKind.Ident text                                          =
       found = Ident text: text.clone! span: it.peek_span!
       it.advance!
       Ok found
-    | _                                        = Err $ ParseError.r#with Code.ExpectedName message it.peek_span!
+    | &it.peek!.kind is TokenKind.Kw word and (Keyword.from_text word.text!).is_none! = Err $ crate.support.word_as_name (*word) it.peek_span!
+    | _                                                                                 = Err $ ParseError.r#with Code.ExpectedName message it.peek_span!
 
   pub(crate) newline_with_trailing : &str -> Result (Option Trivia) ParseError
   newline_with_trailing message =

@@ -138,7 +138,7 @@ string, from the head to the end of the equation. `head_at` skips a `pub` or
 equations : &str -> Vec Equation
 equations source =
   found : Vec Equation = Vec.new!
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     i = 0
     loop
       | i >= tokens.len!           =
@@ -186,7 +186,7 @@ equations source =
           found.push $ Equation name: name edits: edits captured: captured
           i = k
     found
-  | _                                     = found
+  | _                                                                                                  = found
 
 head_at : &[Token] -> usize -> usize
 head_at tokens i =

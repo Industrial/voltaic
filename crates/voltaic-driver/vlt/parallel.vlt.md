@@ -186,7 +186,7 @@ SENDABLE_WRAPPERS : [&str; 4] = ["Vec", "Box", "Option", "Result"]
 pub par_hints : &Path -> &str -> Vec Span
 par_hints path source =
   | voltaic_parser.parse_source source is Ok parsed =
-    | voltaic_lexer.lex source is Ok tokens =
+    | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
       program = parsed
       crate.settle_members_at (&mut program) path
       imported = crate.dependency_signatures (&program) path
@@ -205,7 +205,7 @@ par_hints path source =
       out.sort!
       out.dedup!
       out
-    | _                                     = Vec.new!
+    | _                                                                                                  = Vec.new!
   | _                                               = Vec.new!
 
 pub par_hint_diagnostics : &Path -> &str -> Vec voltaic_diag.Diagnostic

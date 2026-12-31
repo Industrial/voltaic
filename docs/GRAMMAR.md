@@ -56,6 +56,15 @@ bare `f ()` whose callee is a name rather than a member or a bracket (#509: `f!`
 call unless `f` is known to be a function), and a written `?` the compiler supplies (#513),
 which stays a warning. Their rows keep the mark until a later batch refuses them.
 
+**The keywords (#527).** Voltaic 4 has twenty: `data class type where pub import module test
+rust do loop break else is or and not Self true false`. The lexer reserves eighteen, and
+`and` and `not` are read from their operands. Every word that left the list is
+**contextual**: an ordinary name wherever a name is meant, as `union = 1` and `fn = 2` are
+(`crates/voltaic-cli/tests/run/keyword_freed.vlt.md`), and its 3.x construct only where its
+neighbours make it one, which is where `retired.vlt.md` refuses it. A contextual word read as
+its construct where a name is wanted is `VLT0114` naming the word. `keyword_usage.rs` asserts
+the twenty and lists the contextual words beside them; `docs/DECLINED.md` has the account.
+
 An `UNREACHABLE` fixture failing is asserted, so when a later row closes a gap the fixture
 starts compiling and the test breaks. It fails when the compiler gets *better*, deliberately
 — the alternative is a document still claiming a gap years after it closed.

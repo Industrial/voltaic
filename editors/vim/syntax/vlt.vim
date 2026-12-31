@@ -57,13 +57,17 @@ syn keyword vltSelf         Self
 " construct too and kept the word **reserved**, so it is still worth colouring
 " and `editors.rs` excuses it from the grammar cross-check — the tree-sitter
 " grammar declares it through `reserved` rather than as a literal in a rule.
-syn keyword vltKeyword      import module data newtype type class instance
-syn keyword vltKeyword      errors test const static deriving from as where given pattern infix infixl infixr over par unit
-syn keyword vltKeyword      else in loop
-syn keyword vltKeyword      break continue return is with
-syn keyword vltKeyword      do async mut ref move or and not fn
-syn keyword vltKeyword      rust unsafe extern union impl
-syn keyword vltKeyword      pub
+"
+" Voltaic 4's twenty keywords (#527) come first; `true`, `false` and `Self` are
+" coloured above as constants. The contextual words follow: each is syntax only
+" where its neighbours make it so and an ordinary name everywhere else, which a
+" syntax file cannot tell apart, so it colours them always (`voltaic_lexer`'s
+" `CONTEXTUAL_WORDS`, asserted by `keyword_usage.rs`).
+syn keyword vltKeyword      data class type where pub import module test rust do
+syn keyword vltKeyword      loop break else is or and not
+syn keyword vltKeyword      mut const static impl instance newtype deriving errors with
+syn keyword vltKeyword      continue return given as dyn fn move async unsafe extern union
+syn keyword vltKeyword      from pattern infix infixl infixr over in ref unit par raw via
 
 " A type is any `UpperCamel` name; a syntax file carries no type information, so it
 " certainly cannot tell a type from a constructor, and colouring both the same

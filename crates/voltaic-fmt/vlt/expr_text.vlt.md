@@ -85,8 +85,8 @@ expr_text expr required indent source =
       | _                                          = operand inner u8.MAX indent source
     format "{(.rust_text op)}{printed}"
   | expr is Expr.Paren { inner, span }                                                                                                   =
-    | can_drop_paren inner required and not ArityScope.kept (*span) = expr_text inner required indent source
-    | _                                                             = format "({(expr_text inner 0 indent source)})"
+    | can_drop_paren inner required and not ArityScope.kept (*span) and not contextual_name inner = expr_text inner required indent source
+    | _                                                                                           = format "({(expr_text inner 0 indent source)})"
   | expr is Expr.Path { text, span }                                                                                                     = dotted text (*span)
   | expr is Expr.Lambda { params, body, is_move, span } and bare_lambda (*span)                                                          = bare_lambda_text params body (*is_move) indent source
   | expr is Expr.Lambda { params, body, is_move, .. }                                                                                    = lambda_text params body (*is_move) indent source
@@ -153,16 +153,19 @@ expr_text expr required indent source =
 
 The predicates here decide layout: `argument` prints an expression in argument position,
 `stands_alone` whether it needs no parentheses there, `can_drop_paren` whether written
-parentheses are redundant, and `opens_a_chain` whether it starts a method chain.
+parentheses are redundant, and `opens_a_chain` whether it starts a method chain. A name
+spelled like a contextual word (`Keyword::contextual`, #527) keeps its parentheses, since
+`f (extern)` and `x = (continue)` would read as the construct without them.
+`contextual_name` is that test.
 
 ```voltaic
 pub(crate) argument : &Expr -> usize -> &str -> String
 argument expr indent source =
-  | expr is Expr.Paren { inner, .. } and is_unit inner      = String.from "(())"
-  | expr is Expr.Paren { inner, .. } and stands_alone inner = argument inner indent source
-  | expr is Expr.Paren { inner, .. }                        = format "({(expr_text inner 0 indent source)})"
-  | expr is _ and stands_alone expr                         = expr_text expr 0 indent source
-  | _                                                       = format "({(expr_text expr 0 indent source)})"
+  | expr is Expr.Paren { inner, .. } and is_unit inner                                    = String.from "(())"
+  | expr is Expr.Paren { inner, .. } and stands_alone inner and not contextual_name inner = argument inner indent source
+  | expr is Expr.Paren { inner, .. }                                                      = format "({(expr_text inner 0 indent source)})"
+  | expr is _ and stands_alone expr                                                       = expr_text expr 0 indent source
+  | _                                                                                     = format "({(expr_text expr 0 indent source)})"
 
 pub(crate) is_unit : &Expr -> bool
 is_unit (Expr.Unit { .. }) = true
@@ -195,6 +198,12 @@ pub(crate) can_drop_paren : &Expr -> u8 -> bool
 can_drop_paren inner required =
   | inner is Expr.Binary { op, .. } and *op == BinaryOp.Else = false
   | _                                                        = (power_of inner).is_some_and (>= required)
+
+pub(crate) contextual_name : &Expr -> bool
+contextual_name expr =
+  | expr is Expr.Ident ident       = (voltaic_lexer.Keyword.contextual $ &ident.text).is_some!
+  | expr is Expr.Path { text, .. } = (voltaic_lexer.Keyword.contextual text).is_some!
+  | _                              = false
 ```
 
 `comma_list`, `comprehension_text` and `list_text` print lists and comprehensions.

@@ -4431,6 +4431,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "_freed_word"
+        },
+        {
+          "type": "SYMBOL",
           "name": "path"
         },
         {
@@ -5159,6 +5163,10 @@
         {
           "type": "SYMBOL",
           "name": "identifier"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_freed_word"
         },
         {
           "type": "SYMBOL",
@@ -7592,6 +7600,72 @@
             "value": "::"
           }
         ]
+      }
+    },
+    "_freed_word": {
+      "type": "PREC",
+      "value": -1,
+      "content": {
+        "type": "ALIAS",
+        "content": {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "union"
+            },
+            {
+              "type": "STRING",
+              "value": "static"
+            },
+            {
+              "type": "STRING",
+              "value": "extern"
+            },
+            {
+              "type": "STRING",
+              "value": "unsafe"
+            },
+            {
+              "type": "STRING",
+              "value": "fn"
+            },
+            {
+              "type": "STRING",
+              "value": "impl"
+            },
+            {
+              "type": "STRING",
+              "value": "continue"
+            },
+            {
+              "type": "STRING",
+              "value": "return"
+            },
+            {
+              "type": "STRING",
+              "value": "with"
+            },
+            {
+              "type": "STRING",
+              "value": "newtype"
+            },
+            {
+              "type": "STRING",
+              "value": "errors"
+            },
+            {
+              "type": "STRING",
+              "value": "deriving"
+            },
+            {
+              "type": "STRING",
+              "value": "instance"
+            }
+          ]
+        },
+        "named": true,
+        "value": "identifier"
       }
     },
     "identifier": {

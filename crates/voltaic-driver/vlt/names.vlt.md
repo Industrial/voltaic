@@ -64,7 +64,7 @@ rust """
 pub(crate) resolve_names_in : &mut Program -> &Path -> &str -> Vec Unresolved
 resolve_names_in program from source =
   open = Vec.new!
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     | crate.resolve.workspace_above from is Some root =
       taken = taken_names program source
       inside : Vec (String, String, String) = Vec.new!
@@ -101,7 +101,7 @@ resolve_names_in program from source =
       program.items.extend tail
       open
     | _                                               = open
-  | _                                     = open
+  | _                                                                                                  = open
 ```
 
 `inner_trivia` takes the module-level doc comments and attributes off a leading list. They

@@ -62,7 +62,7 @@ unnamed_words s = ((s.split ((c : char) -> not (c.is_alphanumeric! or c == '_' o
 
 measured : &str -> bool
 measured text = 'done
-  | voltaic_lexer.lex text is Ok tokens =
+  | (voltaic_lexer.lex text).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     numeric = false
     it = (&tokens).into_iter!
     loop
@@ -73,7 +73,7 @@ measured text = 'done
         | &token.kind is TokenKind.Ident word = voltaic_ast.primitive_type word and word != "bool" and word != "char" and word != "str"
         | _                                   = false
     false
-  | _                                   = false
+  | _                                                                                                = false
 ```
 
 `signature_types` and `signature_spacing` space a signature's arrows, and `type_spacing`
@@ -97,7 +97,7 @@ type_spacing text = token_spacing text true
 
 token_spacing : &str -> bool -> String
 token_spacing line named_already =
-  | voltaic_lexer.lex line is Ok tokens =
+  | (voltaic_lexer.lex line).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     out    = String.new!
     spaced = false
     comma  = false
@@ -129,7 +129,7 @@ token_spacing line named_already =
       out.push_str "  "
       out.push_str rest
     out
-  | _                                   = line.to_string!
+  | _                                                                                                = line.to_string!
 
 same_words : &str -> &str -> bool
 same_words a b = word_chars a == word_chars b

@@ -1,0 +1,79 @@
+================================================================
+the words #524 to #526 freed are names where a name is meant
+================================================================
+
+main =
+  union = 1
+  static = 2
+  extern = 3
+  unsafe = 4
+  fn = union + static
+  continue = fn
+  with = continue + 1
+  return = with
+  print with
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (number))
+    (binding
+      (pattern_run
+        (identifier))
+      (number))
+    (binding
+      (pattern_run
+        (identifier))
+      (number))
+    (binding
+      (pattern_run
+        (identifier))
+      (number))
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (operator)
+      (identifier))
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier))
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (operator)
+      (number))
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier))
+    (expression_statement
+      (identifier)
+      (identifier))))
+
+================================================================
+a freed word still opens its construct before what the construct takes
+================================================================
+
+drain xs =
+  loop
+    continue
+  return
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (loop_statement
+      (statement_block
+        (continue_statement)))
+    (return_statement)))

@@ -9,14 +9,25 @@ names_self : &Token -> bool @ token shared
 retired_self_uses : &[Token] -> Vec<ParseError> ! mut importing + mut index + diverge @ toks shared
 self_keyworded : &[Token] -> Vec<Token> ! mut shown + diverge @ toks shared
 self_keyworded_parts : &[StrPart] -> Vec<StrPart> ! mut shown + diverge @ parts shared
+contextual_keywords : &[Token] -> Vec<Token> ! mut at + mut shown + diverge @ toks shared
+contextual_parts : &[StrPart] -> Vec<StrPart> ! mut at + mut shown + diverge @ parts shared
+reads_as_keyword : Keyword -> Option<&Token> -> Option<&Token> -> bool @ word shared, before shared, after shared
+declaration_word : Keyword -> bool @ word shared
+heads_a_declaration : &Token -> bool @ b shared
+ends_an_operand : &TokenKind -> bool @ kind shared
+ends_a_name : Keyword -> &Token -> bool @ word shared, n shared
 above_bitor : u8 ! panic
 binary_power : &TokenKind -> Option<(BinaryOp, u8, u8)> ! none @ kind shared
 power : TokenKind -> u8 ! panic @ kind shared
-parse : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut deepest + mut depth + mut importing + mut index + mut parser + diverge @ toks shared, src_len shared
-parse_seeded : &[Token] -> usize -> &[(String, voltaic_ast::Dimension)] -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut deepest + mut depth + mut importing + mut index + mut parser + diverge @ toks shared, src_len shared, seeds shared
-parse_legacy : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut parser @ toks shared, src_len shared
-parse_source_legacy : &str -> Result<Program, ParseFailure> ! fail ParseFailure + mut parser + mut shown + diverge @ src shared
-parse_source_accepting_self : &str -> Result<Program, ParseFailure> ! fail ParseFailure + mut deepest + mut depth + mut importing + mut index + mut parser + mut shown + diverge @ src shared
+word_as_name : Keyword -> Span -> ParseError @ word shared, span owned
+word_named : &[Token] -> ParseError -> ParseError @ toks shared, e owned
+contextual_at : &[Token] -> usize -> Option<(Keyword, Span)> ! none @ toks shared, i shared
+contextual_word : &Token -> Option<Keyword> ! none @ token shared
+parse : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut at + mut deepest + mut depth + mut importing + mut index + mut parser + mut shown + diverge @ toks shared, src_len shared
+parse_seeded : &[Token] -> usize -> &[(String, voltaic_ast::Dimension)] -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut at + mut deepest + mut depth + mut importing + mut index + mut parser + mut shown + diverge @ toks shared, src_len shared, seeds shared
+parse_legacy : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut at + mut parser + mut shown + diverge @ toks shared, src_len shared
+parse_source_legacy : &str -> Result<Program, ParseFailure> ! fail ParseFailure + mut at + mut parser + mut shown + diverge @ src shared
+parse_source_accepting_self : &str -> Result<Program, ParseFailure> ! fail ParseFailure + mut at + mut deepest + mut depth + mut importing + mut index + mut parser + mut shown + diverge @ src shared
 parse_source : &str -> Result<Program, ParseFailure> ! fail ParseFailure @ src shared
 MAX_NESTING : usize
 PREFIX_POWER : u8
@@ -41,12 +52,15 @@ hash vh1:cfffadeb1e9f9acb0c8e91fc4ff6a649738026dc0786e27548cfe256affe9225 reserv
 hash vh1:0531c16ac17bca4174339f6a5ae1d29d808e1df1cb4f9c7c76ee00ddfceb9ab0 names_self
 hash vh1:74e504dc1eea83ec7a077490dcf8333865e22777edc92be6ec04c745cb466118 retired_self_uses
 hash vh1:d345d44eeb482c7d78c245966ff0753a78eeae59a93f8e30ccd38a93668f122a self_keyworded
+hash vh1:de18585f02b07997a45c82484a5e76aa8f5a8d2fe3304f809b120b9f7f022f38 contextual_keywords
 hash vh1:8d8a320843025982159c5289f235a68b72371ddc4d9fab7da9fef789c3c7a9c2 above_bitor
 hash vh1:6a0d4a9448c3426630b4838edda11f8c9a862a25bca3283594ca445d55224b0f binary_power
 hash vh1:dfc5df298f188a26ae091e0d89b921a222ca0b8484ae629b3037c81d66b53950 PREFIX_POWER
-hash vh1:9c5b7930a9b2dbf426ce954c99e1d79615eb3e8e3f393dbd0404c29e2445f401 parse
-hash vh1:a75ba42d8b6832be15d710608fc662c2b3a5baa590744066a7924a05b23c3060 parse_seeded
-hash vh1:09eb8c2aab06d397ce4bfd7396ff23492829529c19e17f312f3bd17a252afffe parse_legacy
-hash vh1:d3b137a36abbe4f4a2070b798ba1ac0092f232e17cc558e9294c7b8772783300 parse_source_legacy
-hash vh1:769ee7e2a9a40a5eb78a74dab5ae69b47a5eabc5dc70d2a67bd77c93a63dd9b0 parse_source_accepting_self
+hash vh1:5caaf194590e855e688a647badf528468578bacd34a0b222da2bd61c0e93eeb3 word_as_name
+hash vh1:cedf4c2557e0e04f15dd6e9221c6c51a32d1ed64e3a60f3a10071232c6f4bdef word_named
+hash vh1:91c1f8cd0baa2c26e7a0178968ed526c70a00c8eb2849a00a99b60840dc6c233 parse
+hash vh1:3df8ed8cee52c3ebd8cbf7c267bb4ba6dbf1ebe8539c58fe50570cb7f4a824e1 parse_seeded
+hash vh1:8625a05710ac5e6b136ceabdd1ffff2b4c284b419f37d1f735a34cb74636d7a6 parse_legacy
+hash vh1:07a1988378531a25392d81927d518d6f7474360365254bcd54ed4f8927b907de parse_source_legacy
+hash vh1:4ab6af3b5a74ad796def19e7e1db1be8a02cc9175d54a9ba4ba5cd439625ff9a parse_source_accepting_self
 hash vh1:ec8bd207380c0410c591a13574e17ca743efb075e136f80f9030531580fd3b2a parse_source

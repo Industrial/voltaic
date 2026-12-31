@@ -30,7 +30,7 @@ module trivia
 
 pub import edition.{DEFAULT_EDITION, EDITIONS, Edition, NEWEST_EDITION, TEST_EDITION_VARIABLE}
 pub import generation.{ACCEPTS, GENERATIONS, is_generation}
-pub import keyword.Keyword
+pub import keyword.{BOOLEAN_WORDS, CONTEXTUAL_WORDS, Keyword}
 pub import lex.{LexError, lex}
 pub import literate.{clash, code_blocks, is_literate, is_sidecar, is_voltaic, literate_twin, replace_suffix, sidecar_stem, source_stem, translate, voltaic_text}
 pub import scan.ASSIGNABLE_OPERATORS

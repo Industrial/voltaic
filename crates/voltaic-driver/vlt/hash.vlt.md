@@ -427,7 +427,7 @@ fields at their defaults.
 ```voltaic
 blank_comments : &str -> String
 blank_comments source =
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     bytes = source.as_bytes!.to_vec!
     it = tokens.iter!
     loop
@@ -445,7 +445,7 @@ blank_comments source =
         | _                                                     = out.push_str pair.1
       out
     | _                                    = source.to_string!
-  | _                                     = source.to_string!
+  | _                                                                                                  = source.to_string!
 
 is_comment : &TriviaKind -> bool
 is_comment (TriviaKind.LineComment or TriviaKind.DocComment or TriviaKind.InnerDocComment or TriviaKind.FencedComment) = true

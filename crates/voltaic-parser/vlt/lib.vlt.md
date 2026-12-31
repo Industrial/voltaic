@@ -39,6 +39,6 @@ module where_clause
 
 pub import edition.{edition_differences, edition_named, file_edition, parse_in, parse_in_seeded, test_edition_allowed}
 pub import juxtapose.juxtaposed
-pub import support.{MAX_NESTING, ParseError, ParseFailure, parse, parse_seeded, parse_source, parse_source_accepting_self, parse_source_legacy}
+pub import support.{MAX_NESTING, ParseError, ParseFailure, contextual_keywords, parse, parse_seeded, parse_source, parse_source_accepting_self, parse_source_legacy}
 pub import type_class.{as_method, sign_member}
 ```

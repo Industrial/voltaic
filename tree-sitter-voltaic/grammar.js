@@ -1517,6 +1517,7 @@ module.exports = grammar({
 			choice(
 				$.wildcard,
 				$.identifier,
+				$._freed_word,
 				// `Poll::Ready v` — a constructor reached through a module is a path,
 				// and `examples/async.vlt.md` writes one in a condition.
 				$.path,
@@ -1686,6 +1687,7 @@ module.exports = grammar({
 				$.rust_hatch,
 				$.path,
 				$.identifier,
+				$._freed_word,
 				$.type_identifier,
 				$.self_expression,
 				$.typed_hole,
@@ -2368,6 +2370,34 @@ module.exports = grammar({
 					// construct around it: a guard's `| n % 2 == 0 = Some (n / 2)` had
 					// its `=` taken by the condition, leaving the guard no body. Each
 					// belongs to a rule that names it.
+				),
+			),
+
+		// #524–#527: the words that left the keyword list are names again. Each
+		// still opens its 3.x construct where that construct can stand, which is
+		// what the compiler's `contextual_keywords` reads. Read as a name at the
+		// lowest precedence, so where the construct also parses (`fn (x) -> …`)
+		// the construct wins, as it does in the compiler.
+		_freed_word: ($) =>
+			prec(
+				-1,
+				alias(
+					choice(
+						"union",
+						"static",
+						"extern",
+						"unsafe",
+						"fn",
+						"impl",
+						"continue",
+						"return",
+						"with",
+						"newtype",
+						"errors",
+						"deriving",
+						"instance",
+					),
+					$.identifier,
 				),
 			),
 

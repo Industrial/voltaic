@@ -91,59 +91,94 @@ pub data Keyword
     | it is Union     = "union"
 ```
 
-`Keyword::from_text` is one equation per reserved spelling and a final catch-all.
+`Keyword::from_text` is one equation per reserved spelling and a final catch-all. Voltaic 4
+reserves eighteen words, and with the boolean words `and` and `not` they are the twenty of
+[doc 141 §9](<../../../docs/141 - Names, Records and Declarations.md#9-the-proposed-final-keyword-list-for-527>).
 
 ```voltaic
 pub Keyword.from_text : &str -> Option Self
-Keyword.from_text "mut"      = Some Mut
-Keyword.from_text "const"    = Some Const
-Keyword.from_text "static"   = Some Static
-Keyword.from_text "type"     = Some Type
-Keyword.from_text "impl"     = Some Impl
-Keyword.from_text "class"    = Some Class
-Keyword.from_text "instance" = Some Instance
-Keyword.from_text "module"   = Some Module
-Keyword.from_text "data"     = Some Data
-Keyword.from_text "newtype"  = Some Newtype
-Keyword.from_text "deriving" = Some Deriving
-Keyword.from_text "errors"   = Some Errors
-Keyword.from_text "else"     = Some Else
-Keyword.from_text "with"     = Some With
-Keyword.from_text "loop"     = Some Loop
-Keyword.from_text "do"       = Some Do
-Keyword.from_text "break"    = Some Break
-Keyword.from_text "continue" = Some Continue
-Keyword.from_text "return"   = Some Return
-Keyword.from_text "is"       = Some Is
-Keyword.from_text "where"    = Some Where
-Keyword.from_text "given"    = Some Given
-Keyword.from_text "or"       = Some Or
-Keyword.from_text "as"       = Some As
-Keyword.from_text "dyn"      = Some Dyn
-Keyword.from_text "fn"       = Some Fn
-Keyword.from_text "move"     = Some Move
-Keyword.from_text "async"    = Some Async
-Keyword.from_text "import"   = Some Import
-Keyword.from_text "pub"      = Some Pub
-Keyword.from_text "Self"     = Some SelfType
-Keyword.from_text "true"     = Some True
-Keyword.from_text "false"    = Some False
-Keyword.from_text "test"     = Some Test
-Keyword.from_text "rust"     = Some Rust
-Keyword.from_text "unsafe"   = Some Unsafe
-Keyword.from_text "extern"   = Some Extern
-Keyword.from_text "union"    = Some Union
-Keyword.from_text _          = None
+Keyword.from_text "type"   = Some Type
+Keyword.from_text "class"  = Some Class
+Keyword.from_text "module" = Some Module
+Keyword.from_text "data"   = Some Data
+Keyword.from_text "else"   = Some Else
+Keyword.from_text "loop"   = Some Loop
+Keyword.from_text "do"     = Some Do
+Keyword.from_text "break"  = Some Break
+Keyword.from_text "is"     = Some Is
+Keyword.from_text "where"  = Some Where
+Keyword.from_text "or"     = Some Or
+Keyword.from_text "import" = Some Import
+Keyword.from_text "pub"    = Some Pub
+Keyword.from_text "Self"   = Some SelfType
+Keyword.from_text "true"   = Some True
+Keyword.from_text "false"  = Some False
+Keyword.from_text "test"   = Some Test
+Keyword.from_text "rust"   = Some Rust
+Keyword.from_text _        = None
+```
+
+`Keyword::contextual` is every word that left the reserved list at #524–#527 but still
+spells a construct somewhere. The lexer hands each one over as an identifier, so it is an
+ordinary name wherever it is not that construct (`union = 1`, `fn = 2`), and the parser
+reads it as the keyword only where its neighbours say it is one
+(`voltaic_parser.contextual_keywords`). Most of these are retired 4.0 spellings that
+`voltaic migrate` still reads; `retired` refuses them in exactly the positions the parser
+reads them.
+
+```voltaic
+pub Keyword.contextual : &str -> Option Self
+Keyword.contextual "mut"      = Some Mut
+Keyword.contextual "const"    = Some Const
+Keyword.contextual "static"   = Some Static
+Keyword.contextual "impl"     = Some Impl
+Keyword.contextual "instance" = Some Instance
+Keyword.contextual "newtype"  = Some Newtype
+Keyword.contextual "deriving" = Some Deriving
+Keyword.contextual "errors"   = Some Errors
+Keyword.contextual "with"     = Some With
+Keyword.contextual "continue" = Some Continue
+Keyword.contextual "return"   = Some Return
+Keyword.contextual "given"    = Some Given
+Keyword.contextual "as"       = Some As
+Keyword.contextual "dyn"      = Some Dyn
+Keyword.contextual "fn"       = Some Fn
+Keyword.contextual "move"     = Some Move
+Keyword.contextual "async"    = Some Async
+Keyword.contextual "unsafe"   = Some Unsafe
+Keyword.contextual "extern"   = Some Extern
+Keyword.contextual "union"    = Some Union
+Keyword.contextual _          = None
+```
+
+`BOOLEAN_WORDS` are the two keywords that are still lexed as names: `and` and `not` are read
+by the parser from their operands (doc 139 §3.3), and reserving them would stop
+`voltaic migrate` reading a 3.x binding that has one of their names. `CONTEXTUAL_WORDS` is
+every word that is syntax somewhere and a name everywhere else: the words of
+`Keyword::contextual`, then the ones the parser reads by their text alone. The highlighters
+colour all of them, and `keyword_usage.rs` asserts both lists.
+
+```voltaic
+pub BOOLEAN_WORDS : &[&str] = &["and", "not"]
+pub CONTEXTUAL_WORDS : &[&str] = &["mut", "const", "static", "impl", "instance", "newtype", "deriving", "errors", "with", "continue", "return", "given", "as", "dyn", "fn", "move", "async", "unsafe", "extern", "union", "from", "pattern", "infix", "infixl", "infixr", "over", "in", "ref", "unit", "par", "raw", "via"]
 
 test "round trips every spelling"
-  it = ["mut", "else", "do", "data", "newtype", "deriving", "instance", "module", "or", "loop", "Self", "true", "errors"].into_iter!
+  it = ["else", "do", "data", "module", "or", "loop", "Self", "true", "rust"].into_iter!
   loop
     Some word = it.next! else break
     kw = .expect "should be reserved" $ Keyword.from_text word
     assert_eq kw.text! word
 
+test "round trips every contextual word"
+  it = ["mut", "newtype", "deriving", "instance", "errors", "with", "continue", "return", "union", "fn"].into_iter!
+  loop
+    Some word = it.next! else break
+    kw = .expect "should be contextual" $ Keyword.contextual word
+    assert_eq kw.text! word
+    assert (Keyword.from_text word).is_none! "{word} should not reserve"
+
 test "leaves ordinary identifiers alone"
-  it = ["self", "it", "main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "catch", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard", "if", "case", "of", "for", "in"].into_iter!
+  it = ["self", "it", "main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "catch", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard", "if", "case", "of", "for", "in", "union", "static", "extern", "unsafe", "fn", "impl", "dyn", "continue", "return", "with"].into_iter!
   loop
     Some word = it.next! else break
     assert (Keyword.from_text word).is_none! "{word} should not reserve"

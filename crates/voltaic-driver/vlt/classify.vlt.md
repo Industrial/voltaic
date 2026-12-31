@@ -184,7 +184,7 @@ pub COMPOSITION : &str = "composition, which row 99 wave 3 deleted: write it as 
 
 composed : &str -> Vec Finding
 composed source =
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     found = Vec.new!
     it = tokens.iter!.enumerate!
     loop
@@ -195,7 +195,7 @@ composed source =
         line = (source[0..at].matches '\n').count! + 1
         found.push (Finding line: line construct: COMPOSITION.to_string! kind: Class.Manual)
     found
-  | _                                     = Vec.new!
+  | _                                                                                                  = Vec.new!
 
 refused : &str -> Vec Finding
 refused source = ((crate.ladder.refusals $ &blanked source is_macro_body).into_iter!.map manual_finding).collect!
@@ -224,7 +224,7 @@ code_only source = blanked source is_literal
 
 blanked : &str -> (&TokenKind -> bool) -> String
 blanked source hidden =
-  | voltaic_lexer.lex source is Ok tokens =
+  | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
     mut bytes = source.as_bytes!.to_vec!
     it = tokens.iter!
     loop
@@ -243,7 +243,7 @@ blanked source hidden =
           i += 1
     shown = String.from_utf8_lossy $ &bytes
     shown.into_owned!
-  | _                                     = source.to_string!
+  | _                                                                                                  = source.to_string!
 
 is_literal : &TokenKind -> bool
 is_literal (TokenKind.Str { .. } or TokenKind.RawStr { .. } or TokenKind.ByteStr _ or TokenKind.CStr _) = true

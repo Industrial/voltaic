@@ -24,8 +24,8 @@ comment_pragma_sites : &str -> Vec<(Span, Lint)> @ source shared
 line_of : &str -> usize -> usize @ source shared, offset shared
 item : PragmaWalk -> &Item -> () @ it unique, item shared
 stmts : PragmaWalk -> &[Stmt] -> () @ it unique, stmts shared
-item : ?433 -> &Item -> () @ it unique, __vlt_a1 shared
-stmts : ?436 -> &[Stmt] -> () @ it unique, __vlt_a1 shared
+item : ?439 -> &Item -> () @ it unique, __vlt_a1 shared
+stmts : ?442 -> &[Stmt] -> () @ it unique, __vlt_a1 shared
 typo_message : &str -> &(Span, String, String, Span) -> String @ source shared, site shared
 typo_help : &(Span, String, String, Span) -> String @ site shared
 suppressed_spans : &Program -> Lint -> Vec<Span> ! diverge @ program shared, lint owned
@@ -42,7 +42,7 @@ PragmaWalk.stmts method
 instance ProgramWalk PragmaWalk
 ProgramWalk.item requires &mut self -> &Item -> ()
 ProgramWalk.stmts requires &mut self -> &[Stmt] -> ()
-hash vh1:362d190017f22d7f5fdce5b559f26d2a55bd4ce9d504372763900501debb07c9 lint
+hash vh1:3345827ab44f424246726d158926b3d51179810ca718d7427650b8f926057e79 lint
 hash vh1:727d1e11ee6488239db3f790be79b2455dafb95ba6a13c0c834fe81f601a9f51 propagation_refusals
 hash vh1:5c05abfdbd09f0519338217627b11866805a51f3445fa0a6043f9a3063aad370 PROPAGATE_MESSAGE
 hash vh1:6f42c0ebb285f9bb7964cdab4b9f692390aa8c48bbe2b38766c02874c770d0cc QUESTION_MESSAGE
@@ -52,12 +52,12 @@ hash vh1:da917a2b9ebf990c9ada4ba7d5ad7406ff6d701f47f3a129bcc38f76036d761d allow_
 hash vh1:afab0c31879ffb8b7a92e3247ebc6d7021e77ae94c51dd1a1fbfff11d81fc60e attribute_pragma
 hash vh1:b82fb516b14146c83a8b3be961df90a228f7c1952d5771b9987cddd002d2e833 comment_pragma
 hash vh1:cd50e0d809214484e7dd8e90ea9de0a6bb5c4438136a9e7fd93bb7e1df4fd65f comment_pragma_message
-hash vh1:8f8a201c6103c3fb91d2dda40b34a8da6312e88473f2c828d46078203d640038 comment_pragma_sites
+hash vh1:e94744bd19df1f4a36ecf0c034fef0aabf32184b32e84599a957d30f29007cbc comment_pragma_sites
 hash vh1:318958a839c413dce388d0da8acbbacbbc5790cd4bcb32e1097dcfdfda138058 line_of
 hash vh1:12d4219aebd312f330e4b668f192e2db5ad7f631e293013524c867346a48ee92 PragmaWalk
 hash vh1:73e38bc7a88dea612b46edc7a6810c99d83f5028c5be4b65d42614d685825e74 ProgramWalk
 hash vh1:e3a1b053946a36ed701049b62e5e4921e4f3cf4bd2844593a723faa59498e3a8 suppressed_spans
-hash vh1:34d955fa6fbe43a21fcde6711e108fc161e9878398e5e03db5bb4589f95aba79 unwrap_call_sites
+hash vh1:a4541e8345bc6c269ecf54da460004262e7c0d5c87666caf59c45f8745af17b0 unwrap_call_sites
 hash vh1:bffa387ac5657ac7e6759e1daa7677abfa55a580bc1e32d4489aa5657cb19302 UNWRAP_MESSAGE
 hash vh1:e0ccce462ea4fec04e4592bd4555c7cfc6a697b6d2434944e46a6678689962dd walk_item
 hash vh1:be875e0a0739757f53d99060cd7e4dc9126537afe68ea195b8d31b11aa33ee3b walk_member
