@@ -13,7 +13,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering parameter mut Result
-instance Monad (Parse s e)
+Monad (Parse s e)
   pure a = Ok a
 
   bind m f = f m?

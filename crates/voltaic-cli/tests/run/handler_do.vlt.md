@@ -44,7 +44,7 @@ shout name =
     ()
 
 main =
-  mut counter = Counter total: 0
+  counter = Counter total: 0
   do Console
     do counter
       visit "ada".to_string!

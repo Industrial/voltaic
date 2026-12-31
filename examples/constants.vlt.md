@@ -24,7 +24,7 @@ A visibility marker goes before the keyword, as before every other declaration.
 ```voltaic
 pub LIMIT : usize = 8
 
-pub(crate) const SCALE : u32 = 3
+pub(crate) SCALE : u32 = 3
 ```
 
 `const` after the `:` marks a `const fn`. The emitter takes the marker off the parameter

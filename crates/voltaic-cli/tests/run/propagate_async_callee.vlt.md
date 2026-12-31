@@ -6,7 +6,8 @@
 import core.future.Future
 import core.task.{Context, Poll, Waker}
 
-fetch : async u32 -> Result u64 String
+@async
+fetch : u32 -> Result u64 String
 fetch n =
   | n < 2 = Err $ "busy".to_string!
   | _     = Ok $ u64.from n

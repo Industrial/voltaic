@@ -22,13 +22,13 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering resumable derives "Clone Copy Debug PartialEq"
-instance Monad Quote
+Monad Quote
   pure a = a
 
   bind m f = f m
 
 @voltaic::lowering resumable derives "Clone Copy Debug PartialEq"
-instance Monad Order
+Monad Order
   pure a = a
 
   bind m f = f m

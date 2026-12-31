@@ -75,7 +75,7 @@ rust """
 
 pub LIMIT : usize = 8
 
-pub(crate) const SCALE : u32 = 3
+pub(crate) SCALE : u32 = 3
 
 square : u32 -> u32
 square n = n * n

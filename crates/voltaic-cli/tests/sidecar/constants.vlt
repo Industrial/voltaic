@@ -6,7 +6,7 @@ rust """
   pub static GREETING: &'static str = "hello";
 """
 
-const HIDDEN : u32 = 1
+HIDDEN : u32 = 1
 
 pub ceiling : u32 -> u32
 ceiling n = n + CEILING + HIDDEN

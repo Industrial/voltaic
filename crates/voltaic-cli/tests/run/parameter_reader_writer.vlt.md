@@ -11,13 +11,13 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering parameter ref
-instance Monad (Reader r)
+Monad (Reader r)
   pure a = a
 
   bind m f = f m
 
 @voltaic::lowering parameter mut
-instance Monad (Writer w)
+Monad (Writer w)
   pure a = a
 
   bind m f = f m

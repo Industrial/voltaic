@@ -22,7 +22,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering resumable derives "Clone Copy Debug PartialEq"
-instance Monad Checkout
+Monad Checkout
   pure a = a
 
   bind m f = f m
