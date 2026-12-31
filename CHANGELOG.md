@@ -54,10 +54,11 @@ cannot yet rewrite every case alone: a record built with braces (#515), `given` 
 signature (#523, #527) and a written `mut` (#518). The
 keyword table is not cut yet (#527), so the words leaving it are still reserved.
 
-**Measured.** Over the compiler's own source, the crates that have crossed to the 4.0
-surface save 1.008x of the characters of the Rust they generate, where the same crates in
-3.1.0 saved 0.972x, and 1.602x of the lines where they saved 1.498x
-(`docs/144 - Voltaic 4 Measurements.md` §1, measured mid-turn and re-run at the release).
+**Measured.** Over the compiler's own source, all 17 crates on the 4.0 surface, Voltaic
+saves 1.024x of the characters of the Rust it generates, where 3.1.0 saved 0.977x and
+generation 1 1.002x, and 1.679x of the lines, where 3.1.0 saved 1.500x and generation 1
+1.544x; over the examples, 2.011x of the characters (`docs/144 - Voltaic 4 Measurements.md`
+§1.5, measured on the 4.0 tree and re-run at the release).
 
 - **The 3.x spellings are refused** (batch 10; #506, #507, #509, #510, #511, #512, #513,
   #519, #522, #524, #525, #526). A check after parsing,

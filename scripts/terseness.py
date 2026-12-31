@@ -9,10 +9,11 @@ corpus against its goldens. Run from the repository root of a bootstrapped tree
     python3 scripts/terseness.py            # the table, as markdown
     python3 scripts/terseness.py --json     # the same numbers as JSON
 
-Source side: the contents of the counted fences (```voltaic, ```vlt, and ~~~) of every
-`vlt/**/*.vlt.md` (or `*.vlt`) of a crate; prose is not code and is not counted.
-Rust side: every `src/**/*.rs` of the crate, with `//`, `///`, `//!` and `/* */` comments
-removed. Blank lines are dropped on both sides.
+Source side: the contents of the counted fences (an info string of `voltaic` or `vlt`,
+with backticks or tildes, and not marked `ignore`) of every `vlt/**/*.vlt.md` of a crate,
+or a whole plain `*.vlt`; prose is not code and is not counted, and `--` comment lines are
+dropped. Rust side: every `src/**/*.rs` of the crate, with `//`, `///`, `//!` and `/* */`
+comments removed. Blank lines are dropped on both sides.
 
 Three measures, each a ratio of Rust to Voltaic:
   lines       non-blank lines
@@ -175,6 +176,9 @@ def main():
     print("\n| Crate | lines | tokens | characters |\n|---|---:|---:|---:|")
     for k, (v, r) in per.items():
         print(f"| {k} | {ratio(r, v, 'lines'):.3f}x | {ratio(r, v, 'tokens'):.3f}x | {ratio(r, v, 'characters'):.3f}x |")
+    print("\n| Crate | Voltaic lines | Rust lines | Voltaic characters | Rust characters |\n|---|---:|---:|---:|---:|")
+    for k, (v, r) in per.items():
+        print(f"| {k} | {v['lines']:,} | {r['lines']:,} | {v['characters']:,} | {r['characters']:,} |")
 
 
 main()
