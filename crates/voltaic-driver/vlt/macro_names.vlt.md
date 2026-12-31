@@ -27,14 +27,16 @@ namespace it means.
 
 The other half is the bare `name!` of [§6](<../../../docs/139 - Voltaic 4 Tokens.md#61-the-40-spelling-and-the-lexing-rule>):
 the parser reads it as a macro call with no arguments, the 3.x reading, and this pass makes
-it the no-argument call `name ()` makes when the name is known not to be a macro: rule 1
-names it and nothing in the file defines a macro of that name, or it is a path through a
-type, `Vec::new!`, since Rust has no associated macros. Two more names count here and not
-in rule 1, unless they are standard macros: an operation a class of the file declares,
-which a capability may supply (`factor!`, #780), and a function a `rust` item of the file
-declares at its top level (#787). Either way the 3.x reading was a
-macro call of a non-macro, which rustc refused, so the window stays additive
-([§2.3](<../../../docs/139 - Voltaic 4 Tokens.md#23-doc-138-44-the-split-is-not-needed>)).
+it the no-argument call `name ()` makes unless the name is known to be a macro: rule 2, 3
+or 4 names it and rule 1 does not, or it is a standard macro reached through `std`, `core`
+or `alloc`. A name known neither way is a function. That is the fallback
+[§2.3](<../../../docs/139 - Voltaic 4 Tokens.md#23-doc-138-44-the-split-is-not-needed>)
+flips at refusal: in the window it kept the 3.x reading, and now a wrong guess is rustc's
+`E0425` on a name, never a different program, because a macro that takes nothing and that
+Voltaic cannot see, in a crate with no interface file, is reached by marking its import
+`@voltaic::macro` or by writing its body, `name!()`. An operation a class of the file
+declares (`factor!`, #780) and a function a `rust` item declares (#787) were the two such
+names the window already read as calls; the flip makes every other one a call too.
 
 `MacroScope` is what the hook reads for one item: the file's own names, the macros the file
 defines or marks, and the names bound inside the item with the span each is in scope
@@ -56,30 +58,27 @@ import crate.visit.Pass
 
 @derive Debug PartialEq Eq
 pub data MacroScope
-  pub defined  (Vec String)
-  pub macros   (Vec String)
-  pub callable (Vec String)
-  pub bound    (Vec (String, Span))
-  pub found    (RefCell (Vec (String, Span)))
+  pub defined (Vec String)
+  pub macros  (Vec String)
+  pub bound   (Vec (String, Span))
+  pub found   (RefCell (Vec (String, Span)))
 
 pub recognise_macros : &mut Program -> Vec Unresolved
 recognise_macros program =
-  macros   = marked_macros $ &mut program.items
-  defined  = file_names $ &program.items
-  callable = callable_names $ &program.items
-  recognise_in (&mut program.items) (defined.as_slice!, callable.as_slice!) $ macros.as_slice!
+  macros  = marked_macros $ &mut program.items
+  defined = file_names $ &program.items
+  recognise_in (&mut program.items) defined.as_slice! $ macros.as_slice!
 
 pub recognise_macros_at : &mut Program -> &Path -> Vec Unresolved
 recognise_macros_at program from =
   macros    = marked_macros $ &mut program.items
   published = interface_macros (&program.items) from
   defined   = file_names $ &program.items
-  callable  = callable_names $ &program.items
   defined.retain (d -> not published.contains d)
   macros.extend published
-  recognise_in (&mut program.items) (defined.as_slice!, callable.as_slice!) $ macros.as_slice!
+  recognise_in (&mut program.items) defined.as_slice! $ macros.as_slice!
 
-recognise_in : &mut [Item] -> (&[String], &[String]) -> &[String] -> Vec Unresolved
+recognise_in : &mut [Item] -> &[String] -> &[String] -> Vec Unresolved
 recognise_in items defined macros =
   out = Vec.new!
   it = items.iter_mut!
@@ -90,9 +89,8 @@ recognise_in items defined macros =
       ()
     | _                     =
       known = MacroScope
-        defined: defined.0.to_vec!
+        defined: defined.to_vec!
         macros: macros.to_vec!
-        callable: defined.1.to_vec!
         bound: crate.scope.bound_in item
         found: RefCell.new $ Vec.new!
       crate.visit.rewrite_item item $ Pass.Macros $ &known
@@ -108,12 +106,10 @@ ambiguous pair = Unresolved
   related: Vec.new!
 ```
 
-`file_names` lists rule 1's names at file scope, `callable_names` the class operations
-and `rust` functions only a bare `name!` reads as calls, and `marked_macros` rule 2's and rule 3's,
+`file_names` lists rule 1's names at file scope, and `marked_macros` rule 2's and rule 3's,
 taking the `@voltaic::macro` mark off its import so that it never reaches the Rust.
-`import_names` reads the names an import brings in, `macro_rules_names` the names a
-block of Rust defines with `macro_rules!`, and `rust_fn_names` the functions it declares
-outside any braces.
+`import_names` reads the names an import brings in, and `macro_rules_names` the names a
+block of Rust defines with `macro_rules!`.
 
 ```voltaic
 file_names : &[Item] -> Vec String
@@ -130,23 +126,6 @@ file_names items =
     | item is Item.Module m                                =
       | &m.items is Some nested = names.extend (file_names nested)
     | _                                                    = ()
-  names
-
-callable_names : &[Item] -> Vec String
-callable_names items =
-  names = Vec.new!
-  it = items.iter!
-  loop
-    Some item = it.next! else break
-    | item is Item.Class c      =
-      members = c.members.iter!
-      loop
-        Some member = members.next! else break
-        | member is ClassMember.Method f = names.push f.name.text.clone!
-    | item is Item.InlineRust r = names.extend (rust_fn_names $ &r.code)
-    | item is Item.Module m     =
-      | &m.items is Some nested = names.extend (callable_names nested)
-    | _                         = ()
   names
 
 marked_macros : &mut [Item] -> Vec String
@@ -248,30 +227,12 @@ macro_rules_names code =
     | not word.is_empty! = names.push word
     rest = &rest[at + 12..rest.len!]
   names
-
-pub(crate) rust_fn_names : &str -> Vec String
-rust_fn_names code =
-  names : Vec String = Vec.new!
-  depth : i32        = 0
-  mut word           = String.new!
-  after_fn           = false
-  it = code.chars!
-  loop
-    Some c = it.next! else break
-    | c.is_alphanumeric! or c == '_' = word.push c
-    | _                              =
-      | after_fn and depth == 0 and not word.is_empty! = names.push word.clone!
-      after_fn = word == "fn" or after_fn and word.is_empty! and c.is_whitespace!
-      word.clear!
-      | c == '{' = depth += 1
-      | c == '}' = depth -= 1
-  names
 ```
 
 `macro_site` is the hook. A call whose callee rule 2, 3 or 4 recognises becomes a macro
 call, its lone `()` dropped so that `todo ()` is `todo!()`; a `$` application whose callee
 already became one joins its arguments to it, as the `$` fold does for a function. A bare
-`name!` that names a function becomes the call `name ()` builds.
+`name!` that is not known to be a macro becomes the call `name ()` builds.
 
 ```voltaic
 pub(crate) macro_site : &mut Expr -> &MacroScope -> ()
@@ -309,8 +270,10 @@ recognised e known = 'done
 ```
 
 `is_macro` is the recognition order for a called name. A path counts only when it is a
-standard macro reached through `std`, `core` or `alloc`. `names_a_function` answers the
-bare `name!` case, and `bound_at` whether a local of that name is in scope at a span.
+standard macro reached through `std`, `core` or `alloc`, which `std_path` answers.
+`names_a_function` answers the bare `name!` case, and is the same order read from the
+other side, rule 5 included; `bound_at` says whether a local of that name is in scope at a
+span.
 `formats` says a call's first argument is a string literal, which `print` needs to be the
 macro: `print line` was the function call `print(line)` in 3.x, refused by rustc with a
 hint the check corpus pins, and it stays that call.
@@ -320,9 +283,7 @@ would have built for `name ()`, and `lowered` renames `print`.
 ```voltaic
 pub(crate) is_macro : &MacroScope -> &str -> Span -> bool
 is_macro known name at =
-  | name.contains "::"     =
-    | ((name.strip_prefix "std::").or (name.strip_prefix "core::")).or (name.strip_prefix "alloc::") is Some rest = not rest.contains "::" and (voltaic_ast.std_macro rest).is_some!
-    | _                                                                                                           = false
+  | name.contains "::"     = std_path name
   | bound_at known name at = false
   | _                      =
     defined = known.defined.iter!.any (d -> d == name)
@@ -336,13 +297,15 @@ is_macro known name at =
 
 pub(crate) names_a_function : &MacroScope -> &str -> Span -> bool
 names_a_function known name at =
-  | name.contains "::"                                                 =
-    segments : Vec (&str) = (name.split "::").collect!
-    owner = segments[segments.len! - 2]
-    owner.chars!.next!.is_some_and char.is_uppercase
+  | name.contains "::"                                                 = not std_path name
   | known.macros.iter!.any (m -> m == name)                            = false
   | bound_at known name at or known.defined.iter!.any (d -> d == name) = true
-  | _                                                                  = known.callable.iter!.any (d -> d == name) and (voltaic_ast.std_macro name).is_none!
+  | _                                                                  = (voltaic_ast.std_macro name).is_none!
+
+std_path : &str -> bool
+std_path name =
+  | ((name.strip_prefix "std::").or (name.strip_prefix "core::")).or (name.strip_prefix "alloc::") is Some rest = not rest.contains "::" and (voltaic_ast.std_macro rest).is_some!
+  | _                                                                                                           = false
 
 bound_at : &MacroScope -> &str -> Span -> bool
 bound_at known name at = known.bound.iter!.any (b -> b.0 == name and within b.1 at)
@@ -388,12 +351,11 @@ stepping it, whose `.next ()` and `.into_iter ()` the folded node no longer hold
 ```voltaic
 pub(crate) call_sites : &mut Program -> Vec (MacroScope, Vec Expr)
 call_sites program =
-  macros   = marked_macros $ &mut program.items
-  defined  = file_names $ &program.items
-  callable = callable_names $ &program.items
-  sites_in (&mut program.items) (defined.as_slice!, callable.as_slice!) $ macros.as_slice!
+  macros  = marked_macros $ &mut program.items
+  defined = file_names $ &program.items
+  sites_in (&mut program.items) defined.as_slice! $ macros.as_slice!
 
-sites_in : &mut [Item] -> (&[String], &[String]) -> &[String] -> Vec (MacroScope, Vec Expr)
+sites_in : &mut [Item] -> &[String] -> &[String] -> Vec (MacroScope, Vec Expr)
 sites_in items defined macros =
   out = Vec.new!
   it = items.iter_mut!
@@ -406,9 +368,8 @@ sites_in items defined macros =
       found = RefCell.new $ Vec.new!
       crate.visit.rewrite_item item $ Pass.Calls $ &found
       scope = MacroScope
-        defined: defined.0.to_vec!
+        defined: defined.to_vec!
         macros: macros.to_vec!
-        callable: defined.1.to_vec!
         bound: crate.scope.bound_in item
         found: RefCell.new $ Vec.new!
       out.push (scope, found.into_inner!)
@@ -428,7 +389,4 @@ test "the names a block of Rust defines with macro_rules"
   assert_eq (macro_rules_names "macro_rules! loud {{ }}\nmacro_rules!pair{{}}") (["loud".to_string!, "pair".to_string!].to_vec!)
   assert_eq (import_names "anyhow::{{bail, ensure as must}}") (["bail".to_string!, "must".to_string!].to_vec!)
   assert (import_names "std::fs::*").is_empty!
-
-test "the functions a block of Rust declares at its top level"
-  assert_eq (rust_fn_names "pub fn escaped() -> String {{ inner() }}\nimpl A {{ fn hidden(&self) {{}} }}\nfn  spaced<T>(t: T) {{}}") (["escaped".to_string!, "spaced".to_string!].to_vec!)
 ```

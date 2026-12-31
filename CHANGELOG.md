@@ -297,6 +297,15 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   verbatim macro body. `f! x` at the head of an application is the new `VLT0172`
   (`ApplyAfterCall`). `f ()` keeps working in the window, and
   `voltaic migrate --only bang_call` respells it.
+  **At refusal the fallback flipped** (doc 139 §2.3): a bare `name!` is a macro call only
+  when `name` is a `macro_rules!` of the file, a marked or published macro import, or one of
+  Rust's standard macros, and nothing nearer binds it; any other name is the call, so
+  `counter!` calls a function from a `rust` block or a dependency. The bare `f ()` is
+  therefore `VLT0118` like the rest, `.must` is written `.must!`, and a `!=` glued to the
+  name or bracket before it (`a.len!=0`) is the new `VLT0173` (`GluedNotEqual`).
+  A refinement's implied subject takes the call too: `(xs where len! > 0)` is
+  `xs.len! > 0`. `migrate4/bang_call` respells a bare `f ()` the file does not define and
+  appends the `!` to `.must`.
 - **`and`, `or` and `not` spell Rust's `&&`, `||` and `!`** (#506, doc 139 §3). They sit at
   the symbols' rungs and build the same nodes, so the Rust is byte-identical; `not` binds as
   `!` does and is also bitwise not, and a ladder row splits on `and` where it split on `&&`.

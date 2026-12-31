@@ -78,3 +78,21 @@ fn a_parameter_a_callee_and_a_constant_are_not_members() {
   let fill = without_spans(predicates(&implied)[0]);
   assert!(!fill.contains("Field"), "{fill}");
 }
+
+/// Voltaic 4 writes a no-argument call with `!`, `len!` included (#509, Q7 of
+/// doc 138 §6.2): a bare `len!` in the `where` is the member call `xs.len!`.
+#[test]
+fn a_bare_bang_call_is_a_member_call() {
+  let implied = parsed("implied_call.vlt.md");
+  let found = predicates(&implied);
+  assert_eq!(found.len(), 1);
+  let shown = without_spans(found[0]);
+  assert_eq!(
+    shown
+      .matches("Dot { recv: Ident(Ident { text: \"xs\"")
+      .count(),
+    2,
+    "both `len!` should be `xs.len()`: {shown}"
+  );
+  assert!(!shown.contains("MacroCall"), "{shown}");
+}

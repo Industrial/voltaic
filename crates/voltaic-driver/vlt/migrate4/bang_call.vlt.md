@@ -14,12 +14,15 @@ argument: `pair v.len () 3` is `pair(v.len, (), 3)` and is left alone
 finding 3).
 
 A call is respelled when its only argument is a `()` written as such after a space, and its
-callee is a `.member`, a bracketed expression, or a name or path that
-[`macro_names`](../macro_names.vlt.md) knows is a function: a bare `name!` it cannot place
-keeps the 3.x reading, a macro call, in the window. A bare name or path indexed straight
-after the call is bracketed, `(f!)[0]`, because a bracket glued after its `!` is a verbatim
-macro body; and one whose line ends at the call while the next line is deeper is left
-alone, because the lexer would read that indented line as a macro body.
+callee is a `.member`, a bracketed expression, or a name or path ending in a lower-case name
+that [`macro_names`](../macro_names.vlt.md) does not know to be a macro: a bare `name!` it
+cannot place is a function, the fallback Voltaic 4 reads it with, and `Ok ()` passes the
+unit value to a constructor and is left as it is. A bare name or path
+indexed straight after the call is bracketed, `(f!)[0]`, because a bracket glued after its
+`!` is a verbatim macro body; and one whose line ends at the call while the next line is
+deeper is left alone, because the lexer would read that indented line as a macro body.
+`.must`, the unwrap spelled as a field, becomes `.must!`, found by
+[`retired`](../retired.vlt.md)'s walk, which keeps every `.must` node.
 
 The parser folds a cursor loop, `mut it = xs.into_iter ()` and a `loop` whose first line is
 `Some x = it.next () else break`, into one `for` node that holds neither call, so the calls
@@ -68,6 +71,8 @@ pass text =
     cursors = RefCell.new $ Vec.new!
     crate.visit.rewrite_program (&mut program) (Pass.Cursors $ &cursors)
     sites = call_sites $ &mut program
+    musts = RefCell.new $ Vec.new!
+    crate.visit.rewrite_program (&mut program) (Pass.Retired $ &musts)
     edits : Vec (usize, usize, String) = Vec.new!
     it = cursors.into_inner!.into_iter!
     loop
@@ -80,6 +85,10 @@ pass text =
       loop
         Some e = it1.next! else break
         | edit_of (&pair.0) e text is Some edit = edits.push edit
+    it = musts.into_inner!.into_iter!
+    loop
+      Some e = it.next! else break
+      | must_edit (&e) text is Some edit = edits.push edit
     edits.sort_by_key (edit -> std.cmp.Reverse edit.0)
     edits.dedup!
     mut out = text.to_string!
@@ -141,7 +150,8 @@ becomes `!`, and for a bare name or path indexed after the call the callee is ta
 too and bracketed. `spaced_unit` finds the `()` and checks that only spaces stand between
 it and the callee. `bare_callee` is the name or path a call's callee spells, when
 [`macro_names`](../macro_names.vlt.md) reads `name!` as the call, and `opens_a_body`
-whether the line ends at the call with a deeper line under it.
+whether the line ends at the call with a deeper line under it. `must_edit` appends the
+`!` to a `.must` that has none.
 
 ```voltaic
 edit_of : &MacroScope -> &Expr -> &str -> Option (usize, usize, String)
@@ -164,6 +174,11 @@ edit_of scope e text =
       | _                                    = Some (from, end, "!".to_string!)
   | _                                   = None
 
+must_edit : &Expr -> &str -> Option (usize, usize, String)
+must_edit e text =
+  | e is Expr.Field { name, .. } and name.text == "must" and text.get (name.span.1..name.span.1 + 1) != Some "!" = Some (name.span.1, name.span.1, "!".to_string!)
+  | _                                                                                                            = None
+
 spaced_unit : &str -> &[Expr] -> usize -> Option usize
 spaced_unit text args from =
   | args is [Expr.Unit { span }] =
@@ -180,8 +195,10 @@ bare_callee scope callee = 'done
     | callee is Expr.Path { text, .. } = text.clone!
     | _                                =
       break 'done None
-  | names_a_function scope (&name) callee.span! = Some name
-  | _                                           = None
+  last = (name.rsplit "::").next!.unwrap_or ""
+  | not last.chars!.next!.is_some_and (c -> c.is_lowercase! or c == '_') = None
+  | names_a_function scope (&name) callee.span!                          = Some name
+  | _                                                                    = None
 
 opens_a_body : &str -> usize -> bool
 opens_a_body text end =

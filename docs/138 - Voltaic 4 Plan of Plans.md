@@ -771,12 +771,12 @@ wave-1 designs were written and ruled on: #506–#510 in doc 139, #511, #513, #5
 | #506 `and` `or` `not` | 0, 3, 6, 10 | G0 | `not-started` |
 | #507 bare lambdas | 0, 3, 6, 10 | G0 (may decline) | `not-started` |
 | #508 no trailing `()` | 0, 3, 6 | G0 | `not-started` |
-| #509 `!` calls | 0, 3, 6, 10 | G0 | `not-started` |
+| #509 `!` calls | 0, 3, 6, 10 | G0 | `done` 2026-12-31 (the fallback flipped after batch 10; doc 139 §2.3) |
 | #510 macros as calls | 0, 3, 6, 10 | G0 | `not-started` |
 | #511 `=` reassigns | 0, 5, 6, 10 | G0 | `not-started` |
 | #512 dotted paths | 0, 4, 6, 10 | G0 | `not-started` |
 | #513 propagation by default | 0, 4, 10 | G0 | `not-started` |
-| #514 call-site borrows | 0, 4, 10 | G0 + `DECLINED.md` lift | `not-started` |
+| #514 call-site borrows | 0, 4, 10 | G0 + `DECLINED.md` lift | `done` 2026-12-31 (batch 4; no retired spelling at 10, doc 140 §6.5) |
 | #515 labelled records | 0, 3, 6, 10 | G0 | `not-started` |
 | #516 field-shadow rule | 0, 2 | G0 | `done` 2026-12-24 (batch 2) |
 | #517 `DECLINED.md` rows | 1 | none | `not-started` |

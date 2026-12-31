@@ -1,7 +1,8 @@
 # Expressions
 
 `expr_text` prints an expression at a minimum binding power, adding parentheses only when
-the expression binds looser than its context needs. It covers every `Expr` form.
+the expression binds looser than its context needs. It covers every `Expr` form. `.must!`
+parses to the `.must` node, spanning its `!`, so the `!` is printed when the source wrote it.
 
 ```voltaic
 import crate.format.{ArityScope, bang_call, bare_lambda, dotted, worded, worded_not}
@@ -35,12 +36,15 @@ expr_text expr required indent source =
     | no_real_arguments args = format "{head}{gap}.{name.text} ()"
     | _                      = format "{head}{gap}.{name.text} {(.join " " printed)}"
   | expr is Expr.Field { recv, name, .. } and implied_field recv                                                                         = name.text.clone!
-  | expr is Expr.Field { recv, name, .. }                                                                                                =
+  | expr is Expr.Field { recv, name, span }                                                                                              =
     head = receiver recv indent source
     gap =
       | head.ends_with '?' = " "
       | _                  = ""
-    format "{head}{gap}.{name.text}"
+    bang =
+      | name.text == "must" and span.1 > 0 and source.get (span.1 - 1..span.1) == Some "!" = "!"
+      | _                                                                                  = ""
+    format "{head}{gap}.{name.text}{bang}"
   | expr is Expr.Index { recv, index, .. }                                                                                               = format "{(receiver recv indent source)}[{(expr_text index 0 indent source)}]"
   | expr is Expr.Over { selector, function, place, .. }                                                                                  =
     path : Vec String = (selector.iter!.map (i -> i.text.clone!)).collect!

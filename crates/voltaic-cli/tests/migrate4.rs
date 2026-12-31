@@ -693,6 +693,14 @@ fn bang_call_respells_the_calls_of_a_folded_cursor_loop() {
   respelled_by("bang_call", "bang_call/cursor.vlt.md");
 }
 
+/// #509's fallback, flipped at refusal: a bare `name!` the compiler knows
+/// neither as a function nor as a macro is the call, so `counter ()` from a
+/// `rust` block is respelled `counter!`, and `.must` becomes `.must!`.
+#[test]
+fn bang_call_respells_an_unknown_name_and_must() {
+  respelled_by("bang_call", "bang_call/fallback.vlt.md");
+}
+
 /// The binary runs each token rewrite over its fixtures with the real sidecar
 /// gate, which the library tests above leave out: the respelled file must keep
 /// its inferred signatures, effect rows included.

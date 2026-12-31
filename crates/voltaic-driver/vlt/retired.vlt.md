@@ -17,14 +17,16 @@ in source order. Two kinds of spelling are found two ways:
   and nowhere inside a `rust` block or a macro's verbatim body, which are one token each:
   `::`, `:=`, `name! \->`, and the culled words `newtype`, `errors`,
   `with`, `continue`, `union`, `static`, `unsafe`, `extern` outside a
-  signature's export marker, a written `move` on a closure, and a
+  signature's export marker, a written `move` on a closure, a
   Rust-style `fn(…)` function type or `impl Fn(…)` and `dyn Fn(…)` closure type
   ([doc 139](<../../../docs/139 - Voltaic 4 Tokens.md>),
   [doc 141](<../../../docs/141 - Names, Records and Declarations.md>),
-  [doc 140](<../../../docs/140 - 141 - What Is Implicit.md>));
+  [doc 140](<../../../docs/140 - 141 - What Is Implicit.md>)), and a `!=` glued to the
+  name or bracket before it;
 - the ones a token shares with a 4.0 spelling are found in the tree: `&&`, `||` and a
   prefix `!` against `and`, `or` and `not`; a lambda opened with `\`; `f ()` against
-  `f!`; and a record built with braces, `Point { x = 1 }`, against `Point x: 1`.
+  `f!`; `.must` against `.must!`; and a record built with braces, `Point { x = 1 }`,
+  against `Point x: 1`.
 
 The culled words are lexed as names since #524–#527, so the scan reads them through
 `voltaic_parser.contextual_keywords`, the same reading the parser makes: a word is refused
@@ -72,6 +74,7 @@ retired_site e found =
   | e is Expr.Unary { op = UnaryOp.Not, .. } or Expr.Lambda { .. } or Expr.Record { .. } = found.borrow_mut!.push e.clone!
   | e is Expr.Call { args, .. } and args.len! == 1                                       = found.borrow_mut!.push e.clone!
   | e is Expr.Dot { args, .. } and args.len! == 1                                        = found.borrow_mut!.push e.clone!
+  | e is Expr.Field { name, .. } and name.text == "must"                                 = found.borrow_mut!.push e.clone!
   | _                                                                                    = ()
 
 refusal : &str -> &str -> Span -> ParseError
@@ -85,15 +88,19 @@ refusal message help span = ParseError
 `tree_refusal` reads the source of a node the walk kept. An operator's spelling is the
 text between its operands, a prefix `!` and a lambda's `\` are the node's first
 character, and `f ()` is a call whose one argument is `()` written after a space,
-when the callee is a method, a bracketed expression or a path to a lowercase name: `Ok ()`
-passes the unit value to a constructor, which 4.0 writes the same way. A bare name is not
-refused, because `name!` is a macro call unless the compiler knows `name` is a function,
-and one defined in a `rust` block or a dependency it does not know, so `counter ()` is
-still how such a call is written. A record whose head is followed by `{` is the braced
-construction, refused at its brace (`brace_of`); when the head is not a constructor,
-`p { x = 99 }`, it is the retired value update, whose 4.0 spellings need the type
-(`constructed`,
+when the callee is a method, a bracketed expression, or a name or path ending in a
+lowercase name: `Ok ()` passes the unit value to a constructor, which 4.0 writes the same
+way. A bare name is refused too, because a bare `name!` is a call of a name the compiler
+does not know to be a macro ([`macro_names`](macro_names.vlt.md)), so `counter!` is how a
+function from a `rust` block or a dependency is called. A bare `.must` is the field
+spelling of a call, and is refused for `.must!`. A record whose head is followed by `{`
+is the braced construction, refused at its brace (`brace_of`); when the head is not a
+constructor, `p { x = 99 }`, it is the retired value update, whose 4.0 spellings need the
+type (`constructed`,
 [doc 141 §2.6](<../../../docs/141 - Names, Records and Declarations.md#26-diagnostics>)).
+A `!=` glued to the name or bracket before it, `a.len!=0`, is `VLT0173`: Voltaic 4 reads
+`a.len!` in it, so it is written `a.len != 0` to compare or `a.len! == 0` to call
+([doc 139 §6.5](<../../../docs/139 - Voltaic 4 Tokens.md#65-diagnostics>)).
 
 ```voltaic
 tree_refusal : &str -> &Expr -> Option ParseError
@@ -112,6 +119,7 @@ tree_refusal text e =
   | e is Expr.Dot { name, args, .. } and spaced_unit text name.span.1 args.as_slice!                                   = Some $ refusal UNIT_MESSAGE UNIT_HELP args[0].span!
   | e is Expr.Record { head, .. } and not constructed head.as_ref!                                                     = (brace_of text e).map (at -> refusal "`p {{ x = 99 }}` is retired: a record is built from its type" "write the type and spread the value, `Point x: 99 ...p`, or assign the field: `r = p` then `r.x = 99`" (at, at + 1))
   | e is Expr.Record { .. }                                                                                            = (brace_of text e).map (at -> refusal "a record built with braces is retired" "a record is built with labels in Voltaic 4: `Point x: 10 y: 20`, or `Point` with one `label: value` per line beneath it, and a spread `...base` last. `voltaic migrate --only record` respells it" (at, at + 1))
+  | e is Expr.Field { name, .. } and name.text == "must" and text.get (name.span.1..name.span.1 + 1) != Some "!"       = Some $ refusal "a bare `.must` is retired" "write `.must!`: `.must` unwraps, which is a call with no arguments, as in `(port \"80\").must!`. `voltaic migrate --only bang_call` respells it" name.span
   | _                                                                                                                  = None
 
 brace_of : &str -> &Expr -> Option usize
@@ -140,6 +148,7 @@ spaced_unit text from args =
 called : &Expr -> bool
 called callee =
   | callee is Expr.Paren { .. }       = true
+  | callee is Expr.Ident id           = lowercase $ &id.text
   | callee is Expr.Path { text, .. }  = lowercase $ (text.rsplit "::").next!.unwrap_or ""
   | callee is Expr.Field { name, .. } = lowercase $ &name.text
   | _                                 = false
@@ -180,13 +189,18 @@ token_refusal token before after =
   member = before.is_some_and (b -> b.kind == TokenKind.Dot)
   glued  = after.is_some_and (n -> n.kind == TokenKind.LParen and n.span.0 == token.span.1)
   typed  = before.is_some_and (b -> b.kind == TokenKind.Kw Keyword.Impl or b.kind == TokenKind.Kw Keyword.Dyn)
-  | member                                                                                                  = None
-  | token.kind == TokenKind.ColonColon                                                                      = Some $ refusal "`::` is retired: Voltaic 4 writes a path with `.`" "write `std.fs.read_to_string` for `std::fs::read_to_string` and `import a.b.{{c}}` for `import a::b::{{c}}`; inside a `rust` block `::` is Rust and stays. `voltaic migrate` respells it" token.span
-  | token.kind == TokenKind.ColonEq                                                                         = Some $ refusal "`:=` is retired" "write `x = v`: from an inner scope `=` changes the binding in scope, and at the same depth it binds a new one. `voltaic migrate` respells it" token.span
-  | token.kind == TokenKind.Bang and after.is_some_and (n -> n.kind == TokenKind.Backslash)                 = Some $ refusal "`name! \\->` is retired" "call a macro like a function: `assert_eq a b`, `print \"{{x}}\"`, `vec 1 2 3`, and `name!` when it takes nothing. `voltaic migrate` respells it" token.span
-  | &token.kind is TokenKind.Ident name and glued and typed and name.as_str! is "Fn" or "FnMut" or "FnOnce" = Some $ refusal "`Fn(…) -> …` is retired: a closure's type is an arrow" "write `(a -> r)` for `impl Fn(a) -> r`, `impl FnMut (a -> r)` and `dyn (a -> r)`. `voltaic migrate` respells it" token.span
-  | &token.kind is TokenKind.Kw word                                                                        = keyword_refusal (*word) token before glued
-  | _                                                                                                       = None
+  | token.kind == TokenKind.Ne and before.is_some_and (b -> b.span.1 == token.span.0 and b.kind is TokenKind.Ident _ or TokenKind.RParen) = Some (ParseError
+    code: Code.GluedNotEqual
+    message: "`!=` glued to a name".to_string!
+    span: token.span
+    help: Some "write `a.len != 0` to compare, or `a.len! == 0` to call `len`: a `!` glued to a name is a call in Voltaic 4".to_string!)
+  | member                                                                                                                                = None
+  | token.kind == TokenKind.ColonColon                                                                                                    = Some $ refusal "`::` is retired: Voltaic 4 writes a path with `.`" "write `std.fs.read_to_string` for `std::fs::read_to_string` and `import a.b.{{c}}` for `import a::b::{{c}}`; inside a `rust` block `::` is Rust and stays. `voltaic migrate` respells it" token.span
+  | token.kind == TokenKind.ColonEq                                                                                                       = Some $ refusal "`:=` is retired" "write `x = v`: from an inner scope `=` changes the binding in scope, and at the same depth it binds a new one. `voltaic migrate` respells it" token.span
+  | token.kind == TokenKind.Bang and after.is_some_and (n -> n.kind == TokenKind.Backslash)                                               = Some $ refusal "`name! \\->` is retired" "call a macro like a function: `assert_eq a b`, `print \"{{x}}\"`, `vec 1 2 3`, and `name!` when it takes nothing. `voltaic migrate` respells it" token.span
+  | &token.kind is TokenKind.Ident name and glued and typed and name.as_str! is "Fn" or "FnMut" or "FnOnce"                               = Some $ refusal "`Fn(…) -> …` is retired: a closure's type is an arrow" "write `(a -> r)` for `impl Fn(a) -> r`, `impl FnMut (a -> r)` and `dyn (a -> r)`. `voltaic migrate` respells it" token.span
+  | &token.kind is TokenKind.Kw word                                                                                                      = keyword_refusal (*word) token before glued
+  | _                                                                                                                                     = None
 ```
 
 `keyword_refusal` is the culled words. `extern` stays in a signature, where it is the

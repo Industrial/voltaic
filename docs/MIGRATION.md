@@ -782,6 +782,9 @@ ticket that retires it, and each entry below says so where it applies.
 | `union`, `static`, `unsafe`, an `extern` block | a `rust` block | #524 |
 | `with`, `continue` | `do h` or a lambda; a row with the rest beneath it | #526 |
 | `@!voltaic::propagate`, and a written `?` the compiler supplies itself (both errors after analysis) | nothing: propagation is the default | #513 |
+| `f ()` with no arguments, a bare name's included | `f!` | #509 |
+| `.must` | `.must!` | #509 |
+| `a.len!=0`, a `!=` glued to a name (`VLT0173`) | `a.len != 0` | #509 |
 
 | Still builds after batch 10 | 4.0 spelling | Retired by |
 |---|---|---|
@@ -792,11 +795,10 @@ ticket that retires it, and each entry below says so where it applies.
 | a written `mut` on a binding | nothing: it is inferred | #518 |
 | a written `const` | nothing: it is inferred | #521 |
 | `async` on a signature, an `async` block | nothing, or `@async` | #520 |
-| a bare `f ()` whose `f` the compiler cannot see is a function | `f ()` | #509 |
 
-The last row is not a 3.x leftover: `name!` reads as a macro call unless the compiler knows
-`name` is a function, so a call to a function from a `rust` block or a dependency it
-cannot see is still written `name ()`. The version in the tree is still 3.1.0 until the
+A bare `name!` reads as the call `name()` unless the compiler knows `name` is a macro, so a
+function from a `rust` block or a dependency it cannot see is written `name!` too, and the
+bare `f ()` is refused with the rest. The version in the tree is still 3.1.0 until the
 release. Propagation is the default (#513).
 
 #### Starting from 3.x, 2.0 or 0.x
@@ -1017,7 +1019,15 @@ arguments. It ends the call, so `assert_eq c.count! 3` passes two arguments; in 
 | `mut it = xs.into_iter ()` then `Some x = it.next () else break` | `mut it = xs.into_iter!` then `Some x = it.next! else break` | `migrate4/bang_call`, from the `for` the parser folds the loop into |
 | `counts.borrow_mut ()[at]` | `counts.borrow_mut![at]` (an index after a `.member`) | `migrate4/bang_call` |
 | `pair v.len () 3` | unchanged: the `()` is a unit argument | not rewritten |
-| a bare `f ()` whose `f` the file does not define | unchanged, and still accepted | not rewritten: `f!` would read as a macro call, so a function from a `rust` block or an unseen dependency is still called `f ()` |
+| a bare `f ()` whose `f` the file does not define, from a `rust` block or a dependency | `f!` | `migrate4/bang_call`: a bare `name!` is the call unless the name is a known macro |
+| `(port "80").must` | `(port "80").must!` | `migrate4/bang_call` |
+| `a.len!=0` (3.x: not-equal) | `a.len != 0` | **manual**: refused as `VLT0173`, because Voltaic 4 reads `a.len!` in it |
+
+A bare `name!` is a macro call only when the name is a `macro_rules!` of the file, an
+import under `@voltaic::macro` or in an interface file's macros, or one of Rust's standard
+macros, and nothing nearer binds it; any other name is the call `name()`. A crate macro
+that takes nothing and that Voltaic cannot see is marked on its import, or written with its
+body, `name!()`.
 
 `f! x` at the head of an application is `VLT0172`: write `(f!) x` to apply the result, or
 `f x` to pass `x`. A unit variant takes no `!` (`None!` is rustc's `E0618`).

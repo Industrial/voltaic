@@ -1,0 +1,7 @@
+error[VLT0173]: `!=` glued to a name
+  --> glued_not_equal.vlt.md:11:18
+   |
+11 | empty xs = xs.len!=0
+   |                  ^^
+  = help: write `a.len != 0` to compare, or `a.len! == 0` to call `len`: a `!` glued to a name is a call in Voltaic 4
+

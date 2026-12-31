@@ -104,6 +104,68 @@ fn retired_empty_call() {
 }
 
 #[test]
+fn retired_bare_empty_call() {
+  retires(
+    "retired_bare_empty_call",
+    "`()` as an empty argument list",
+    DEFAULT_PASS,
+  );
+}
+
+#[test]
+fn retired_must() {
+  retires("retired_must", "a bare `.must` is retired", DEFAULT_PASS);
+}
+
+fn sources(dir: &Path, found: &mut Vec<PathBuf>) {
+  let Ok(entries) = std::fs::read_dir(dir) else {
+    return;
+  };
+  for entry in entries.flatten() {
+    let path = entry.path();
+    let name = path.to_string_lossy();
+    if path.is_dir() {
+      sources(&path, found);
+    } else if name.ends_with(".vlt") || name.ends_with(".vlt.md") {
+      found.push(path);
+    }
+  }
+}
+
+/// #509's third criterion: no `()` call remains in `examples/` or in the
+/// compiler's crates. Each source is read through `parse_at`, the entry point
+/// that refuses `f ()`, and none may be refused for it (doc 139 §6.6).
+#[test]
+fn no_empty_argument_list_remains_in_the_examples_or_the_crates() {
+  let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+  let mut found = Vec::new();
+  sources(&root.join("examples"), &mut found);
+  for entry in std::fs::read_dir(root.join("crates"))
+    .expect("should list the crates")
+    .flatten()
+  {
+    sources(&entry.path().join("vlt"), &mut found);
+  }
+  assert!(
+    found.len() > 100,
+    "should find the sources, found {}",
+    found.len()
+  );
+  let mut calls = Vec::new();
+  for path in &found {
+    let text = voltaic_driver::voltaic_text(path, read(path));
+    if let Err(ParseFailure::Parse(errors)) = voltaic_driver::parse_at(path, &text) {
+      for e in errors {
+        if e.message.contains("`()` as an empty argument list") {
+          calls.push(format!("{}: {:?}", path.display(), e.span));
+        }
+      }
+    }
+  }
+  assert!(calls.is_empty(), "`f ()` remains:\n{}", calls.join("\n"));
+}
+
+#[test]
 fn retired_bang_macro() {
   retires(
     "retired_bang_macro",
