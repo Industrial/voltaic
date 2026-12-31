@@ -91,7 +91,7 @@ pass text =
       | must_edit (&e) text is Some edit = edits.push edit
     edits.sort_by_key (edit -> std.cmp.Reverse edit.0)
     edits.dedup!
-    mut out = text.to_string!
+    out = text.to_string!
     it = edits.into_iter!
     loop
       Some edit = it.next! else break

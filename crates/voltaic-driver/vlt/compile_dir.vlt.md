@@ -234,7 +234,7 @@ compile_dir_as src out reporter included =
   fingerprint = Fingerprint.current!
 
   mut compiled = Compiled.default!
-  mut diagnostics = Vec.new!
+  diagnostics = Vec.new!
 
   it = (vlt_in src).into_iter!
   loop

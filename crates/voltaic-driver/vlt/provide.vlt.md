@@ -219,7 +219,7 @@ refusal name span code shown = Unresolved name: name.to_string! shown: shown spa
 
 declarations : &Schema -> &Provision -> &[Trivia] -> Span -> &str -> Result (Vec Item) (Code, String)
 declarations schema asked derives span shown = 'done
-  mut items          = Vec.new!
+  items = Vec.new!
   names : Vec String = Vec.new!
   it = schema.enums.iter!
   loop

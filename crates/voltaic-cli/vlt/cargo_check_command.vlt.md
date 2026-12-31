@@ -118,7 +118,7 @@ compiler_message line here =
         help = ~help_of message
 
         | mapped (&rustc) generated here is Some found =
-          mut located = found
+          located = found
           located.help = help
           Some $ Reported.Located located
         | _                                            =

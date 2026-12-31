@@ -22,7 +22,7 @@ import crate.serve.{offset_of, range_of, word_at}
 Names beginning `__vlt_` are the compiler's own and are never renamed.
 
 ```voltaic
-pub(crate) const GENERATED : &str = "__vlt_"
+pub(crate) GENERATED : &str = "__vlt_"
 ```
 
 `Uses` is what a rename needs to know about a name: the spans that declare it and the
@@ -397,7 +397,7 @@ spelled source span name = source.get (span.0..span.1) == Some name
 A refusal is answered as a failed request, with the reason as its message.
 
 ```voltaic
-pub(crate) const REQUEST_FAILED : i32 = -32803
+pub(crate) REQUEST_FAILED : i32 = -32803
 
 pub(crate) answered : RequestId -> Result WorkspaceEdit String -> Response
 answered id result =

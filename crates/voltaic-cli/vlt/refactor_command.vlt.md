@@ -127,7 +127,7 @@ written edits =
   sidecars = edits.iter!
   loop
     Some edit = sidecars.next! else break
-    | (crate.sig_command.sidecar_path $ &edit.path).exists! = (crate.sig_command.write_sidecar $ &edit.path)?
+    | (crate.sig_command.sidecar_path $ &edit.path).exists! = crate.sig_command.write_sidecar $ &edit.path
   Ok ()
 ```
 

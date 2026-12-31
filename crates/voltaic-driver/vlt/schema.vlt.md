@@ -82,7 +82,7 @@ failure line message = SchemaError line: line message: message
 pub(crate) sql_tokens : &str -> Result (Vec SqlToken) SchemaError
 sql_tokens text = 'done
   chars : Vec char = text.chars!.collect!
-  mut found = Vec.new!
+  found = Vec.new!
   i = 0
   line = 1
   loop
@@ -229,7 +229,7 @@ key_names : &[SqlToken] -> Result (Vec String) SchemaError
 key_names part =
   | not is_word part 2 "(" or not is_word part (part.len! - 1) ")" = Err $ failure (line_at part 0) $ String.from "`PRIMARY KEY` names its columns in parentheses"
   | _                                                              =
-    mut names = Vec.new!
+    names = Vec.new!
     it = (top_level $ &part[3..part.len! - 1]).into_iter!
     loop
       Some one = it.next! else break

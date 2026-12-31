@@ -10,12 +10,12 @@ refusal texts cite.
 first so an earlier rewrite does not move a later one.
 
 ```voltaic
-pub(crate) const MULTI_LINE : &str = "an `if` whose condition spans lines: join the condition onto one line, or bind it first (docs/MIGRATION.md §6.5)"
-pub(crate) const IN_EXPRESSION : &str = "an `if` inside an expression has no ladder spelling: bind it first (`shown =` over rows, then use `shown`; docs/MIGRATION.md §6.5)"
-pub(crate) const CASE_ARMS : &str = "a `case` whose arms are not two columns past it (docs/MIGRATION.md §6.6)"
-pub(crate) const CASE_ARM : &str = "a `case` arm the migration cannot split into a pattern and a body (docs/MIGRATION.md §6.6)"
-pub(crate) const CASE_LONE : &str = "a `case` with one arm: one row is an `if let` with no `else`, and the binding `(P) = e` turns the one-arm `match` into a `let`, so the Rust changes: write the binding and review it (docs/MIGRATION.md §6.6)"
-pub(crate) const CASE_TYPED : &str = "a typed `case` arm that also has a guard (docs/MIGRATION.md §6.6)"
+pub(crate) MULTI_LINE : &str = "an `if` whose condition spans lines: join the condition onto one line, or bind it first (docs/MIGRATION.md §6.5)"
+pub(crate) IN_EXPRESSION : &str = "an `if` inside an expression has no ladder spelling: bind it first (`shown =` over rows, then use `shown`; docs/MIGRATION.md §6.5)"
+pub(crate) CASE_ARMS : &str = "a `case` whose arms are not two columns past it (docs/MIGRATION.md §6.6)"
+pub(crate) CASE_ARM : &str = "a `case` arm the migration cannot split into a pattern and a body (docs/MIGRATION.md §6.6)"
+pub(crate) CASE_LONE : &str = "a `case` with one arm: one row is an `if let` with no `else`, and the binding `(P) = e` turns the one-arm `match` into a `let`, so the Rust changes: write the binding and review it (docs/MIGRATION.md §6.6)"
+pub(crate) CASE_TYPED : &str = "a typed `case` arm that also has a guard (docs/MIGRATION.md §6.6)"
 
 pub(crate) value_ifs : &str -> String
 value_ifs source =
@@ -378,9 +378,9 @@ next_filled region from = ~region[from..region.len!].iter!.find (l -> not l.trim
 ```voltaic
 arm_rows : &str -> &(String, Option String, String) -> usize -> Option (Vec String)
 arm_rows scrutinee parts width =
-  pad      = " ".repeat width
-  inner    = " ".repeat (width + 2)
-  mut made = Vec.new!
+  pad   = " ".repeat width
+  inner = " ".repeat (width + 2)
+  made  = Vec.new!
   | top_at (&parts.0) " : " is Some colon =
     | parts.1.is_some! = None
     | _                =

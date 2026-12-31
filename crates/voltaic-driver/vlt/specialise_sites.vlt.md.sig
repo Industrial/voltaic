@@ -31,7 +31,7 @@ snake : &str -> String @ text shared
 inlined : &Pure -> &Expr -> Expr @ pure shared, value shared
 rewrite_site : &mut Expr -> &Rewrites -> () ! mut ? @ e shared, plan shared
 substitute_site : &mut Expr -> &Argument -> () ! mut ? + mut field @ e shared, argument shared
-hash vh1:1004e701928159c51377bccf20a011e781485acf6e1e39c6105fe2e0753b04ca oracles_for
+hash vh1:70cb686f9d6a22cb5397e004cbd548b0e20378a425c8dcea4078d5487ac53426 oracles_for
 hash vh1:6643c052db26783ec47df7563c7c4de077176664f0039315ee7e381b4ead380a instance_clash
 hash vh1:09d772e94eab86f95cf0ae73b726262fa1671118a0dc3c1a3024a92005ea44c2 collisions
 hash vh1:7e10c0480cc78999e8825fb3eec942171d2e0f15e33127fd5120212989ec5c88 placed_after

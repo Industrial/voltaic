@@ -29,7 +29,8 @@ pub data Server = Server
     new = Server
 
     @tool(description = "Check a .vlt file: transpile it, compile the generated Rust with rustc, and return rustc's diagnostics reported against the .vlt. Returns {{ok, diagnostics}}.")
-    voltaic_check : async &Self -> Parameters CheckRequest -> Result CallToolResult ErrorData
+    @async
+    voltaic_check : &Self -> Parameters CheckRequest -> Result CallToolResult ErrorData
     voltaic_check it params =
       request = params.0
       joined <- tokio.task.spawn_blocking $ -> crate.tools.check $ &request@owned
@@ -37,7 +38,8 @@ pub data Server = Server
       ~server_content outcome
 
     @tool(description = "Transpile a .vlt file to .vrs beside it, with its .vrs.map source-map sidecar. Returns {{ok, output, map, diagnostics}}.")
-    voltaic_build : async &Self -> Parameters BuildRequest -> Result CallToolResult ErrorData
+    @async
+    voltaic_build : &Self -> Parameters BuildRequest -> Result CallToolResult ErrorData
     voltaic_build it params =
       request = params.0
       joined <- tokio.task.spawn_blocking $ -> crate.tools.build $ &request@owned
@@ -45,7 +47,8 @@ pub data Server = Server
       ~server_content outcome
 
     @tool(description = "Return the canonical formatting of a .vlt file. Reads only — the file is never written. Returns {{ok, formatted, changed, diagnostics}}.")
-    voltaic_fmt : async &Self -> Parameters FormatRequest -> Result CallToolResult ErrorData
+    @async
+    voltaic_fmt : &Self -> Parameters FormatRequest -> Result CallToolResult ErrorData
     voltaic_fmt it params =
       request = params.0
       joined <- tokio.task.spawn_blocking $ -> crate.tools.format $ &request@owned
@@ -53,7 +56,8 @@ pub data Server = Server
       ~server_content outcome
 
     @tool(description = "Which .vlt line is this .vrs line? Resolves a position in generated Rust back to the source, from the .vrs.map sidecar. Returns {{source, line, column}} or {{reason}} when the line is synthetic or out of range.")
-    voltaic_source_map : async &Self -> Parameters SourceMapRequest -> Result CallToolResult ErrorData
+    @async
+    voltaic_source_map : &Self -> Parameters SourceMapRequest -> Result CallToolResult ErrorData
     voltaic_source_map it params =
       request = params.0
       joined <- tokio.task.spawn_blocking $ -> crate.tools.source_map $ &request@owned
@@ -61,7 +65,8 @@ pub data Server = Server
       ~server_content outcome
 
     @tool(description = "A function's skeleton: its binds, calls, branches, loops and closures, each with its .vlt span, after specialisation. `path` is a .vlt file or a directory searched for them; `name` is a function, `Type::method`, or the template a copy came from, and leaving it out returns every function. A call names its `callee` (a resolved path, or null when it goes through a value) and `via`. Returns {{skeleton, functions}}, the schema of `voltaic explain --json` (docs/book: The program skeleton).")
-    voltaic_skeleton : async &Self -> Parameters SkeletonRequest -> Result CallToolResult ErrorData
+    @async
+    voltaic_skeleton : &Self -> Parameters SkeletonRequest -> Result CallToolResult ErrorData
     voltaic_skeleton it params =
       request = params.0
       joined <- tokio.task.spawn_blocking $ -> crate.tools.skeleton $ &request@owned

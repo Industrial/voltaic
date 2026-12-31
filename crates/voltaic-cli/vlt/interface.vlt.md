@@ -129,7 +129,7 @@ interface_set root =
     files : Vec PathBuf = Vec.new!
     walk root $ files
     files.sort!
-    mut found = Vec.new!
+    found = Vec.new!
     it = files.iter!
     loop
       Some file = it.next! else break

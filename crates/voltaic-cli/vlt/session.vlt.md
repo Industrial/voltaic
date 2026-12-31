@@ -24,10 +24,10 @@ session's source. `scaffold` is the Rust appended to every program, which define
 report functions.
 
 ```voltaic
-pub(crate) const VALUE : &str = "voltaic_value"
-pub(crate) const HIDDEN : &str = "__vlt_value"
-pub(crate) const REPORT : &str = "__vlt_report(__vlt_type_name(&__vlt_value), (&&__VltShow(&__vlt_value)).__vlt_debug())"
-pub(crate) const SHOWN : &str = "<session>"
+pub(crate) VALUE : &str = "voltaic_value"
+pub(crate) HIDDEN : &str = "__vlt_value"
+pub(crate) REPORT : &str = "__vlt_report(__vlt_type_name(&__vlt_value), (&&__VltShow(&__vlt_value)).__vlt_debug())"
+pub(crate) SHOWN : &str = "<session>"
 
 pub(crate) scaffold : &'static str
 scaffold = include_str "../scaffold/eval.rs"

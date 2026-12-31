@@ -136,8 +136,8 @@ with the suffix `rs`, then deletes generated files whose source is gone.
 ```voltaic
 pub compile_tree : &Path -> &Path -> Result Compiled (Vec Diagnostic)
 compile_tree src out =
-  mut compiled    = Compiled.default!
-  mut diagnostics = Vec.new!
+  mut compiled = Compiled.default!
+  diagnostics  = Vec.new!
   it = (vlt_tree src).into_iter!
   loop
     Some rel = it.next! else break

@@ -23,8 +23,8 @@ import crate.watch_command.{Target, is_change, is_relevant}
 overrides it.
 
 ```voltaic
-pub(crate) const DEBOUNCE_MS : u64 = 300
-pub(crate) const DEBOUNCE_VARIABLE : &str = "VOLTAIC_CHECK_DEBOUNCE_MS"
+pub(crate) DEBOUNCE_MS : u64 = 300
+pub(crate) DEBOUNCE_VARIABLE : &str = "VOLTAIC_CHECK_DEBOUNCE_MS"
 ```
 
 `check_watch` watches the file's directory. A change to a Voltaic source or a sidecar

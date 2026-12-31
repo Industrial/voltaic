@@ -8,7 +8,7 @@ format is [`docs/JSON_OUTPUT.md`](<../../../docs/JSON_OUTPUT.md>).
 ```voltaic
 import serde_json.{Map, Value}
 
-pub(crate) const SCHEMA : u64 = voltaic_diag.WIRE_SCHEMA
+pub(crate) SCHEMA : u64 = voltaic_diag.WIRE_SCHEMA
 
 pub(crate) put : &mut Map String Value -> &str -> Value -> ()
 put map key value = map.insert key.to_string! value

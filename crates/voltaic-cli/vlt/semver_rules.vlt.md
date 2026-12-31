@@ -90,7 +90,7 @@ compare_sets before after =
     Some pair = later.next! else break
     | not files.contains (&pair.0) = files.push pair.0.clone!
   files.sort!
-  mut out = Vec.new!
+  out = Vec.new!
   it = files.iter!
   loop
     Some file = it.next! else break

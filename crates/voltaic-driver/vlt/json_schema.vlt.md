@@ -127,7 +127,7 @@ string : &mut Reader -> Result String SchemaError
 string r = 'done
   start = r.line
   r.at += 1
-  mut written = String.new!
+  written = String.new!
   loop
     Some c = peek r else break 'done Err $ failure start $ String.from "a JSON string is not closed"
     r.at += 1

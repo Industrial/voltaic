@@ -335,7 +335,7 @@ unwrap_call_sites source program =
       | _                                                                                = None)).filter (span -> not suppressed.contains (&line_of source span.0))).filter (span -> not ranges.iter!.any (r -> r.0 <= span.0 and span.1 <= r.1))).collect!
   | _                                                                                                  = Vec.new!
 
-pub(crate) const UNWRAP_MESSAGE : &str = "`unwrap` and `expect` panic — the ergonomic path is `?`, `??` or `catch` (doc 03 §12.7)"
+pub(crate) UNWRAP_MESSAGE : &str = "`unwrap` and `expect` panic — the ergonomic path is `?`, `??` or `catch` (doc 03 §12.7)"
 ```
 
 The traversal behind `ProgramWalk`.

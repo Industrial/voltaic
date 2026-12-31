@@ -37,8 +37,8 @@ refilled program from published solved = 'done
 
 pub resettled : &Program -> &Path -> Report -> Outcome -> (Report, Outcome)
 resettled program from walked first = 'done
-  mut found = walked
-  foreign   = crate.resolve.declared_elsewhere program from (&first) (&mut found.known)
+  found   = walked
+  foreign = crate.resolve.declared_elsewhere program from (&first) (&mut found.known)
   outcome =
     | not foreign = first
     | _           = voltaic_lattice.solve_with (&found.store) (&found.known)
@@ -56,7 +56,7 @@ resettled program from walked first = 'done
 
 resolved : &Program -> &Path -> &Declarations -> Declarations -> (Report, Outcome)
 resolved program from published signatures =
-  mut found = voltaic_lattice.walk_with program (&signatures)
+  found = voltaic_lattice.walk_with program (&signatures)
   found.known.members.extend (published.members.iter!.cloned!)
   found.known.types.extend (published.types.iter!.cloned!)
   found.known.fallible.extend (published.fallible.iter!.cloned!)

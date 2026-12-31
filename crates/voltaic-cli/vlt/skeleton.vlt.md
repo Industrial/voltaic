@@ -10,7 +10,7 @@ generated Rust as `.skel.json`, and `voltaic explain` prints it. The schema is
 import serde_json.{Map, Value}
 import voltaic_ast.{Block, ClassMember, ClauseBody, Condition, ConditionOperand, DoForm, Expr, FnDecl, Guard, Item, Program, Qualifier, Section, Span, Stmt, StrInterpPart}
 
-pub(crate) const VERSION : u64 = 1
+pub(crate) VERSION : u64 = 1
 ```
 
 A `Context` is what every node of a file's skeleton is resolved against: the source, the

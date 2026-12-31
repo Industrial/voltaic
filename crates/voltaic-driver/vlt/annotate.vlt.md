@@ -302,8 +302,8 @@ propagated_walk program from known published =
     _ = crate.discharge.propagate program known
     rewalked program from published
   | _                                     =
-    mut copy = program.clone!
-    _        = crate.discharge.propagate (&mut copy) known
+    copy = program.clone!
+    _    = crate.discharge.propagate (&mut copy) known
     rewalked (&copy) from published
 
 pub(crate) rewalked : &Program -> &Path -> &voltaic_lattice.Declarations -> (voltaic_lattice.Report, Outcome)
@@ -332,13 +332,13 @@ member under `@async` publishes `async` in its row (#520, #688).
 ```voltaic
 pub sidecar_report : &Program -> &Path -> voltaic_lattice.Report
 sidecar_report program from =
-  mut marked = program.clone!
+  marked = program.clone!
   crate.awaited.infer_async $ &mut marked
   found = voltaic_lattice.walk_with (&marked) (&crate.dependency.dependency_signatures (&marked) from)
   | not (crate.discharge.opted_in (&marked) and crate.discharge.unsigned_free (&marked)) = found
   | _                                                                                    =
-    mut copy = marked.clone!
-    _        = crate.discharge.propagate (&mut copy) $ &found.known
+    copy = marked.clone!
+    _    = crate.discharge.propagate (&mut copy) $ &found.known
     (rewalked (&copy) from $ &voltaic_lattice.Declarations.default!).0
 ```
 
@@ -633,9 +633,9 @@ lifetime_named text =
 
 spine_of : &Ty -> usize -> Option (Vec String, String)
 spine_of whole arity =
-  cursor     = whole.clone!
-  mut params = Vec.new!
-  taken      = 0
+  cursor = whole.clone!
+  params = Vec.new!
+  taken  = 0
   loop
     | not (taken < arity) =
       break
@@ -847,5 +847,5 @@ retired_headers program known =
       related: Vec.new!)
   found
 
-pub(crate) const RETIRED_HEADER : &str = "instance"
+pub(crate) RETIRED_HEADER : &str = "instance"
 ```

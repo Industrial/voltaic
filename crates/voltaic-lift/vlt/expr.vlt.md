@@ -222,7 +222,7 @@ callee expr =
 
 record : &syn.ExprStruct -> Result String String
 record s =
-  mut out = type_path $ &s.path
+  out = type_path $ &s.path
   it = s.fields.iter!
   loop
     Some field = it.next! else break

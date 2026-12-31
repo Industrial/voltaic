@@ -11,8 +11,8 @@ constructor and the type of the value it finishes with.
 import crate.resumable.name_at
 import crate.resumable_machine.{head_of, resumable_fn}
 
-pub(crate) const WRAP : &str = "__vlt_nested"
-pub(crate) const RUNNING : &str = "__vlt_running"
+pub(crate) WRAP : &str = "__vlt_nested"
+pub(crate) RUNNING : &str = "__vlt_running"
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data Nested

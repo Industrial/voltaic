@@ -30,9 +30,9 @@ lift_pat pat =
     | parts.len! == 1 = Ok $ format "({parts[0]},)"
     | _               = Ok $ format "({(parts.join ", ")})"
   | pat is Pat.TupleStruct t and t.qself.is_none!                  =
-    head    = type_path $ &t.path
-    parts   = pats $ t.elems.iter!.collect!
-    mut out = head
+    head  = type_path $ &t.path
+    parts = pats $ t.elems.iter!.collect!
+    out   = head
     it = parts.iter!
     loop
       Some one = it.next! else break

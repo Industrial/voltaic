@@ -131,7 +131,7 @@ impl's variables in scope; it declines an `async` or variadic function.
 ```voltaic
 pub(crate) variables_of : &Generics -> Option (Vec String)
 variables_of generics =
-  mut found = Vec.new!
+  found = Vec.new!
   it = generics.params.iter!
   loop
     Some param = it.next! else break
@@ -294,8 +294,8 @@ is_type_kind _ = false
 in the prelude.
 
 ```voltaic
-pub(crate) const FAMILY : &[&str] = &["core", "alloc", "std"]
-pub(crate) const HIDDEN : &[&str] = &["std::arch::", "std::intrinsics::", "std::simd::", "std::os::", "std::assert_matches::", "std::autodiff::", "std::f16::", "std::f128::", "std::random::", "std::range::", "std::unsafe_binder::", "std::bstr::", "std::pat::", "std::profiling::", "std::panic::", "std::backtrace::"]
+pub(crate) FAMILY : &[&str] = &["core", "alloc", "std"]
+pub(crate) HIDDEN : &[&str] = &["std::arch::", "std::intrinsics::", "std::simd::", "std::os::", "std::assert_matches::", "std::autodiff::", "std::f16::", "std::f128::", "std::random::", "std::range::", "std::unsafe_binder::", "std::bstr::", "std::pat::", "std::profiling::", "std::panic::", "std::backtrace::"]
 
 pub(crate) is_family : &str -> bool
 is_family name = FAMILY.contains (&name)
@@ -389,7 +389,7 @@ convert_family krates =
     text.push '\n'
   Converted name: "std".to_string! version: stamp text: text
 
-pub(crate) const SLICE_ANY : Id = Id u32.MAX
+pub(crate) SLICE_ANY : Id = Id u32.MAX
 
 provided_rows : &[Provided] -> &[(String, String)] -> Vec String
 provided_rows provided family =

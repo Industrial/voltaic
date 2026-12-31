@@ -50,7 +50,7 @@ hash_file path =
 pub hash_files : &[PathBuf] -> Result (Vec (PathBuf, Vec DefinitionHash)) String
 hash_files paths =
   done : Vec (Vec PathBuf, Vec (Vec DefinitionHash)) = Vec.new!
-  mut out = Vec.new!
+  out = Vec.new!
   it = paths.iter!
   loop
     Some path = it.next! else break

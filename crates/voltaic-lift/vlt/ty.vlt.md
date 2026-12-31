@@ -73,7 +73,7 @@ bounds items =
 
 pub type_path : &syn.Path -> Result String String
 type_path path =
-  mut out = String.new!
+  out = String.new!
   | path.leading_colon.is_some! = return Err $ String.from "a path from the crate root, `::name`, has no Voltaic 4 spelling"
 
   args : Vec String = Vec.new!

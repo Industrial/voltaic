@@ -264,7 +264,7 @@ synonyms_of program =
 
 wrappers_at : &Wrapped -> &[Ty] -> Option (Vec String)
 wrappers_at held args = 'done
-  mut found = Vec.new!
+  found = Vec.new!
   it = held.generics.iter!.zip args.iter!
   loop
     Some pair = it.next! else break

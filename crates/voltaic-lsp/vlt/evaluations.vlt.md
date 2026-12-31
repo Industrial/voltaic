@@ -28,9 +28,9 @@ import crate.serve.{offset_of, path_of, position_of}
 and `REFRESH` the request that asks the client to fetch inlay hints again.
 
 ```voltaic
-pub(crate) const COMMAND : &str = "voltaic.evaluate"
-pub(crate) const TIMEOUT_MS : u64 = 2000
-pub(crate) const REFRESH : &str = "workspace/inlayHint/refresh"
+pub(crate) COMMAND : &str = "voltaic.evaluate"
+pub(crate) TIMEOUT_MS : u64 = 2000
+pub(crate) REFRESH : &str = "workspace/inlayHint/refresh"
 ```
 
 `Settings` is read from the client's `initializationOptions.inlineEvaluation`:

@@ -95,7 +95,7 @@ members_one path source dry_run =
     | not dry_run =
       (replace path (&migrated))?
       | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
-    mut left = all.kept.clone!
+    left = all.kept.clone!
     left.extend extra
     Ok (found.moved, left)
 ```
