@@ -23,8 +23,7 @@ assoc_of krate block variables start reached crate_name family =
   it = block.items.iter!
   loop
     Some member_id = it.next! else break
-    | krate.index.get member_id is Some member =
-      | &member.inner is ItemEnum.AssocType { type_, .. } and type_ is Some ty and member.name.clone! is Some name and map_type krate ty variables own reached crate_name family is Some shown = own.assoc.push (name, shown)
+    | krate.index.get member_id is Some member and &member.inner is ItemEnum.AssocType { type_, .. } and type_ is Some ty and member.name.clone! is Some name and map_type krate ty variables own reached crate_name family is Some shown = own.assoc.push (name, shown)
   own
 ```
 

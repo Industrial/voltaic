@@ -795,12 +795,9 @@ deref_row krate block placed own reached crate_name family =
   it = block.items.iter!
   loop
     Some member_id = it.next! else break
-    | krate.index.get member_id is Some member =
-      | &member.inner is ItemEnum.AssocType { type_, .. } =
-        | member.name.as_deref! != Some "Target" = ()
-        | type_ is Some ty                       =
-          shown = map_type krate ty placed own reached crate_name family
-          return Some shown
+    | krate.index.get member_id is Some member and &member.inner is ItemEnum.AssocType { type_, .. } and member.name.as_deref! == Some "Target" and type_ is Some ty =
+      shown = map_type krate ty placed own reached crate_name family
+      return Some shown
   None
 
 pub(crate) derefed : &[String] -> Vec String

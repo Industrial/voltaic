@@ -41,10 +41,9 @@ raw_words ty source =
 pub(crate) type_text : &TypeExpr -> &str -> String
 type_text ty source =
   as_written = raw_words ty source
-  | measured $ as_written               = type_spacing $ as_written
-  | same_words as_written $ &ty.text    = type_words $ as_written
-  | arrow_spelled as_written $ &ty.text = type_words $ as_written
-  | _                                   = type_words $ &tree_text ty
+  | measured $ as_written                                                   = type_spacing $ as_written
+  | same_words as_written (&ty.text) or arrow_spelled as_written (&ty.text) = type_words $ as_written
+  | _                                                                       = type_words $ &tree_text ty
 
 pub(crate) written_type : &TypeExpr -> &str -> String
 written_type ty source =

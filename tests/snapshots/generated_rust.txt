@@ -3752,10 +3752,8 @@ const fn plain(n: i32, m: i32) -> i32 {
 //! #513 (doc 140 §7.1, §7.3): a propagated call whose value goes where either the `Result` or
 //! its payload would fit is `VLT0717`, still a warning. `n` is used only in a `{n:?}`
 //! hole, and `parse a` is passed straight to `assert_eq`; 3.x propagates both, and so does
-//! this file, but the refusal will reject them. Only `n` is flagged: the lint read a macro's
-//! arguments in the retired `assert_eq! \-> parse a \-> 1` spelling and not yet in the call
-//! spelling batch 10 left, though the Rust still propagates there. `shown` uses its value as
-//! the payload and is silent.
+//! this file, but the refusal will reject them. `shown` uses its value as the payload and is
+//! silent.
 
 fn parse(text: &str) -> Result<i32, String> {
     if text == "1" {
@@ -18012,7 +18010,7 @@ fn main() {
 === crates/voltaic-cli/tests/run/propagate_written_dollar_option.vlt.md
 //! # propagate_written_dollar_option
 //!
-//! [#759](https://github.com/Industrial/voltaic/issues/759): `f a $ &b`, where `f` returns an `Option`, propagates as one call. The survey once also counted the partial application `f a`, giving `f(a)?(&b)?`, which rustc rejects; `report_site` now covers the callee of the outer call. The same line with a written `?` is in [the lint case](../lint/propagate_written_question.vlt.md), where the `?` is `VLT0118` ([doc 140 §7.2](<../../../../docs/140 - 141 - What Is Implicit.md#72-the-lowering>)).
+//! [#759](https://github.com/Industrial/voltaic/issues/759): `f a $ &b`, where `f` returns an `Option`, propagates as one call. The survey once also counted the partial application `f a`, giving `f(a)?(&b)?`, which rustc rejects; `report_site` now covers the callee of the outer call. The same line with a written `?` is in [the refusal case](../ui/retired_written_question.vlt.md), where the `?` is the error `VLT0118` ([doc 140 §7.2](<../../../../docs/140 - 141 - What Is Implicit.md#72-the-lowering>)).
 
 fn picked(at: usize, text: &str) -> Option<char> {
     text.chars().nth(at)
