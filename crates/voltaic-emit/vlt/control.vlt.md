@@ -324,13 +324,9 @@ emit_parallel element qualifiers indent =
   | qualifiers.iter!.position drawn is Some at =
     | &qualifiers[at] is Qualifier.Draw { pattern, source } =
       mut local = qualifiers.to_vec!
-      local[at] = Qualifier.Draw {
-        pattern = pattern.clone!,
-        source = Expr.Ident (Ident {
-          text = "__vlt_part".to_string!,
-          span = source.span!,
-        }),
-      }
+      local[at] = Qualifier.Draw
+        pattern: pattern.clone!
+        source: Expr.Ident (Ident text: "__vlt_part".to_string! span: source.span!)
       inner = indent + RUST_INDENT
       items = chain (&receiver source inner) (&[".into_iter()".to_string!, ".collect()".to_string!]) inner
       work = emit_comprehension_into element local.as_slice! ".collect()" $ indent + RUST_INDENT * 4
@@ -473,12 +469,9 @@ loop_head body =
     | not first.leading.is_empty! or first.trailing.is_some! = None
     | _                                                      =
       condition =
-        | &first.expr is Expr.Binding b and b.ty.is_none! and not b.is_mut and b.r#otherwise.as_ref!.is_some_and bare_break = Condition {
-          operands = vec (ConditionOperand.Pattern {
-            pattern = b.pattern.clone!,
-            source = b.value.clone!,
-          }),
-        }
+        | &first.expr is Expr.Binding b and b.ty.is_none! and not b.is_mut and b.r#otherwise.as_ref!.is_some_and bare_break =
+          Condition
+            operands: vec (ConditionOperand.Pattern pattern: b.pattern.clone! source: b.value.clone!)
         | &first.expr is Expr.If { condition, then_block, r#otherwise = None, .. } and bare_break then_block                =
           inner = negated condition
           Condition.plain inner

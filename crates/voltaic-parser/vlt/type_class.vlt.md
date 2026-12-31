@@ -47,17 +47,16 @@ class_decl p leading start visibility =
     params.push param
   ctx  = MethodContext.for_class $ &params
   body = class_body p $ &ctx
-  Ok (ClassDecl {
-    name,
-    params,
-    supers,
-    members = body.0,
-    heads = body.1,
-    visibility,
-    is_unsafe = false,
-    span = (start, p.prev_span!.1),
-    leading,
-  })
+  Ok (ClassDecl
+    name: name
+    params: params
+    supers: supers
+    members: body.0
+    heads: body.1
+    visibility: visibility
+    is_unsafe: false
+    span: (start, p.prev_span!.1)
+    leading: leading)
 ```
 
 `class_member` reads one member: an associated type, an associated constant, or a method
@@ -85,12 +84,7 @@ class_member p ctx =
           Some $ capture_type p "expected the associated type's definition" TypeStop.Greedy
         | _                       = None
       (p.newline_with_trailing "expected a line break after the associated type")?
-      break 'done Ok (ClassMember.AssocType {
-        name = assoc,
-        generics,
-        value,
-        leading,
-      }, None)
+      break 'done Ok (ClassMember.AssocType name: assoc generics: generics value: value leading: leading, None)
 
     | p.check (&TokenKind.Kw Keyword.Const) =
       p.advance!
@@ -103,19 +97,15 @@ class_member p ctx =
           Some $ parse_expr p 0
         | _                       = None
       (p.newline_with_trailing "expected a line break after the associated constant")?
-      break 'done Ok (ClassMember.AssocConst {
-        name = assoc,
-        ty,
-        value,
-        visibility = member_visibility,
-        leading,
-      }, None)
+      break 'done Ok ((ClassMember.AssocConst
+        name: assoc
+        ty: ty
+        value: value
+        visibility: member_visibility
+        leading: leading), None)
     reserved = ctx.reserved!
     | &p.peek!.kind is TokenKind.Ident peeked =
-      name = Ident {
-        text = peeked.clone!,
-        span = p.peek_span!,
-      }
+      name          = Ident text: peeked.clone! span: p.peek_span!
       has_signature = (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Colon)
       | not has_signature =
         taken        = p.peeked_name "expected a member's name"
@@ -234,11 +224,7 @@ constraints p =
     start = p.peek_span!.0
     Some trait_name = p.try_ident! else break
     Some var = p.try_ident! else break
-    found.push (Constraint {
-      trait_name,
-      var,
-      span = (start, p.prev_span!.1),
-    })
+    found.push (Constraint trait_name: trait_name var: var span: (start, p.prev_span!.1))
     | not p.check (&TokenKind.Comma) =
       break
     p.advance!
@@ -368,17 +354,10 @@ entry_constraint toks =
               bound = crate.item.rewritten (&bound) (&v) $ &crate.signature.rust_generic (&v)
           | questioned = bound.insert 0 '?'
           start = toks[0].span.0
-          Some (Constraint {
-            trait_name = Ident {
-              text = bound,
-              span = (start, body[body.len! - 1].span.1),
-            },
-            var = Ident {
-              text = var.clone!,
-              span = last.span,
-            },
-            span = (start, last.span.1),
-          })
+          Some (Constraint
+            trait_name: Ident text: bound span: (start, body[body.len! - 1].span.1)
+            var: Ident text: var.clone! span: last.span
+            span: (start, last.span.1))
     | _                                 = None
 ```
 
@@ -411,24 +390,17 @@ with_const_lengths p mark found =
         | length and (p.peek_at (i + 1)).is_some_and (n -> all_caps $ &n.kind) =
           Some n = p.peek_at (i + 1) else break
           TokenKind.Ident named = &n.kind else break
-          | not names.iter!.any (held -> &held.text == named) = names.push (Ident {
-            text = named.clone!,
-            span = n.span,
-          })
+          | not names.iter!.any (held -> &held.text == named) = names.push (Ident text: named.clone! span: n.span)
         i += 1
       out = found
       it = names.into_iter!
       loop
         Some name = it.next! else break
         | declared_value p $ &name.text = ()
-        | _                             = out.push (Constraint {
-          trait_name = Ident {
-            text = "const".to_string!,
-            span = name.span,
-          },
-          span = name.span,
-          var = name,
-        })
+        | _                             = out.push (Constraint
+          trait_name: Ident text: "const".to_string! span: name.span
+          span: name.span
+          var: name)
       out
 
 all_caps : &TokenKind -> bool
@@ -545,35 +517,26 @@ instance_body p leading start =
     | p.check (&TokenKind.LParen) = (Some first, type_app p)
     | first.args.is_empty!        = (None, first)
     | _                           =
-      mut args  = first.args.clone!
-      head      = args.pop!.expect "the argument list is not empty"
-      class_end = args.last!.map_or first.head.span.1 (a -> a.span.1)
-      class_app = TypeApp {
-        head = first.head.clone!,
-        args,
-        span = (first.head.span.0, class_end),
-      }
-      target_app = TypeApp {
-        head = head.clone!,
-        args = Vec.new!,
-        span = head.span,
-      }
+      mut args   = first.args.clone!
+      head       = args.pop!.expect "the argument list is not empty"
+      class_end  = args.last!.map_or first.head.span.1 (a -> a.span.1)
+      class_app  = TypeApp head: first.head.clone! args: args span: (first.head.span.0, class_end)
+      target_app = TypeApp head: head.clone! args: Vec.new! span: head.span
       (Some class_app, target_app)
   implemented = split.0
   target      = split.1
   ctx         = MethodContext.for_instance $ &target.vars!
   body        = class_body p $ &ctx
   members     = body.0
-  Ok (InstanceDecl {
-    r#class = implemented,
-    target,
-    constraints = limits,
-    r#given = binder,
-    members,
-    is_unsafe = false,
-    span = (start, p.prev_span!.1),
-    leading,
-  })
+  Ok (InstanceDecl
+    r#class: implemented
+    target: target
+    constraints: limits
+    r#given: binder
+    members: members
+    is_unsafe: false
+    span: (start, p.prev_span!.1)
+    leading: leading)
 
 pub(crate) walk_member_for_tails : &ClassMember -> &mut Vec ParseError -> ()
 walk_member_for_tails member problems =

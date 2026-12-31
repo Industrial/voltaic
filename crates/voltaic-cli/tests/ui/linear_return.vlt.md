@@ -17,9 +17,7 @@ data Transaction
 
 settle : u32 -> u32
 settle id =
-  tx = Transaction {
-    id,
-  }
+  tx = Transaction id: id
   | id == 0 =
     return 0
   tx.commit!

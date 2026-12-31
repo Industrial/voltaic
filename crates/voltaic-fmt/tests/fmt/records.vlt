@@ -1,6 +1,6 @@
--- A record has one canonical layout: `{` on the header's line, one field per
--- line with a trailing comma, and `}` back at the header's depth. A `deriving`
--- clause stays indented beneath it.
+-- A record has one canonical layout: a declaration is its header and one field
+-- per line, its types in a column, and a construction is built with labels,
+-- `Point x: 3.0 y: 4.0`, a spread `...p` last.
 
 @derive Debug Clone PartialEq
 pub data NarInfoFile
@@ -23,7 +23,7 @@ data Empty
 
 main : ()
 main =
-  p = Point { x = 3.0, y = 4.0 }
-  q = Point { x = 1.0, ...p }
+  p = Point x: 3.0 y: 4.0
+  q = Point x: 1.0 ...p
   println! \-> "{q.x}"
   ()

@@ -12,10 +12,9 @@ years r = r.age
 
 main : ()
 main =
-  u = User {
-    name = "Ada".to_string!,
-    age = 36,
-  }
+  u = User
+    name: "Ada".to_string!
+    age: 36
   print "{(years (&u))}"
   ()
 ```

@@ -1,0 +1,7 @@
+error[VLT0118]: a record built with braces is retired
+  --> retired_braced_record.vlt.md:13:16
+   |
+13 | origin = Point {
+   |                ^
+  = help: a record is built with labels in Voltaic 4: `Point x: 10 y: 20`, or `Point` with one `label: value` per line beneath it, and a spread `...base` last. `voltaic migrate --only record` respells it
+

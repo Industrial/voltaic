@@ -86,7 +86,11 @@ column_targets heads =
 run so the comments line up, and `last_width` measures the last line of a text. A local
 `data` is followed in the body by the members of its class blocks (#786), so `stmt_line`
 prints it with them through `items_text`, as at module scope, and `absorbed` drops the
-members' own lines (`owned_member`).
+members' own lines (`owned_member`). A statement that opens with `*`, `-` or `&`, such as
+`*e = lowered`, is read as an operator continuing the value above it when that value is a
+labelled record laid out beneath its head, so a statement that ends in such a record
+(`ends_in_record`) prints its records on one line before one (`opens_with_operator`,
+`ArityScope::flatten`). A record closed by a bracket ends nothing, and stays laid out.
 
 ```voltaic
 pub(crate) stmt_parts : &Stmt -> usize -> &str -> (String, Option String)
@@ -103,7 +107,7 @@ stmt_parts stmt indent source =
 
 stmt_line : &[Stmt] -> usize -> &Stmt -> usize -> &str -> (String, Option String)
 stmt_line stmts at stmt indent source =
-  | &stmt.expr is Expr.Item { item, .. } and item.as_ref! is Item.Data _ =
+  | &stmt.expr is Expr.Item { item, .. } and item.as_ref! is Item.Data _                                        =
     items = vec $ item.as_ref!.clone!
     rest = (stmts.iter!.skip (at + 1)).take_while (s -> owned_member (&s.expr) source)
     loop
@@ -113,7 +117,30 @@ stmt_line stmts at stmt indent source =
     bare  = items_text (std.slice.from_ref item.as_ref!) indent source
     tail  = (whole.strip_prefix bare.as_str!).unwrap_or ""
     (format "{(item_text item indent source)}{tail}", None)
-  | _                                                                    = stmt_parts stmt indent source
+  | ends_in_record (&stmt.expr) and (stmts.get (at + 1)).is_some_and (next -> opens_with_operator $ &next.expr) =
+    was    = ArityScope.flatten true
+    parts  = stmt_parts stmt indent source
+    _reset = ArityScope.flatten was
+    parts
+  | _                                                                                                           = stmt_parts stmt indent source
+
+ends_in_record : &Expr -> bool
+ends_in_record e =
+  | e is Expr.Record { fields, .. } = not fields.is_empty!
+  | e is Expr.Binding b             = b.r#otherwise.is_none! and ends_in_record (&b.value)
+  | e is Expr.Assign { value, .. }  = ends_in_record value
+  | e is Expr.Binary { rhs, .. }    = ends_in_record rhs
+  | _                               = false
+
+opens_with_operator : &Expr -> bool
+opens_with_operator e =
+  | e is Expr.Unary { op, .. }                                                       = *op != UnaryOp.Not and *op != UnaryOp.Reify
+  | e is Expr.Assign { target, .. }                                                  = opens_with_operator target
+  | e is Expr.Binary { lhs, .. }                                                     = opens_with_operator lhs
+  | e is Expr.Call { callee, .. }                                                    = opens_with_operator callee
+  | e is Expr.Dot { recv, .. } or Expr.Field { recv, .. } or Expr.Index { recv, .. } = opens_with_operator recv
+  | e is Expr.Try { inner, .. } or Expr.Cast { inner, .. }                           = opens_with_operator inner
+  | _                                                                                = false
 
 owned_member : &Expr -> &str -> bool
 owned_member e source =

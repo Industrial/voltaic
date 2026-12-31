@@ -209,11 +209,48 @@ contextual_name expr =
 `comma_list`, `comprehension_text` and `list_text` print lists and comprehensions.
 `dollar_text` prints `f $ x`, with a block after the `$` on the lines beneath it, and `head_text` and `function_text` the head of a call.
 
+A labelled record laid out beneath its head runs its last field's value to the end of the
+line, so a `,` after it would be read as part of that value. `elements_text` is the list
+and the tuple: an element before the last that is such a record is bracketed
+(`held_record`), and when that leaves more than one element on several lines, each element
+takes a line of its own beneath the bracket, since a record's fields must sit deeper than
+the line its head is on.
+
 ```voltaic
 pub(crate) comma_list : &[Expr] -> usize -> &str -> String
-comma_list items indent source =
-  parts : Vec String = (items.iter!.map (item -> expr_text item 0 indent source)).collect!
-  parts.join ", "
+comma_list items indent source = elements_text items 0 indent source
+
+elements_text : &[Expr] -> u8 -> usize -> &str -> String
+elements_text items first indent source =
+  last = items.len!.saturating_sub 1
+  plain : Vec String = (items.iter!.enumerate!.map (pair ->
+    required =
+      | pair.0 == 0 = first
+      | _           = 0
+    expr_text pair.1 required indent source)).collect!
+  held : Vec bool = (items.iter!.enumerate!.map (pair -> pair.0 != last and held_record pair.1 indent source)).collect!
+  wrapped         = (held.iter!.filter (h -> **h)).count!
+  spread          = (plain.iter!.filter (text -> text.contains '\n')).count!
+  | wrapped == 0                 = plain.join ", "
+  | wrapped == 1 and spread == 1 =
+    shown : Vec String = (plain.iter!.enumerate!.map (pair ->
+      | held[pair.0] = format "({(expr_text (unparen $ &items[pair.0]) 0 indent source)})"
+      | _            = pair.1.clone!)).collect!
+    shown.join ", "
+  | _                            =
+    pad = indent_text $ indent + 1
+    rows : Vec String = (items.iter!.enumerate!.map (pair ->
+      required =
+        | pair.0 == 0 = first
+        | _           = 0
+      | pair.0 != last and held_record pair.1 (indent + 1) source = format "({(expr_text (unparen pair.1) 0 (indent + 1) source)})"
+      | _                                                         = expr_text pair.1 required (indent + 1) source)).collect!
+    format "\n{pad}{(rows.join (&format ",\n{pad}"))}"
+
+held_record : &Expr -> usize -> &str -> bool
+held_record item indent source =
+  inner = unparen item
+  labelled_record inner and (expr_text inner 0 indent source).contains '\n'
 
 pub(crate) comprehension_text : &Expr -> &[Qualifier] -> Container -> usize -> &str -> String
 comprehension_text element qualifiers container indent source =
@@ -230,13 +267,7 @@ pub(crate) above_bitor : u8
 above_bitor = BinaryOp.BitOr.power! + 1
 
 pub(crate) list_text : &[Expr] -> usize -> &str -> String
-list_text items indent source =
-  parts : Vec String = (items.iter!.enumerate!.map (pair ->
-    required =
-      | pair.0 == 0 = above_bitor!
-      | _           = 0
-    expr_text pair.1 required indent source)).collect!
-  parts.join ", "
+list_text items indent source = elements_text items (above_bitor!) indent source
 
 pub(crate) dollar_text : &Expr -> &Expr -> usize -> &str -> String
 dollar_text callee arg indent source =
@@ -733,8 +764,8 @@ labelled_text head fields base indent source =
     one.push_str (&format " {field.name.text}: {value}")
   | base is Some spread = one.push_str (&format " ...{(argument spread indent source)}")
   atoms = fields.iter!.all (field -> field.value.as_ref!.is_none_or label_operand) and base.is_none_or label_operand
-  | atoms and not one.contains '\n' and (indent_text indent).len! + one.len! <= 100 = one
-  | _                                                                               =
+  | not one.contains '\n' and (ArityScope.flat! or atoms and (indent_text indent).len! + one.len! <= 100) = one
+  | _                                                                                                     =
     pad = indent_text $ indent + 1
     lines : Vec String = vec name
     each = fields.iter!

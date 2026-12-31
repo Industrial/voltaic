@@ -252,12 +252,7 @@ resume_site e sites = 'done
     | id.text != RESUME or args.len! != 2 = ()
     | _                                   =
       sites.borrow_mut!.push (*span)
-      lowered = Expr.Dot {
-        recv = Box.new $ args[0].clone!,
-        name = id.clone!,
-        args = vec $ args[1].clone!,
-        span = *span,
-      }
+      lowered = Expr.Dot recv: (Box.new $ args[0].clone!) name: id.clone! args: (vec $ args[1].clone!) span: (*span)
       *e = lowered
       ()
     ()

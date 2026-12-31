@@ -14,13 +14,8 @@ data Batch
 
 main : ()
 main =
-  tx = Transaction {
-    id = 1,
-  }
-  batch = Batch {
-    first = tx,
-    size = 1,
-  }
+  tx = Transaction id: 1
+  batch = Batch first: tx size: 1
   print "{batch.size}"
   ()
 ```

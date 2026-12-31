@@ -52,25 +52,17 @@ pub data Threads
 
   threaded : &Expr -> Expr
   threaded e =
-    | e is Expr.Paren { inner, span }                                                                 = Expr.Paren {
-      inner = Box.new $ it.threaded inner,
-      span = *span,
-    }
-    | e is Expr.Ident id and it.arity (&id.text) == Some 0                                          = Expr.Call {
-      callee = Box.new $ e.clone!,
-      args = vec $ state_at id.span,
-      is_dollar = false,
-      span = id.span,
-    }
+    | e is Expr.Paren { inner, span }                                                                 = Expr.Paren inner: (Box.new $ it.threaded inner) span: (*span)
+    | e is Expr.Ident id and it.arity (&id.text) == Some 0                                          =
+      Expr.Call
+        callee: Box.new $ e.clone!
+        args: vec $ state_at id.span
+        is_dollar: false
+        span: id.span
     | e is Expr.Call { callee, args, is_dollar, span } and it.callee_arity callee == Some args.len! =
       mut more = args.clone!
       more.push (state_at $ *span)
-      Expr.Call {
-        callee = callee.clone!,
-        args = more,
-        is_dollar = *is_dollar,
-        span = *span,
-      }
+      Expr.Call callee: callee.clone! args: more is_dollar: (*is_dollar) span: (*span)
     | _                                                                                               = e.clone!
 
   callee_arity : &Expr -> Option usize

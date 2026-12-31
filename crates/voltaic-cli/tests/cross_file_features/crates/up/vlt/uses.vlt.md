@@ -20,10 +20,7 @@ pub greeting : Greeting
 greeting = Greeting $ String.from "hello"
 
 pub shut : String -> Door Closed
-shut name = Door {
-  name,
-  opened = 0,
-}
+shut name = Door name: name opened: 0
 
 Shape u32
   area it = 0.0
@@ -41,8 +38,7 @@ pub data Pet
 
 pub greeted : String
 greeted =
-  pet = Pet {
-    name = String.from "Rex",
-  }
+  pet = Pet
+    name: String.from "Rex"
   greet (&pet)
 ```

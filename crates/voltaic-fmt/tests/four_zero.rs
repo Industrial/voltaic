@@ -201,3 +201,17 @@ fn a_row_keeps_its_long_record_under_it() {
   let reparsed = voltaic_parser::parse_source(&printed).expect("the output should re-parse");
   assert_eq!(voltaic_fmt::format(&reparsed, &printed), printed);
 }
+
+/// A labelled record laid out beneath its head runs its last value to the end of
+/// the line, so a `,` after it would join that value: a list or tuple element
+/// before the last is bracketed, and two such elements each take a line. A
+/// statement opening with `*` after one would read as a multiplication, so the
+/// record before it stays on one line (#515).
+#[test]
+fn a_record_beside_a_comma_or_before_a_star_stays_readable() {
+  let source = read("record_elements.vlt");
+  let printed = format(&source);
+  assert_eq!(printed, source);
+  let reparsed = voltaic_parser::parse_source(&printed).expect("the output should re-parse");
+  assert_eq!(voltaic_fmt::format(&reparsed, &printed), printed);
+}

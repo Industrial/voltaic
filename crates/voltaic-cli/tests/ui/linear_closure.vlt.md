@@ -17,9 +17,7 @@ data Transaction
 
 main : ()
 main =
-  tx = Transaction {
-    id = 1,
-  }
+  tx = Transaction id: 1
   later = n -> n + tx.commit!
   print "{(later 1)}"
   ()

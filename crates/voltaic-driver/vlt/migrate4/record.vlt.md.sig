@@ -10,6 +10,8 @@ constructs : &Expr -> bool ! diverge @ e shared
 relabel_is_path : &Expr -> bool ! diverge @ __vlt_a0 shared
 relabel_encloses : Span -> Span -> bool @ outer shared, inner shared
 relabelled : &str -> &Expr -> &[Expr] -> bool -> Option<(Span, String)> ! none + diverge @ text shared, e shared, all shared, compact shared
+commented : &str -> bool @ whole shared
+remark : &Trivia -> bool @ t shared
 bare_at : &str -> usize -> usize -> bool @ text shared, from shared, to shared
 borrow_before : &str -> &str @ before shared
 relabel_binds : &str -> bool @ lead shared
@@ -31,5 +33,5 @@ braced_in : &Expr -> &[Expr] -> bool @ e shared, all shared
 relabel_applied : &str -> Vec<(Span, String)> -> String @ text shared, edits shared
 relabel_line_of : &str -> usize -> usize @ text shared, at shared
 RECORD : Rewrite
-hash vh1:18c360707696621ff4db2987ca023b583200006244adeb497f98be0895467533 RECORD
+hash vh1:50785331926bc465b8498f1c011e64452a91d2ff2bd6652455b049779ed879c9 RECORD
 hash vh1:dad19b20bf682bb5030c24185040c64dcf3d90c8fff86d3349b94b98b0caa3e7 construction_site

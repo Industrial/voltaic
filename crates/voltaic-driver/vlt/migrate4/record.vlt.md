@@ -18,13 +18,16 @@ expression; it keeps each construction, inner ones first.
 `relabelled_all` writes every outermost braced construction. The block form is read by
 an equation's body but not by a member's in a `data` block, which reads one line, so when
 the file's Rust changes under the laid-out spelling, `record_rewrite` writes each construction
-on one line instead, which `relabel_same` checks by building both. The page's gate still judges
-the result.
+on one line instead, which `relabel_same` checks by building both. When the original does
+not build, as a diagnostics fixture does not, there is nothing to compare, and the laid-out
+spelling is kept when it parses; the page's gate then refuses the file, so that text only
+reaches a hand edit. The page's gate still judges the result.
 
 ```voltaic
 import std.cell.RefCell
 
 import voltaic_ast.{Expr, FieldInit, Span}
+import voltaic_lexer.{Trivia, TriviaKind}
 
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 import crate.visit.{Pass, rewrite_program}
@@ -79,6 +82,7 @@ relabelled_all text braced compact =
 relabel_same : &Path -> &str -> &str -> bool
 relabel_same path before after =
   | crate.migrate.transpile path before is Ok was and crate.migrate.transpile path after is Ok now = was == now
+  | (crate.migrate.transpile path before).is_err!                                                  = (voltaic_parser.parse_source_accepting_self after).is_ok!
   | _                                                                                              = false
 ```
 
@@ -130,15 +134,16 @@ construction holding a comment, or one whose shape the labelled form cannot hold
 line, is left braced, which still builds: the window reads both spellings. A borrow glued
 in front, `&Circle { … }`, goes inside the brackets with it, `(&Circle radius: 2)`, so the
 Rust keeps its `&`. `borrow_before` reads that prefix, and `bare_at` is the test for
-brackets.
+brackets. `commented` is the comment test, which lexes the construction, so a `--` inside a
+string, `"--watch"`, is not one; a construction the lexer cannot read alone is kept too.
 
 ```voltaic
 relabelled : &str -> &Expr -> &[Expr] -> bool -> Option (Span, String)
 relabelled text e all compact =
   span  = e.span!
   whole = text.get (span.0..span.1)
-  | whole.contains "--" = None
-  | _                   =
+  | commented whole = None
+  | _               =
     borrow = borrow_before $ &text[0..span.0]
     from   = span.0 - borrow.len!
     opened = (text[0..from].rfind '\n').map_or 0 (at -> at + 1)
@@ -155,6 +160,14 @@ relabelled text e all compact =
       taken : Span = (from, span.1)
       | bare = Some (taken, one)
       | _    = Some (taken, format "({one})")
+
+commented : &str -> bool
+commented whole =
+  | voltaic_lexer.lex whole is Ok tokens = tokens.iter!.any (t -> t.leading.iter!.any remark or t.trailing.as_ref!.is_some_and remark)
+  | _                                    = true
+
+remark : &Trivia -> bool
+remark t = t.kind == TriviaKind.LineComment or t.kind == TriviaKind.DocComment or t.kind == TriviaKind.FencedComment
 
 bare_at : &str -> usize -> usize -> bool
 bare_at text from to =

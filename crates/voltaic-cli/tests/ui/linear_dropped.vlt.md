@@ -21,9 +21,7 @@ audit tx = tx.id
 
 log : u32 -> u32
 log id =
-  tx = Transaction {
-    id,
-  }
+  tx = Transaction id: id
   audit $ &tx
 
 main : ()

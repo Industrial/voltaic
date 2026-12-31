@@ -299,10 +299,10 @@ gated path rewrite page before done text sidecar =
 
 moved_across : GateShape -> Refusal -> Refusal
 moved_across shape refusal =
-  | shape is GateShape.ItemSet and refusal.reason.contains "ProseTouched" = Refusal {
-    line = refusal.line,
-    reason = String.from "manual: an item would move out of its code block, across the page's prose, which no rewrite edits: move the block under its type by hand",
-  }
+  | shape is GateShape.ItemSet and refusal.reason.contains "ProseTouched" =
+    Refusal
+      line: refusal.line
+      reason: String.from "manual: an item would move out of its code block, across the page's prose, which no rewrite edits: move the block under its type by hand"
   | _                                                                     = refusal
 
 whole_file : String -> Refusal

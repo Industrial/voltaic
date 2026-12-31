@@ -13,10 +13,7 @@ data Span
 
 main : ()
 main =
-  s = Span {
-    start = 1,
-    end = 2,
-  }
+  s = Span start: 1 end: 2
   print "{s.start} {s.end}"
   ()
 ```

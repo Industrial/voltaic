@@ -175,3 +175,12 @@ fn retired_continue() {
     .collect();
   retires("retired_continue", "`continue` is removed", &rewrites);
 }
+
+#[test]
+fn retired_braced_record() {
+  retires(
+    "retired_braced_record",
+    "a record built with braces is retired",
+    DEFAULT_PASS,
+  );
+}

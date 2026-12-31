@@ -1,7 +1,7 @@
 error[VLT0118]: `over` is removed in Voltaic 4: it was an assignment through a path written once
-  --> retired_over.vlt.md:20:3
+  --> retired_over.vlt.md:18:3
    |
-20 |   over (.x) doubled p
+18 |   over (.x) doubled p
    |   ^^^^^^^^^^^^^^^^^^^
   = help: assign through the place: `over (.addr.code) doubled p` is `p.addr.code = doubled p.addr.code`. `voltaic migrate` rewrites it (#536, docs/DECLINED.md)
 

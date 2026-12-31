@@ -8,10 +8,7 @@ pub data Point
   pub y i64
 
 pub Point::new : i64 -> i64 -> Self
-Point::new x y = Point {
-  x,
-  y,
-}
+Point::new x y = Point x: x y: y
 
 pub norm : &Self -> i64
 norm (it Point) = it.x * it.x + it.y * it.y

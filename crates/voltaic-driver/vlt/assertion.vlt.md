@@ -193,32 +193,16 @@ runtime e = runtime_with e $ &Expr.Ident (Ident text: RESULT_BINDER.to_string! s
 
 pub(crate) runtime_with : &Expr -> &Expr -> Expr
 runtime_with e result =
-  | e is Expr.Paren { inner, span }                             = Expr.Paren {
-    inner = Box.new $ runtime_with inner result,
-    span = *span,
-  }
-  | e is Expr.Unary { op, operand, span }                       = Expr.Unary {
-    op = *op,
-    operand = Box.new $ runtime_with operand result,
-    span = *span,
-  }
-  | e is Expr.Binary { op, lhs, rhs, span }                     = Expr.Binary {
-    op = *op,
-    lhs = Box.new $ runtime_with lhs result,
-    rhs = Box.new $ runtime_with rhs result,
-    span = *span,
-  }
-  | e is Expr.Field { recv, name, span } and name.text == "len" = Expr.Dot {
-    recv = Box.new $ runtime_with recv result,
-    name = name.clone!,
-    args = Vec.new!,
-    span = *span,
-  }
-  | e is Expr.Field { recv, name, span }                        = Expr.Field {
-    recv = Box.new $ runtime_with recv result,
-    name = name.clone!,
-    span = *span,
-  }
+  | e is Expr.Paren { inner, span }                             = Expr.Paren inner: (Box.new $ runtime_with inner result) span: (*span)
+  | e is Expr.Unary { op, operand, span }                       = Expr.Unary op: (*op) operand: (Box.new $ runtime_with operand result) span: (*span)
+  | e is Expr.Binary { op, lhs, rhs, span }                     =
+    Expr.Binary
+      op: *op
+      lhs: Box.new $ runtime_with lhs result
+      rhs: Box.new $ runtime_with rhs result
+      span: *span
+  | e is Expr.Field { recv, name, span } and name.text == "len" = Expr.Dot recv: (Box.new $ runtime_with recv result) name: name.clone! args: Vec.new! span: (*span)
+  | e is Expr.Field { recv, name, span }                        = Expr.Field recv: (Box.new $ runtime_with recv result) name: name.clone! span: (*span)
   | e is Expr.Ident name and name.text == RESULT                = result.clone!
   | _                                                           = e.clone!
 ```

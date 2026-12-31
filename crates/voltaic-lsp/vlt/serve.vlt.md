@@ -202,10 +202,7 @@ answer request documents evaluations =
       found.extend (crate.fill.actions text (&uri) params.range)
       found.extend (crate.parallel.actions text (&uri) params.range)
       found)
-  | _                                          = Response {
-    id,
-    response_result = Ok serde_json.Value.Null,
-  }
+  | _                                          = Response id: id response_result: (Ok serde_json.Value.Null)
 ```
 
 `cast` reads a request's parameters as the type its method expects.
@@ -247,20 +244,14 @@ definition source uri at =
   | voltaic_parser.parse_source source is Ok program =
     offset = offset_of source at
     | crate.dotted.dotted_definition (&program.items) source offset is Some named =
-      return Some $ GotoDefinitionResponse.Scalar (Location {
-        uri = uri.clone!,
-        range = to_range source named,
-      })
+      return Some $ GotoDefinitionResponse.Scalar (Location uri: uri.clone! range: (to_range source named))
     wanted = word_at source offset
     it = (&program.items).into_iter!
     loop
       Some item = it.next! else break
       | declared item is Some pair and pair.1 == wanted =
         at_item = item.span!
-        return Some $ GotoDefinitionResponse.Scalar (Location {
-          uri = uri.clone!,
-          range = to_range source at_item,
-        })
+        return Some $ GotoDefinitionResponse.Scalar (Location uri: uri.clone! range: (to_range source at_item))
     None
   | _                                                = None
 ```
@@ -345,17 +336,16 @@ labelled diagnostic source label =
   severity =
     | diagnostic.severity.is_fatal! = DiagnosticSeverity.ERROR
     | _                             = DiagnosticSeverity.WARNING
-  Diagnostic {
-    range = range_of source diagnostic.span,
-    severity = Some severity,
-    code = Some $ NumberOrString.String $ diagnostic.code.text!,
-    code_description = None,
-    source = Some $ label.to_string!,
-    message,
-    related_information = None,
-    tags = None,
-    r#data = None,
-  }
+  Diagnostic
+    range: range_of source diagnostic.span
+    severity: Some severity
+    code: Some $ NumberOrString.String $ diagnostic.code.text!
+    code_description: None
+    source: Some $ label.to_string!
+    message: message
+    related_information: None
+    tags: None
+    r#data: None
 ```
 
 `path_of` turns a `file://` URI into a path.
@@ -422,14 +412,13 @@ folding source =
       line = (position_of source tok.span.0).line
       | &tok.kind is TokenKind.Indent                   = open.push last
       | &tok.kind is TokenKind.Dedent                   =
-        | open.pop! is Some start and last > start = found.push (FoldingRange {
-          start_line = start,
-          start_character = None,
-          end_line = last,
-          end_character = None,
-          kind = Some FoldingRangeKind.Region,
-          collapsed_text = None,
-        })
+        | open.pop! is Some start and last > start = found.push (FoldingRange
+          start_line: start
+          start_character: None
+          end_line: last
+          end_character: None
+          kind: Some FoldingRangeKind.Region
+          collapsed_text: None)
       | &tok.kind is TokenKind.Newline or TokenKind.Eof = ()
       | _                                               =
         last = line
@@ -447,16 +436,9 @@ formatting source =
   formatted = voltaic_fmt.format (&program) source
   | formatted == source = Some $ Vec.new!
   | _                   =
-    edit = TextEdit {
-      range = Range {
-        start = Position {
-          line = 0,
-          character = 0,
-        },
-        end = to_position source source.len!,
-      },
-      new_text = formatted,
-    }
+    edit = TextEdit
+      range: Range start: (Position line: 0 character: 0) end: (to_position source source.len!)
+      new_text: formatted
     Some $ vec edit
 ```
 
@@ -482,13 +464,9 @@ hover source at =
         body =
           | first.is_empty! = format "```voltaic\n{heading} {name}\n```"
           | _               = format "```voltaic\n{heading} {name}\n```\n\n```voltaic\n{first}\n```"
-        Some (Hover {
-          contents = HoverContents.Markup (MarkupContent {
-            kind = MarkupKind.Markdown,
-            value = body,
-          }),
-          range = Some $ to_range source span,
-        })
+        Some (Hover
+          contents: HoverContents.Markup (MarkupContent kind: MarkupKind.Markdown value: body)
+          range: Some $ to_range source span)
   | _                                                = None
 
 pub(crate) innermost : &[Item] -> usize -> Option (&'static str, String, (usize, usize))
@@ -545,16 +523,12 @@ position_of source offset =
   line = (before.matches '\n').count!
   line_start = (before.rfind '\n').map_or 0 (+ 1)
   character : usize = (((source.get (line_start..at)).unwrap_or "").chars!.map char.len_utf16).sum!
-  Position {
-    line = (u32.try_from line).ok!.unwrap_or u32.MAX,
-    character = (u32.try_from character).ok!.unwrap_or u32.MAX,
-  }
+  Position
+    line: (u32.try_from line).ok!.unwrap_or u32.MAX
+    character: (u32.try_from character).ok!.unwrap_or u32.MAX
 
 pub(crate) range_of : &str -> (usize, usize) -> Range
-range_of source span = Range {
-  start = position_of source span.0,
-  end = position_of source span.1,
-}
+range_of source span = Range start: (position_of source span.0) end: (position_of source span.1)
 ```
 
 `publish` sends the provisional diagnostics of a document, without those in prose.
@@ -564,16 +538,9 @@ pub(crate) publish : &Connection -> &Uri -> &Documents -> Result () String
 publish connection uri documents =
   source = (documents.text uri).unwrap_or_default!
   kept : Vec Diagnostic = ((diagnostics uri source).into_iter!.filter (d -> not documents.in_prose uri d.range.start.line)).collect!
-  params = PublishDiagnosticsParams {
-    uri = uri.clone!,
-    diagnostics = kept,
-    version = None,
-  }
+  params = PublishDiagnosticsParams uri: uri.clone! diagnostics: kept version: None
   encoded = (serde_json.to_value params).map_err (e -> e.to_string!)
-  message = Message.Notification (Notification {
-    method = PublishDiagnostics.METHOD.to_string!,
-    params = encoded,
-  })
+  message = Message.Notification (Notification method: PublishDiagnostics.METHOD.to_string! params: encoded)
   ~(connection.sender.send message).map_err (e -> e.to_string!)
 ```
 
@@ -583,14 +550,11 @@ not parse.
 ```voltaic
 pub(crate) reply : Serialize t => RequestId -> Result p (ExtractError Request) -> (impl FnOnce (p -> t)) -> Response
 reply id params handle =
-  | params is Ok got = Response {
-    id,
-    response_result = Ok $ (serde_json.to_value $ handle got).unwrap_or serde_json.Value.Null,
-  }
-  | params is Err _  = Response {
-    id,
-    response_result = Ok serde_json.Value.Null,
-  }
+  | params is Ok got =
+    Response
+      id: id
+      response_result: Ok $ (serde_json.to_value $ handle got).unwrap_or serde_json.Value.Null
+  | params is Err _  = Response id: id response_result: (Ok serde_json.Value.Null)
 ```
 
 `semantic_tokens` encodes the lexer's tokens relative to the one before, skipping a
@@ -609,10 +573,7 @@ semantic_tokens source =
   tokens =
     | voltaic_lexer.lex source is Ok lexed = voltaic_parser.contextual_keywords $ &lexed
     | voltaic_lexer.lex source is Err _    =
-      return SemanticTokensResult.Tokens (SemanticTokens {
-        result_id = None,
-        r#data = Vec.new!,
-      })
+      return SemanticTokensResult.Tokens (SemanticTokens result_id: None r#data: Vec.new!)
 
   fields = field_spans source
   collected : Vec SemanticToken = Vec.new!
@@ -633,20 +594,16 @@ semantic_tokens source =
         delta_start =
           | delta_line == 0 = start.character - last_start
           | _               = start.character
-        collected.push (SemanticToken {
-          delta_line,
-          delta_start,
-          length = end.character - start.character,
-          token_type = kind,
-          token_modifiers_bitset = 0,
-        })
+        collected.push (SemanticToken
+          delta_line: delta_line
+          delta_start: delta_start
+          length: end.character - start.character
+          token_type: kind
+          token_modifiers_bitset: 0)
         last_line  = start.line
         last_start = start.character
 
-  SemanticTokensResult.Tokens (SemanticTokens {
-    result_id = None,
-    r#data = collected,
-  })
+  SemanticTokensResult.Tokens (SemanticTokens result_id: None r#data: collected)
 
 FIELD : u32 = 8
 
@@ -707,16 +664,15 @@ symbol_of item source =
     | item is Item.Const decl          = (decl.name.text.clone!, SymbolKind.CONSTANT, None)
     | item is Item.InlineRust _        = ("rust".to_string!, SymbolKind.OBJECT, None)
     | item is Item.Extern decl         =
-      declared : Vec DocumentSymbol = (decl.decls.iter!.map (d -> DocumentSymbol {
-        name = d.name.text.clone!,
-        detail = None,
-        kind = SymbolKind.FUNCTION,
-        tags = None,
-        deprecated = None,
-        range = to_range source d.span,
-        selection_range = to_range source d.span,
-        children = None,
-      })).collect!
+      declared : Vec DocumentSymbol = (decl.decls.iter!.map (d -> DocumentSymbol
+        name: d.name.text.clone!
+        detail: None
+        kind: SymbolKind.FUNCTION
+        tags: None
+        deprecated: None
+        range: to_range source d.span
+        selection_range: to_range source d.span
+        children: None)).collect!
       (format "extern {decl.abi}", SymbolKind.NAMESPACE, Some declared)
     | item is Item.PatternSynonym decl = (decl.name.text.clone!, SymbolKind.CONSTANT, None)
     | item is Item.OperatorDecl decl   = (decl.spelling.text.clone!, SymbolKind.OPERATOR, None)
@@ -724,16 +680,15 @@ symbol_of item source =
   name     = described.0
   kind     = described.1
   children = described.2
-  DocumentSymbol {
-    name,
-    detail = None,
-    kind,
-    tags = None,
-    deprecated = None,
-    range,
-    selection_range = range,
-    children,
-  }
+  DocumentSymbol
+    name: name
+    detail: None
+    kind: kind
+    tags: None
+    deprecated: None
+    range: range
+    selection_range: range
+    children: children
 ```
 
 Formatting and semantic tokens are not answered for a literate page, whose text on
@@ -748,10 +703,7 @@ formatting_of documents uri =
 pub(crate) tokens_of : &Documents -> &Uri -> SemanticTokensResult
 tokens_of documents uri =
   | voltaic_driver.is_literate $ &path_of uri =
-    return SemanticTokensResult.Tokens (SemanticTokens {
-      result_id = None,
-      r#data = Vec.new!,
-    })
+    return SemanticTokensResult.Tokens (SemanticTokens result_id: None r#data: Vec.new!)
   semantic_tokens $ (documents.text uri).unwrap_or_default!
 ```
 
@@ -775,13 +727,9 @@ local_hover source offset =
         | not ty.holes!.is_empty! = None
         | _                       =
           name = &local.name
-          Some (Hover {
-            contents = HoverContents.Markup (MarkupContent {
-              kind = MarkupKind.Markdown,
-              value = format "```voltaic\n{name} : {ty}\n```",
-            }),
-            range = Some $ to_range source span,
-          })
+          Some (Hover
+            contents: HoverContents.Markup (MarkupContent kind: MarkupKind.Markdown value: (format "```voltaic\n{name} : {ty}\n```"))
+            range: Some $ to_range source span)
   | _                                               = None
 
 word_span : &str -> usize -> Option (usize, usize)

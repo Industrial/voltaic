@@ -34,9 +34,7 @@ main : ()
 main =
   c = Celsius 21.5
   println!("{c}")
-  p = Plain {
-    n = 3,
-  }
+  p = Plain n: 3
   println!("{}", p.n)
   println!("{}", largest(&[3, 9, 4]))
   println!("{:?}", parse(" 21 "))

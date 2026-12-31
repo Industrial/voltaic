@@ -17,9 +17,7 @@ bump (it Counter) =
 
 main : ()
 main =
-  mut c = Counter {
-    value = 1,
-  }
+  mut c = Counter value: 1
   (&c).bump!
   print "{c.value}"
   ()

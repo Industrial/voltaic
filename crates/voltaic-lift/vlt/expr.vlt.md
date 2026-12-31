@@ -14,55 +14,55 @@ import crate.ty.{lift_type, type_path}
 
 pub lift_expr : &syn.Expr -> Result String String
 lift_expr expr =
-  | expr is Expr.Lit l                                                                       = lift_lit $ &l.lit
-  | expr is Expr.Path p and p.qself.is_none!                                                 = value_path $ &p.path
-  | expr is Expr.Paren p                                                                     =
+  | expr is Expr.Lit l                                                                        = lift_lit $ &l.lit
+  | expr is Expr.Path p and p.qself.is_none!                                                  = value_path $ &p.path
+  | expr is Expr.Paren p                                                                      =
     inner = lift_expr $ &p.expr
     Ok $ format "({inner})"
-  | expr is Expr.Tuple t                                                                     =
+  | expr is Expr.Tuple t                                                                      =
     parts = exprs $ t.elems.iter!.collect!
     | parts.len! == 1 = Ok $ format "({parts[0]},)"
     | _               = Ok $ format "({(parts.join ", ")})"
-  | expr is Expr.Array a                                                                     =
+  | expr is Expr.Array a                                                                      =
     parts = exprs $ a.elems.iter!.collect!
     Ok $ format "[{(parts.join ", ")}]"
-  | expr is Expr.Field f                                                                     =
+  | expr is Expr.Field f                                                                      =
     base = receiver $ &f.base
     name = member $ &f.member
     Ok $ format "{base}.{name}"
-  | expr is Expr.Index i                                                                     =
+  | expr is Expr.Index i                                                                      =
     base  = receiver $ &i.expr
     index = lift_expr $ &i.index
     Ok $ format "{base}[{index}]"
-  | expr is Expr.Call c                                                                      =
+  | expr is Expr.Call c                                                                       =
     head = callee $ &c.func
     args = arguments $ c.args.iter!.collect!
     Ok $ format "{head} {args}"
-  | expr is Expr.MethodCall m and m.turbofish.is_some!                                       = Err $ String.from "a turbofish has no lifted form: Voltaic pins the type with an ascription instead"
-  | expr is Expr.MethodCall m                                                                =
+  | expr is Expr.MethodCall m and m.turbofish.is_some!                                        = Err $ String.from "a turbofish has no lifted form: Voltaic pins the type with an ascription instead"
+  | expr is Expr.MethodCall m                                                                 =
     base = receiver $ &m.receiver
     args = arguments $ m.args.iter!.collect!
     Ok $ format "{base}.{m.method} {args}"
-  | expr is Expr.Binary b                                                                    =
+  | expr is Expr.Binary b                                                                     =
     left  = lift_expr $ &b.left
     right = lift_expr $ &b.right
     op    = b.op.to_token_stream!.to_string!
     | op.ends_with '=' and op != "==" and op != "!=" and op != "<=" and op != ">=" = Err $ format "a compound assignment `{op}` is a statement, not a value"
     | _                                                                            = Ok $ format "{left} {op} {right}"
-  | expr is Expr.Unary u                                                                     =
+  | expr is Expr.Unary u                                                                      =
     operand = lift_expr $ &u.expr
     op      = u.op.to_token_stream!.to_string!
     Ok $ format "{op}{operand}"
-  | expr is Expr.Reference r                                                                 =
+  | expr is Expr.Reference r                                                                  =
     operand = lift_expr $ &r.expr
     | r.mutability.is_some! = Ok $ format "&mut {operand}"
     | _                     = Ok $ format "&{operand}"
-  | expr is Expr.Cast c                                                                      =
+  | expr is Expr.Cast c                                                                       =
     operand = lift_expr $ &c.expr
     shown   = lift_type $ &c.ty
     Ok $ format "{operand} as {shown}"
-  | expr is Expr.Range r and (r.start.is_none! or r.end.is_none!)                            = Err $ String.from "a range open at either end reads as a section in Voltaic and has no lifted form yet"
-  | expr is Expr.Range r                                                                     =
+  | expr is Expr.Range r and (r.start.is_none! or r.end.is_none!)                             = Err $ String.from "a range open at either end reads as a section in Voltaic and has no lifted form yet"
+  | expr is Expr.Range r                                                                      =
     low =
       | &r.start is Some e = lift_expr e
       | _                  = String.new!
@@ -73,20 +73,20 @@ lift_expr expr =
       | &r.limits is RangeLimits.Closed _ = "..="
       | _                                 = ".."
     Ok $ format "{low}{dots}{high}"
-  | expr is Expr.Try t                                                                       =
+  | expr is Expr.Try t                                                                        =
     inner = receiver $ &t.expr
     Ok $ format "{inner}?"
-  | expr is Expr.Struct s and s.qself.is_none! and s.rest.is_none! and s.dot2_token.is_none! = record s
-  | expr is Expr.Closure c                                                                   = closure c
-  | expr is Expr.Macro m                                                                     = lift_macro $ &m.mac
-  | expr is Expr.Return r                                                                    =
+  | expr is Expr.Struct s and s.qself.is_none! and (s.rest.is_some! or s.dot2_token.is_none!) = record s
+  | expr is Expr.Closure c                                                                    = closure c
+  | expr is Expr.Macro m                                                                      = lift_macro $ &m.mac
+  | expr is Expr.Return r                                                                     =
     | &r.expr is Some e =
       shown = lift_expr e
       Ok $ format "return {shown}"
     | _                 = Ok $ String.from "return"
-  | expr is Expr.Break b and b.label.is_none! and b.expr.is_none!                            = Ok $ String.from "break"
-  | expr is Expr.Continue c and c.label.is_none!                                             = Ok $ String.from "continue"
-  | _                                                                                        = Err $ format "the expression `{(crate.text.shorten (&expr.to_token_stream!))}` has no lifted form here"
+  | expr is Expr.Break b and b.label.is_none! and b.expr.is_none!                             = Ok $ String.from "break"
+  | expr is Expr.Continue c and c.label.is_none!                                              = Ok $ String.from "continue"
+  | _                                                                                         = Err $ format "the expression `{(crate.text.shorten (&expr.to_token_stream!))}` has no lifted form here"
 ```
 
 `value_path` lifts a path in value position and `lift_lit` a literal.
@@ -109,7 +109,10 @@ lift_lit lit =
 
 `exprs` and `arguments` lift lists, `argument` one argument with parentheses where it
 needs them, and `is_atomic` decides whether it does. `receiver`, `callee`, `record` and
-`closure` lift the pieces of the forms above, and `lift_macro` a macro call.
+`closure` lift the pieces of the forms above, and `lift_macro` a macro call. `record`
+writes a construction with labels, `Point x: 1 y: 2 ...base`, bracketing a value that is not
+one operand, since Voltaic 4 refuses the braced one (#515); `canonical` then lays a long one
+out beneath its head, as `voltaic migrate --only record` does.
 
 ```voltaic
 exprs : Vec (&syn.Expr) -> Result (Vec String) String
@@ -178,18 +181,19 @@ callee expr =
 
 record : &syn.ExprStruct -> Result String String
 record s =
-  head = type_path $ &s.path
-  fields : Vec String = Vec.new!
+  mut out = type_path $ &s.path
   it = s.fields.iter!
   loop
     Some field = it.next! else break
     name = member $ &field.member
-    | field.colon_token.is_none! = fields.push name
-    | _                          =
-      shown = lift_expr $ &field.expr
-      fields.push (format "{name} = {shown}")
-  | fields.is_empty! = Ok $ format "{head} {{}}"
-  | _                = Ok $ format "{head} {{ {(fields.join ", ")} }}"
+    | name.chars!.next!.is_some_and (c -> c.is_ascii_digit!) =
+      return Err $ String.from "a tuple struct built with braces has no lifted form yet"
+    shown = argument $ &field.expr
+    out.push_str (&format " {name}: {shown}")
+  | &s.rest is Some base =
+    shown = argument base
+    out.push_str (&format " ...{shown}")
+  Ok out
 
 closure : &syn.ExprClosure -> Result String String
 closure c =

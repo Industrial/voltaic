@@ -23,9 +23,7 @@ parse text =
 
 transfer : u32 -> &str -> Result u32 String
 transfer id text =
-  tx = Transaction {
-    id,
-  }
+  tx = Transaction id: id
   amount = (parse text)?
   Ok $ amount + tx.commit!
 

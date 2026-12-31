@@ -11,10 +11,7 @@ data Point
 
 main : ()
 main =
-  p = Point {
-    x = 1,
-    y = 2,
-  }
+  p = Point x: 1 y: 2
   println! "{p.x} {p.y}"
   ()
 ```

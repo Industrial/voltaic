@@ -23,9 +23,7 @@ twice (it Counter) =
 
 main : ()
 main =
-  mut c = Counter {
-    value = 1,
-  }
+  mut c = Counter value: 1
   (&c).twice!
   print "{c.value}"
   ()

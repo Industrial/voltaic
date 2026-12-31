@@ -14,9 +14,7 @@ doubled n = n * 2
 
 main : ()
 main =
-  mut p = Point {
-    x = 1,
-  }
+  mut p = Point x: 1
   over (.x) doubled p
   print "{p.x}"
 ```

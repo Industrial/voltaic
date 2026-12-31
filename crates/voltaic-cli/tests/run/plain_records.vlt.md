@@ -29,47 +29,21 @@ data Outer
   inner Named
   size  u32
 
-labelled label = Named {
-  label,
-}
+labelled label = Named label: label
 
-paired flag = Pair {
-  first = flag,
-  second = true,
-  count = 2,
-}
+paired flag = Pair first: flag second: true count: 2
 
-circle r = Circle {
-  radius = r,
-}
+circle r = Circle radius: r
 
-square w = Shape.Rect {
-  w,
-  h = w,
-}
+square w = Shape.Rect w: w h: w
 
-boxed label = Outer {
-  inner = Named {
-    label,
-  },
-  size = 3,
-}
+boxed label = Outer inner: (Named label: label) size: 3
 
-respread base = Outer {
-  size = 1,
-  ...base
-}
+respread base = Outer size: 1 ...base
 
 rebuilt label =
-  first = Outer {
-    inner = Named {
-      label,
-    },
-    size = 1,
-  }
-  first {
-    size = 2,
-  }
+  first = Outer inner: (Named label: label) size: 1
+  Outer size: 2 ...first
 
 area : &Shape -> f64
 area s =

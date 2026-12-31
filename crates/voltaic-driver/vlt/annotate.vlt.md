@@ -326,14 +326,18 @@ function, where an inferred error union can arise, it is `rewalked`'s, over a co
 does, with nothing from upstream added, since a sidecar lists only the file's own: since every file propagates errors, the first walk leaves the prelude's constructors
 untyped, and a function whose body is `Some x` would publish no type for it, which #585 fixed
 ([doc 140 §7.2](<../../../docs/140 - 141 - What Is Implicit.md#72-the-lowering>)).
+The walk reads a copy that `infer_async` has marked, as the build's does, so a function or
+member under `@async` publishes `async` in its row (#520, #688).
 
 ```voltaic
 pub sidecar_report : &Program -> &Path -> voltaic_lattice.Report
 sidecar_report program from =
-  found = voltaic_lattice.walk_with program (&crate.dependency.dependency_signatures program from)
-  | not (crate.discharge.opted_in program and crate.discharge.unsigned_free program) = found
-  | _                                                                                =
-    mut copy = program.clone!
+  mut marked = program.clone!
+  crate.awaited.infer_async $ &mut marked
+  found = voltaic_lattice.walk_with (&marked) (&crate.dependency.dependency_signatures (&marked) from)
+  | not (crate.discharge.opted_in (&marked) and crate.discharge.unsigned_free (&marked)) = found
+  | _                                                                                    =
+    mut copy = marked.clone!
     _        = crate.discharge.propagate (&mut copy) $ &found.known
     (rewalked (&copy) from $ &voltaic_lattice.Declarations.default!).0
 ```
