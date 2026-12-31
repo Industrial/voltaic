@@ -1,1 +1,2 @@
+93:1: fn first_byte: an `unsafe` function is written in a `rust` block in Voltaic 4
 102:1: struct Named: a type with a lifetime or a const parameter has no lifted form yet

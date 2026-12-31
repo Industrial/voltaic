@@ -69,8 +69,10 @@ lift_attrs source attrs indent =
 ```
 
 The helpers below read a function's signature: `no_generics` refuses what the fragment
-cannot write, `signature_markers` reads `const`, `async` and `unsafe`, `returned` the
-result type, and `params` the parameters with their patterns and types.
+cannot write, `signature_markers` reads `const` and `async`, and refuses `unsafe`, which
+Voltaic 4 writes only in a `rust` block
+([#524](<../../../docs/MIGRATION.md#union-extern-static-and-unsafe-move-to-rust-blocks-524>)),
+`returned` the result type, and `params` the parameters with their patterns and types.
 
 ```voltaic
 pub has_derive : &[syn.Attribute] -> bool
@@ -95,7 +97,8 @@ signature_markers sig =
 
     | sig.asyncness.is_some! = out.push_str "async "
 
-    | &sig.safety is Safety.Unsafe _   = out.push_str "unsafe "
+    | &sig.safety is Safety.Unsafe _   =
+      return Err $ String.from "an `unsafe` function is written in a `rust` block in Voltaic 4"
     | not default_safety (&sig.safety) =
       return Err $ String.from "a `safe` function has no lifted form yet"
     Ok out
@@ -211,26 +214,31 @@ lift_fn source forced f name indent member hatches =
           Ok out
 ```
 
-`lift_data` lifts a `struct` or `enum` to a `data` declaration, with its members after it.
+`lift_data` lifts a `struct` or `enum` to a `data` declaration, with its members after it:
+the inherent members beneath the type, then its class blocks (`blocks`, written by
+[`lift_class`](impls.vlt.md)), then the members written as receiver equations.
 `data_struct`, `data_enum` and `variant_fields` do each shape.
 
 ```voltaic
-pub lift_data : &str -> &syn.Item -> Option (&Members) -> Result (Vec String) String
-lift_data source item members =
+pub lift_data : &str -> &syn.Item -> Option (&Members) -> &[String] -> Result (Vec String) String
+lift_data source item members blocks =
   head =
     | item is Item.Struct s = data_struct source s
     | item is Item.Enum e   = data_enum source e
     | _                     =
       return Err $ String.from "not a type"
   out = head
-  | members is Some held =
-    | not held.under.is_empty! =
-      out.push String.new!
-      out.extend (held.under.iter!.cloned!)
+  | members is Some held and not held.under.is_empty! =
+    out.push String.new!
+    out.extend (held.under.iter!.cloned!)
 
-    | not held.top.is_empty! =
-      out.push String.new!
-      out.extend (held.top.iter!.cloned!)
+  | not blocks.is_empty! =
+    out.push String.new!
+    out.extend (blocks.iter!.cloned!)
+
+  | members is Some held and not held.top.is_empty! =
+    out.push String.new!
+    out.extend (held.top.iter!.cloned!)
 
   Ok out
 
@@ -373,7 +381,7 @@ lift_impl source forced i hatches =
             | not top.is_empty! = top.push String.new!
             top.extend (receiver_form lines $ &ty)
           | _                                       =
-            lines = lift_fn source forced (&as_item f) (format "{ty}::{named}") 0 false hatches
+            lines = lift_fn source forced (&as_item f) (format "{ty}.{named}") 0 false hatches
             | not top.is_empty! = top.push String.new!
             top.extend lines
         Ok (Members ty: ty under: under top: top)
@@ -408,8 +416,9 @@ receiver_form lines ty =
   out
 ```
 
-`lift_use` lifts a `use` to an `import`, `lift_const` a `const` or `static`, and
-`lift_alias` a `type`. `as_item` treats a method as a free function for lifting.
+`lift_use` lifts a `use` to an `import`, its path dotted, a group `.{a, b}` and a glob `.*`;
+a `use` from the crate root, `use ::a`, has no 4.0 spelling. `lift_const` lifts a `const` or
+`static`, and `lift_alias` a `type`. `as_item` treats a method as a free function for lifting.
 
 ```voltaic
 pub lift_use : &syn.ItemUse -> Result (Vec String) String
@@ -417,17 +426,16 @@ lift_use u =
   | not u.attrs.is_empty! = Err $ String.from "an attributed `use` has no lifted form yet"
   | _                     =
     shown_vis = visibility $ &u.vis
-    lead =
-      | u.leading_colon.is_some! = "::"
-      | _                        = ""
-    tree = use_tree $ &u.tree
-    Ok $ vec $ format "{shown_vis}import {lead}{tree}"
+    | u.leading_colon.is_some! = Err $ String.from "a `use` from the crate root, `use ::name`, has no Voltaic 4 spelling"
+    | _                        =
+      tree = use_tree $ &u.tree
+      Ok $ vec $ format "{shown_vis}import {tree}"
 
 use_tree : &syn.UseTree -> Result String String
 use_tree tree =
   | tree is UseTree.Path p   =
     rest = use_tree $ &p.tree
-    Ok $ format "{p.ident}::{rest}"
+    Ok $ format "{p.ident}.{rest}"
   | tree is UseTree.Name n   = Ok $ n.ident.to_string!
   | tree is UseTree.Rename r = Ok $ format "{r.ident} as {r.rename}"
   | tree is UseTree.Glob _   = Ok $ String.from "*"

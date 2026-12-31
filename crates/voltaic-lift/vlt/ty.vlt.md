@@ -48,8 +48,13 @@ lift_type ty =
   | _                                      = Err $ format "the type `{(crate.text.shorten (&ty.to_token_stream!))}` has no lifted form yet"
 ```
 
-`bounds` lifts a list of bounds and `type_path` a path with its generic arguments. `spine`
-and `atom` add the parentheses a type needs in a signature and in argument position.
+`bounds` lifts a list of bounds and `type_path` a path with its generic arguments, its
+segments joined by `.`, the only path separator in Voltaic 4
+([#512](<../../../docs/MIGRATION.md#dotted-paths-512>)); a path from the crate root, `::std`,
+has no 4.0 spelling. A function trait's arguments are an arrow after the trait's name,
+`impl Fn (u32 -> u32)` for `impl Fn(u32) -> u32`, curried when it takes several
+([#525](<../../../docs/MIGRATION.md#function-types-are-arrows-525>)). `spine` and `atom` add
+the parentheses a type needs in a signature and in argument position.
 
 ```voltaic
 bounds : Vec (&syn.TypeParamBound) -> Result String String
@@ -69,7 +74,7 @@ bounds items =
 pub type_path : &syn.Path -> Result String String
 type_path path =
   mut out = String.new!
-  | path.leading_colon.is_some! = out.push_str "::"
+  | path.leading_colon.is_some! = return Err $ String.from "a path from the crate root, `::name`, has no Voltaic 4 spelling"
 
   args : Vec String = Vec.new!
   named : Vec String = Vec.new!
@@ -79,7 +84,7 @@ type_path path =
   loop
     Some pair = it.next! else break
     segment = pair.1
-    | pair.0 > 0 = out.push_str "::"
+    | pair.0 > 0 = out.push '.'
 
     out.push_str (&segment.ident.to_string!)
     | &segment.arguments is PathArguments.None                                     = ()
@@ -105,10 +110,12 @@ type_path path =
           return Err $ String.from "a named or attributed argument in a function trait has no lifted form yet"
         shown = lift_type $ &input.ty
         inputs.push shown
-      called = format "({(inputs.join ", ")})"
-      | &p.output is ReturnType.Type _ result =
-        shown = lift_type result
-        called.push_str (&format " -> {shown}")
+      result =
+        | &p.output is ReturnType.Type _ result = lift_type result
+        | _                                     = String.from "()"
+      | inputs.is_empty! = inputs.push (String.from "()")
+      inputs.push result
+      called = format " ({(inputs.join " -> ")})"
     | _                                                                            =
       return Err $ format "the path `{(crate.text.shorten (&path.to_token_stream!))}` has no lifted form yet"
   | not called.is_empty!                       = Ok $ format "{out}{called}"
@@ -135,8 +142,9 @@ spine text =
       depth -= 1
     | _                                       = ()
     last = c
-  | arrow = format "({text})"
-  | _     = text.to_string!
+  bound = (text.starts_with "impl " or text.starts_with "dyn ") and text.contains " ("
+  | arrow or bound = format "({text})"
+  | _              = text.to_string!
 
 pub atom : &str -> String
 atom text =

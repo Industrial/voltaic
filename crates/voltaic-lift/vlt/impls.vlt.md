@@ -1,17 +1,20 @@
 # Trait implementations
 
-A trait `impl` lifts to an `instance`. `binder`, `where_text` and `type_vars` read its
-generics, and `rename_vars` writes its type variables in Voltaic's lowercase.
+A trait `impl` lifts to a class block under its type, or to a top-level instance.
+`binder`, `where_text` and `type_vars` read its generics, and `rename_vars` writes its type
+variables in Voltaic's lowercase. A `given` list and a `where` clause reach the Rust as
+written, so a path in one would keep Rust's `::`, which Voltaic 4 refuses; such a bound has
+no lifted form, and its item is kept as Rust.
 
 ```voltaic
 import quote.ToTokens
 import syn.spanned.Spanned
-import syn.{GenericArgument, GenericParam, ImplItem, PathArguments, Type}
+import syn.{GenericArgument, GenericParam, ImplItem, PathArguments, Type, TypeParamBound}
 
 import crate.expr.lift_expr
 import crate.item.{as_item, lift_attrs, lift_fn, visibility}
 import crate.text.{Forced, Hatch, has_comment, one_line, rename_word, slice}
-import crate.ty.lift_type
+import crate.ty.{lift_type, type_path}
 
 pub binder : &str -> &syn.Generics -> Result String String
 binder source generics =
@@ -21,6 +24,7 @@ binder source generics =
       | &generics.gt_token is Some gt =
         text = slice source (lt.span!.byte_range!.start) (gt.span!.byte_range!.end)
         | has_comment $ &text = Err $ String.from "a comment inside a generic list has nowhere to go in the lifted form"
+        | text.contains "::"  = Err $ String.from "a bound naming a path is written with `::` in a `given` list, which Voltaic 4 refuses"
         | _                   =
           shown = one_line $ &text
           Ok $ format "given {shown} "
@@ -33,6 +37,7 @@ where_text source generics =
     range = clause.span!.byte_range!
     text  = slice source range.start range.end
     | has_comment $ &text = Err $ String.from "a comment inside a `where` clause has nowhere to go in the lifted form"
+    | text.contains "::"  = Err $ String.from "a `where` clause naming a path is written with `::`, which Voltaic 4 refuses"
     | _                   =
       shown   = one_line $ &text
       trimmed = shown.trim_end_matches ','
@@ -96,7 +101,7 @@ head_path path =
     it = path.segments.iter!.enumerate!
     loop
       Some pair = it.next! else break
-      | pair.0 > 0 = name.push_str "::"
+      | pair.0 > 0 = name.push '.'
 
       name.push_str (&pair.1.ident.to_string!)
       | pair.0 + 1 == count            =
@@ -115,14 +120,29 @@ impl_header i =
   format "{generics} | {named} | {target}"
 ```
 
-`lift_instance` writes the instance and its members: `member_fn` a method,
-`member_type` an associated type and `member_const` an associated constant. `with_it`
-names the receiver `it` in a method's equation.
+`lift_instance` writes a top-level instance and its members, which `instance_members`
+lifts: `member_fn` a method, `member_type` an associated type and `member_const` an
+associated constant. `with_it` names the receiver `it` in a method's equation. A top-level
+instance of a class for a type this file does not declare, with no `given`, is written with
+no `instance` word, as Voltaic 4 spells it
+([#530](<../../../docs/MIGRATION.md#instance-and-given-retired-523-and-where-an-instance-goes-530>));
+the word stays where the window still needs it, on a `given` instance and on one for a type
+the file declares that was not lifted as a `data`.
+
+`lift_class` writes an `impl` as a class block under the `data` it belongs to, which is how
+Voltaic 4 writes an instance for a type the file declares: the class and its arguments,
+less the type, with `Self` for an inherent block, and the `given` bounds as a clause,
+`Display a => Display` for `impl<T: Display> Display for Maybe<T>` (`constraints`). Its type
+variables are written in the `data`'s lowercase. An `impl` whose type arguments are not its
+type's parameters in order has no such block, and nor has one with no members or an inherent
+one with bounds, which the parser does not read under a type: each stays a top-level
+instance.
 
 ```voltaic
-pub lift_instance : &str -> &Forced -> &syn.ItemImpl -> &mut Vec Hatch -> Result (Vec String) String
-lift_instance source forced i hatches =
+pub lift_instance : &str -> &Forced -> &syn.ItemImpl -> &[String] -> &mut Vec Hatch -> Result (Vec String) String
+lift_instance source forced i types hatches =
   | i.modifiers.defaultness.is_some! or i.modifiers.polarity.is_some! = Err $ String.from "a `default` or negative impl has no lifted form yet"
+  | i.unsafety.is_some!                                               = Err $ String.from "an `unsafe impl` is written in a `rust` block in Voltaic 4"
   | i.generics.where_clause.is_some!                                  = Err $ String.from "an impl with a `where` clause has no lifted form yet"
   | _                                                                 =
     bound = (~binder source $ &i.generics)?
@@ -132,9 +152,9 @@ lift_instance source forced i hatches =
         found  = head_path $ &target.path
         joined = found.1.join " "
         shown_target =
-          | found.1.is_empty! and not found.0.contains "::" = found.0.clone!
-          | found.1.is_empty!                               = format "({found.0})"
-          | _                                               = format "({found.0} {joined})"
+          | found.1.is_empty! and not found.0.contains '.' = found.0.clone!
+          | found.1.is_empty!                              = format "({found.0})"
+          | _                                              = format "({found.0} {joined})"
         named =
           | &i.trait_ is Some pair =
             held  = head_path $ &pair.0
@@ -145,41 +165,112 @@ lift_instance source forced i hatches =
             | bound.is_empty! and i.attrs.is_empty! =
               return Err $ String.from "an inherent impl of this shape has no lifted form yet"
             String.new!
-        mut out = lift_attrs source (&i.attrs) 0
         word =
-          | i.unsafety.is_some! = "unsafe instance"
-          | _                   = "instance"
-        out.push (format "{word} {bound}{named}{shown_target}")
-        from  = i.brace_token.span.open!.byte_range!.end
-        first = true
-        it = i.items.iter!
-        loop
-          Some held = it.next! else break
-          range = held.span!.byte_range!
-          | has_comment $ &slice source from range.start =
-            return Err $ String.from "a comment between members has nowhere to go in the lifted form"
-          lines =
-            | held is ImplItem.Fn f    = member_fn source forced f hatches
-            | held is ImplItem.Type t  = member_type source t
-            | held is ImplItem.Const c = member_const source c
-            | _                        =
-              return Err $ String.from "an impl holding a macro has no lifted form yet"
-          from = range.end
-          | not first = out.push String.new!
-
-          first = false
-          out.extend lines
-        | has_comment $ &slice source from (i.brace_token.span.close!.byte_range!.start) = Err $ String.from "a comment between members has nowhere to go in the lifted form"
-        | _                                                                              = Ok out
+          | i.trait_.is_some! and bound.is_empty! and not types.contains (&found.0) = ""
+          | _                                                                       = "instance "
+        mut out = lift_attrs source (&i.attrs) 0
+        out.push (format "{word}{bound}{named}{shown_target}")
+        members = instance_members source forced i true hatches
+        out.extend members
+        Ok out
     | _                                     = Err $ String.from "an impl for a type that is not a path has no lifted form yet"
 
-member_fn : &str -> &Forced -> &syn.ImplItemFn -> &mut Vec Hatch -> Result (Vec String) String
-member_fn source forced f hatches =
+pub lift_class : &str -> &Forced -> &syn.ItemImpl -> &[(String, String)] -> &mut Vec Hatch -> Result (Vec String) String
+lift_class source forced i vars hatches =
+  | i.modifiers.defaultness.is_some! or i.modifiers.polarity.is_some! or i.unsafety.is_some! or i.generics.where_clause.is_some! = Err $ String.from "this impl has no class block under its type"
+  | _                                                                                                                            =
+    Type.Path target = i.self_ty.as_ref! else return Err $ String.from "an impl for a type that is not a path has no class block"
+    found = head_path $ &target.path
+    wanted : Vec String = (vars.iter!.map (v -> v.0.clone!)).collect!
+    entries = (~constraints (&i.generics) vars)?
+    | found.1 != wanted or type_params (&i.generics) != wanted = Err $ String.from "an impl whose type arguments are not its type's parameters has no class block under it"
+    | i.items.is_empty!                                        = Err $ String.from "a class block with no members has no spelling under its type"
+    | i.trait_.is_none! and not entries.is_empty!              = Err $ String.from "a `Self` block takes no clause"
+    | _                                                        =
+      header =
+        | &i.trait_ is Some pair =
+          held = head_path $ &pair.0
+          | held.1.is_empty! = held.0.clone!
+          | _                = format "{held.0} {(held.1.join " ")}"
+        | _                      = String.from "Self"
+      lead =
+        | entries.is_empty! = String.new!
+        | _                 = format "{(entries.join ", ")} => "
+      members = instance_members source forced i i.trait_.is_some! hatches
+      mut out = lift_attrs source (&i.attrs) 2
+      out.push (rename_vars (&format "  {lead}{header}") vars)
+      it = members.into_iter!
+      loop
+        Some line = it.next! else break
+        | line.is_empty! = out.push line
+        | _              = out.push (format "  {(rename_vars (&line) vars)}")
+      Ok out
+
+type_params : &syn.Generics -> Vec String
+type_params generics = (generics.params.iter!.map param_name).collect!
+
+param_name : &syn.GenericParam -> String
+param_name (GenericParam.Type t) = t.ident.to_string!
+param_name (GenericParam.Const c) = c.ident.to_string!
+param_name _ = String.from "'"
+
+constraints : &syn.Generics -> &[(String, String)] -> Result (Vec String) String
+constraints generics vars =
+  out : Vec String = Vec.new!
+  it = generics.params.iter!
+  loop
+    Some param = it.next! else break
+    GenericParam.Type t = param else return Err $ String.from "a lifetime or const parameter has no clause entry"
+    | not t.attrs.is_empty! or t.default.is_some! =
+      return Err $ String.from "an attributed or defaulted parameter has no clause entry"
+    low = t.ident.to_string!.to_lowercase!
+    each = t.bounds.iter!
+    loop
+      Some bound = each.next! else break
+      TypeParamBound.Trait b = bound else return Err $ String.from "a lifetime bound has no clause entry"
+      | b.paren_token.is_some! or b.lifetimes.is_some! =
+        return Err $ String.from "a bracketed or higher-ranked bound has no clause entry"
+      shown = type_path $ &b.path
+      | shown.contains '<' =
+        return Err $ String.from "a bound with an associated type has no clause entry yet"
+      marked =
+        | b.maybe.is_some! = "?"
+        | _                = ""
+      out.push (format "{marked}{(rename_vars (&shown) vars)} {low}")
+  Ok out
+
+instance_members : &str -> &Forced -> &syn.ItemImpl -> bool -> &mut Vec Hatch -> Result (Vec String) String
+instance_members source forced i receiver hatches =
+  out : Vec String = Vec.new!
+  from             = i.brace_token.span.open!.byte_range!.end
+  first            = true
+  it = i.items.iter!
+  loop
+    Some held = it.next! else break
+    range = held.span!.byte_range!
+    | has_comment $ &slice source from range.start =
+      return Err $ String.from "a comment between members has nowhere to go in the lifted form"
+    lines =
+      | held is ImplItem.Fn f    = member_fn source forced f receiver hatches
+      | held is ImplItem.Type t  = member_type source t
+      | held is ImplItem.Const c = member_const source c
+      | _                        =
+        return Err $ String.from "an impl holding a macro has no lifted form yet"
+    from = range.end
+    | not first = out.push String.new!
+
+    first = false
+    out.extend lines
+  | has_comment $ &slice source from (i.brace_token.span.close!.byte_range!.start) = Err $ String.from "a comment between members has nowhere to go in the lifted form"
+  | _                                                                              = Ok out
+
+member_fn : &str -> &Forced -> &syn.ImplItemFn -> bool -> &mut Vec Hatch -> Result (Vec String) String
+member_fn source forced f receiver hatches =
   | f.modifiers.defaultness.is_some! = Err $ String.from "a `default` member has no lifted form yet"
   | _                                =
     lines = lift_fn source forced (&as_item f) f.sig.ident.to_string! 2 true hatches
-    | f.sig.receiver!.is_some! = Ok $ with_it lines
-    | _                        = Ok lines
+    | receiver and f.sig.receiver!.is_some! = Ok $ with_it lines
+    | _                                     = Ok lines
 
 member_type : &str -> &syn.ImplItemType -> Result (Vec String) String
 member_type source t =
