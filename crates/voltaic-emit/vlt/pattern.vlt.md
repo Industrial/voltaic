@@ -43,8 +43,8 @@ arm_pattern_text pattern indent after =
       out
   | _                                 = flat
 
-pub(crate) const RUST_MAX_WIDTH : usize = 100
-pub(crate) const RUST_ARRAY_WIDTH : usize = 60
+pub(crate) RUST_MAX_WIDTH : usize = 100
+pub(crate) RUST_ARRAY_WIDTH : usize = 60
 ```
 
 `expanded` replaces a named pattern by its body with the arguments substituted, to a depth

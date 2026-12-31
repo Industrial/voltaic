@@ -97,7 +97,7 @@ pub(crate) data Parser
 
   pub(crate) items_until_dedent : Result (Vec Item) ParseError
   items_until_dedent =
-    mut items = Vec.new!
+    items = Vec.new!
     loop
       it.skip_separators!
       | it.check (&TokenKind.Dedent) or it.at_eof! =
@@ -227,9 +227,9 @@ pub(crate) data Parser
       name = it.ident "expected a name to begin a declaration"
       head = it.signature_head (&name)
       self_receiver $ &mut head
-      found    = ~it.equations name.clone! leading start (&head) reserved true
-      owner    = None
-      mut decl = found?
+      found = ~it.equations name.clone! leading start (&head) reserved true
+      owner = None
+      decl  = found?
       decl.owner = owner_local
       | decl.clauses.is_empty! =
         message = format "`{name.text}` has a signature and no equations; write its body, or delete the signature and let it be inferred"
@@ -518,7 +518,7 @@ pub(crate) data Parser
 
   pub(crate) guards : Result (Vec Guard) ParseError
   guards =
-    mut rows = Vec.new!
+    rows = Vec.new!
     'done
       loop
         it.skip_separators!
@@ -668,7 +668,7 @@ pub(crate) data Parser
   ladder_from first =
     rows : Vec (Option Condition, Block, usize, Vec Trivia) = Vec.new!
     heads : Vec (Option (Vec TokenKind)) = Vec.new!
-    mut opening = Some first
+    opening = Some first
     'done
       loop
         leading =

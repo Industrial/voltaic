@@ -67,9 +67,8 @@ pub data Inferred
 
   pub stated : &Self -> &crate.driver.Outcome -> Ty
   stated outcome =
-    | &ascribed is Some (at, whole) and outcome.failures.iter!.any (f -> f.at == *at) =
-      return self_free (&outcome.resolved whole) it
-    it.judged outcome
+    | &ascribed is Some (at, whole) and outcome.failures.iter!.any (f -> f.at == *at) = self_free (&outcome.resolved whole) it
+    | _                                                                                    = it.judged outcome
 
   pub inferred_receiver : &Self -> Option crate.mode.Mode
   inferred_receiver = (modes.iter!.find (m -> m.0 == "self")).map (m -> m.1)

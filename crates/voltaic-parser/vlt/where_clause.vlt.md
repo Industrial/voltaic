@@ -72,7 +72,7 @@ where_body params p =
   p.advance!
   (p.newline_with_trailing "expected a line break after `where`")?
   (p.expect_with Code.EmptyBody (&TokenKind.Indent) "expected indented `where` bindings")?
-  mut locals = Vec.new!
+  locals = Vec.new!
   loop
     p.skip_separators!
     | p.check (&TokenKind.Dedent) or p.at_eof! =
@@ -128,8 +128,8 @@ where_predicates p =
   | _                                         =
     opened = p.peek_span!
     p.advance!
-    mut text = String.new!
-    last     = TokenKind.Eof
+    text = String.new!
+    last = TokenKind.Eof
     loop
       kind = &p.peek!.kind
       at_end =

@@ -155,12 +155,13 @@ arity_after toks at =
   after = (header.iter!.rposition (t -> t.kind == TokenKind.FatArrow)).map_or 0 (k -> k + 1)
   head : Vec String = (header[after..header.len!].iter!.filter_map (t -> word_of t)).collect!
   body = &rest[header.len!..rest.len!]
-  | head.is_empty! or not (body.iter!.take 2).any (t -> t.kind == TokenKind.Indent) = return None
-  params = &head[1..head.len!]
-  members : Vec (&Token) = (((body.iter!.skip_while (t -> t.kind != TokenKind.Indent)).skip 1).take_while (t -> t.kind != TokenKind.Dedent)).collect!
-  applied = (members.windows 2).any (pair -> (word_of pair[0]).is_some_and (w -> params.contains (&w)) and pair[1].kind is TokenKind.Ident _ or TokenKind.LParen)
-  | applied = Some params.len!
-  | _       = None
+  | head.is_empty! or not (body.iter!.take 2).any (t -> t.kind == TokenKind.Indent) = None
+  | _                                                                               =
+    params = &head[1..head.len!]
+    members : Vec (&Token) = (((body.iter!.skip_while (t -> t.kind != TokenKind.Indent)).skip 1).take_while (t -> t.kind != TokenKind.Dedent)).collect!
+    applied = (members.windows 2).any (pair -> (word_of pair[0]).is_some_and (w -> params.contains (&w)) and pair[1].kind is TokenKind.Ident _ or TokenKind.LParen)
+    | applied = Some params.len!
+    | _       = None
 
 word_of : &Token -> Option String
 word_of t =
@@ -298,7 +299,7 @@ pub(crate) import_path : &mut Parser -> Result String ParseError
 import_path p =
   start       = p.peek_span!
   depth : i32 = 0
-  mut text    = String.new!
+  text        = String.new!
   'done
     loop
       kind = &p.peek!.kind

@@ -257,7 +257,7 @@ pattern_app p =
 
 pub(crate) pattern_series : &mut Parser -> &TokenKind -> Result (Vec Pattern) ParseError
 pattern_series p close =
-  mut items = Vec.new!
+  items = Vec.new!
   p.skip_layout!
   loop
     | not not p.check close =
@@ -279,8 +279,8 @@ joins a ladder condition ([doc 139 §3.3](<../../../docs/139 - Voltaic 4 Tokens.
 ```voltaic
 pub(crate) head_patterns : &mut Parser -> Result (Vec Pattern, Vec Refinement) ParseError
 head_patterns p =
-  mut found   = Vec.new!
-  mut refined = Vec.new!
+  found   = Vec.new!
+  refined = Vec.new!
   loop
     | not (not p.at_eof! and not p.check (&TokenKind.Eq) and not p.check (&TokenKind.Newline)) =
       break

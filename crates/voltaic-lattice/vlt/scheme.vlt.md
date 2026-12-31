@@ -268,7 +268,7 @@ pub PROJECTION : &str = "__vlt_Item"
 pub POINTEE : &str = "__vlt_Pointee"
 pub INTO_ITER : &str = "__vlt_IntoIter"
 
-pub(crate) const SCHEME_BASE : u32 = 1073741824
+pub(crate) SCHEME_BASE : u32 = 1073741824
 
 pub(crate) type Answered = (Substitution, Option Ty)
 

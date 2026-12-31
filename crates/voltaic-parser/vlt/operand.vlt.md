@@ -239,7 +239,7 @@ constructor_path p =
     last_upper = (ident_at p reach).is_some_and (text -> text.chars!.next!.is_some_and char.is_uppercase)
     | not last_upper and not first.chars!.next!.is_some_and char.is_uppercase = None
     | _                                                                       =
-      mut text = first.clone!
+      text = first.clone!
       p.advance!
       taken = 0
       loop

@@ -19,9 +19,9 @@ pub(crate) type ClassBody = (Vec ClassMember, Vec (String, SignatureHead))
 
 pub(crate) class_body : &mut Parser -> &MethodContext -> Result ClassBody ParseError
 class_body p ctx =
-  mut members = Vec.new!
-  mut heads   = Vec.new!
-  opens       = p.check (&TokenKind.Newline) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Indent)
+  members = Vec.new!
+  heads   = Vec.new!
+  opens   = p.check (&TokenKind.Newline) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Indent)
   | not opens = Ok (members, heads)
   | _         =
     p.advance!
@@ -196,7 +196,7 @@ signature's generics are. `angle_group` reads an angle-bracketed group as text.
 pub(crate) class_supers : &mut Parser -> Result (Vec Ident) ParseError
 class_supers p =
   mark          = p.position!
-  mut found     = Vec.new!
+  found         = Vec.new!
   parenthesised = p.check (&TokenKind.LParen)
   | parenthesised = p.advance!
   loop
@@ -465,7 +465,7 @@ given_clause p =
 pub(crate) angle_group : &mut Parser -> Option String
 angle_group p =
   depth : i32 = 0
-  mut text    = String.new!
+  text        = String.new!
   'done
     loop
       kind = &p.peek!.kind

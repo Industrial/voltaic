@@ -215,7 +215,7 @@ constructor_of pattern = 'done
   | pattern is Pattern.Binding name = Some (name.text.clone!, Vec.new!)
   | _                               =
     | pattern is Pattern.Apply { path, args, .. } =
-      mut fields = Vec.new!
+      fields = Vec.new!
       it = args.iter!.enumerate!
       loop
         Some pair = it.next! else break

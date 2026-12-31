@@ -238,9 +238,9 @@ power_at toks at =
     | _                                       =
       | tok.kind != TokenKind.Caret = None
       | _                           =
-        i           = at + 1
-        mut spelled = "^".to_string!
-        sign : i32  = 1
+        i          = at + 1
+        spelled    = "^".to_string!
+        sign : i32 = 1
         | (toks.get i).is_some_and (t -> t.kind == TokenKind.Minus and not t.ws_before) =
           sign = -1
           spelled.push '-'

@@ -323,11 +323,11 @@ expand_within : &Ty -> &Declarations -> Vec String -> Ty
 expand_within t known seen =
   | t is Ty.Con { name, args, .. } =
     | args.is_empty! and not seen.contains name and known.alias name is Some defined =
-      mut deeper = seen.clone!
+      deeper = seen.clone!
       deeper.push name.clone!
       expand_within defined known deeper
     | not seen.contains name and known.synonym name args.len! is Some defined        =
-      mut deeper = seen.clone!
+      deeper = seen.clone!
       deeper.push name.clone!
       body = instantiated (&defined.ty) defined.params.as_slice! $ args.as_slice!
       expand_within body known deeper

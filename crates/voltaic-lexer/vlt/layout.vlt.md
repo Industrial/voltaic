@@ -55,7 +55,7 @@ the end-of-file token are dropped, since a fragment is one expression and not a 
 ```voltaic
 pub(crate) lex_fragment : &str -> usize -> Result (Vec Token) LexError
 lex_fragment src base =
-  mut toks = (Lexer.new src).run!.map_err (e -> e.offset_by base)
+  toks = (Lexer.new src).run!.map_err (e -> e.offset_by base)
   toks.retain (t -> not t.kind.is_structural! and t.kind != TokenKind.Eof)
   it = toks.iter_mut!
   loop

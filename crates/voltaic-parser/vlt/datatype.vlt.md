@@ -127,8 +127,8 @@ constructor_fields p =
     (p.expect (&TokenKind.RBrace) "expected `}}` to close the record")?
     Ok (ConstructorFields.Record fields, Vec.new!)
   | _                           =
-    mut types        = Vec.new!
-    mut visibilities = Vec.new!
+    mut types    = Vec.new!
+    visibilities = Vec.new!
     loop
       | not (starts_a_field_type $ &p.peek!.kind) =
         break
@@ -329,7 +329,7 @@ r#deriving p =
   | _                                            =
     p.advance!
     (p.expect (&TokenKind.LParen) "expected `(` after `deriving`")?
-    mut traits = Vec.new!
+    traits = Vec.new!
     loop
       p.skip_layout!
       | p.check (&TokenKind.RParen) =

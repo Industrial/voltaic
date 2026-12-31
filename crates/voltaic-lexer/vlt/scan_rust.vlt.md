@@ -172,9 +172,9 @@ or a Rust-style `:spec`.
 ```voltaic
 pub(crate) split_parts : &str -> usize -> Result (Vec StrPart) LexError
 split_parts body base =
-  mut parts = Vec.new!
-  text      = String.new!
-  cur       = Cursor.new body
+  parts = Vec.new!
+  text  = String.new!
+  cur   = Cursor.new body
 
   loop
     | not not cur.is_eof! =
