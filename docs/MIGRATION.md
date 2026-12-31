@@ -757,17 +757,47 @@ no arguments; macros called like functions; plain `=` for reassignment, with `:=
 `async` and `const` inferred instead of written; records built with labels; `newtype` and
 `errors` merged into `data`; and `instance`, `given`, `continue`, `with`, `union`, `extern`,
 `static` and `unsafe` retired from the keyword list. The generated Rust is the same Rust:
-every rewrite below except `continue` is proven against it.
+every rewrite below except `continue` and `return` is proven against it.
 
-**Status, 2026-12-28.** This section is written for the 4.0.0 release and is checked again
+**Status, 2026-12-31.** This section is written for the 4.0.0 release and is checked again
 when that release is cut (`docs/138 - Voltaic 4 Plan of Plans.md` §8, step 5, runs every
-command here verbatim from the installed binary). The tree is still in the additive window:
-every 4.0 spelling below is accepted **beside** its 3.x spelling, which keeps building, and
-batch 10 makes each 3.x spelling `VLT0118`, with the replacement in the help. Until batch 10
-lands, three things differ from what a 4.0.0 install does, and each is marked where it
-applies: a retired spelling still builds, `@!voltaic::propagate` and a `?` the compiler
-supplies are warnings rather than errors, and the version is 3.1.0. Propagation is already
-the default (#513).
+command here verbatim from the installed binary). Batch 10 has closed the additive window
+for most of the surface: the compiler refuses each spelling in the first table below with
+`VLT0118`, and its help names the 4.0 replacement. `voltaic migrate` skips that check, so
+the 4.0 migrator still reads every 3.x spelling. Some 3.x spellings still build, because
+the migrator cannot yet rewrite every case alone; each is in the second table with the
+ticket that retires it, and each entry below says so where it applies.
+
+| Refused with `VLT0118` | 4.0 spelling | Entry |
+|---|---|---|
+| `name! \-> a \-> b` | `name a b` | #510 |
+| `x.f ()`, `String.new ()`, `(g) ()`: `()` as an empty argument list after a method, a path or a bracketed callee | `x.f!`, `String.new!`, `(g)!` | #509 |
+| `&&`, `\|\|`, prefix `!` | `and`, `or`, `not` | #506 |
+| `\x -> e` | `x -> e` | #507 |
+| `x := v` | `x = v` | #511 |
+| `a::b` outside a `rust` block or a macro's verbatim body | `a.b` | #512 |
+| a written `move` on a closure | nothing: it is inferred | #519 |
+| `newtype`, `errors` | `data` | #522 |
+| `fn(a) -> b`, `impl Fn(a) -> b`, `dyn Fn(a) -> b` | `fn (a -> b)`, `(a -> b)`, `dyn (a -> b)` | #525 |
+| `union`, `static`, `unsafe`, an `extern` block | a `rust` block | #524 |
+| `with`, `continue` | `do h` or a lambda; a row with the rest beneath it | #526 |
+| `@!voltaic::propagate`, and a written `?` the compiler supplies itself (both errors after analysis) | nothing: propagation is the default | #513 |
+
+| Still builds after batch 10 | 4.0 spelling | Retired by |
+|---|---|---|
+| a record built with braces, `Point { x = 1 }` | `Point x: 1` | #515 |
+| `instance` | a class block under the type, or the top-level block with no keyword | #523, #527 |
+| `given <…>` | a clause, `Into String t => t -> String` | #523 |
+| `return` | the function's result | #526 |
+| a written `mut` on a binding | nothing: it is inferred | #518 |
+| a written `const` | nothing: it is inferred | #521 |
+| `async` on a signature, an `async` block | nothing, or `@async` | #520 |
+| a bare `f ()` whose `f` the compiler cannot see is a function | `f ()` | #509 |
+
+The last row is not a 3.x leftover: `name!` reads as a macro call unless the compiler knows
+`name` is a function, so a call to a function from a `rust` block or a dependency it
+cannot see is still written `name ()`. The version in the tree is still 3.1.0 until the
+release. Propagation is the default (#513).
 
 #### Starting from 3.x, 2.0 or 0.x
 
@@ -955,16 +985,19 @@ arguments is a `!` call (#509), so `unreachable!` and `todo!` are spelled as bef
 | `assert! \-> a < b` | `assert (a < b)` | `migrate4/macro_call` |
 | `vec! \-> vec! \-> true` | `vec (vec true)` | `migrate4/macro_call` |
 | `loud! \-> a` (a `macro_rules!` in a `rust` block) | `loud a` | `migrate4/macro_call` |
-| `print! \-> "x"` (Rust's newline-less `print!`) | `std::print "x"` | **manual**: the path changes the Rust |
-| `loud! \->` over an indented block | unchanged in the window | **manual** until `$` over a block is settled (doc 139 §7.1) |
+| `print! \-> "x"` (Rust's newline-less `print!`) | `std.print "x"` | **manual**: the path changes the Rust; `migrate4/lambda` then refuses the file by name (`lambda/newline_print.vlt.md`) |
+| `loud! \->` over an indented block | `loud $` over the same block | `migrate4/macro_call` (`macro_call/multi_line.vlt.md`) |
 | `name! {…}` spaced, or an indented body | the glued body `name!{…}`, `name![…]`, `name!(…)` | **manual** (not yet rewritten) |
 | a crate macro with no interface | `@voltaic::macro` on its import, then `name a b` | **manual** |
 
 A name in callee position is a macro when nothing nearer binds it (a local, a parameter, a
 function, constant or plain import of the file), and it is a `macro_rules!` of the file, a
 name imported under `@voltaic::macro`, or one of Rust's standard macros, alone or after
-`std::`, `core::` or `alloc::`. A local named `format` is therefore called, not the macro.
+`std.`, `core.` or `alloc.`. A local named `format` is therefore called, not the macro.
 A name that is both a function of the file and a `macro_rules!` in it is `VLT0174`.
+
+`name! \-> a` is `VLT0118` after batch 10 (`retired/retired_bang_macro.vlt.md`); a
+verbatim body glued to the `!` is not.
 
 Fixture: `crates/voltaic-cli/tests/migrate4/macro_call/calls.vlt.md` and its
 `.migrated.vlt.md`.
@@ -979,15 +1012,19 @@ arguments. It ends the call, so `assert_eq c.count! 3` passes two arguments; in 
 |---|---|---|
 | `c.bump ()` | `c.bump!` | `migrate4/bang_call` |
 | `xs.iter ().copied ().sum ()` | `xs.iter!.copied!.sum!` | `migrate4/bang_call` |
-| `String::new ()`, `answer ()` | `String::new!`, `answer!` | `migrate4/bang_call` |
+| `String::new ()`, `answer ()` | `String::new!` (`String.new!` once `migrate4/dotted` runs), `answer!` | `migrate4/bang_call` |
 | `(s.on_click) ()` | `(s.on_click)!` | `migrate4/bang_call` |
 | `mut it = xs.into_iter ()` then `Some x = it.next () else break` | `mut it = xs.into_iter!` then `Some x = it.next! else break` | `migrate4/bang_call`, from the `for` the parser folds the loop into |
 | `counts.borrow_mut ()[at]` | `counts.borrow_mut![at]` (an index after a `.member`) | `migrate4/bang_call` |
 | `pair v.len () 3` | unchanged: the `()` is a unit argument | not rewritten |
-| a bare `f ()` whose `f` the file does not define | unchanged in the window | **manual**: `f!` keeps the 3.x macro reading until refusal |
+| a bare `f ()` whose `f` the file does not define | unchanged, and still accepted | not rewritten: `f!` would read as a macro call, so a function from a `rust` block or an unseen dependency is still called `f ()` |
 
 `f! x` at the head of an application is `VLT0172`: write `(f!) x` to apply the result, or
 `f x` to pass `x`. A unit variant takes no `!` (`None!` is rustc's `E0618`).
+
+`()` written as an empty argument list after a method, a path or a bracketed callee is
+`VLT0118` after batch 10 (`retired/retired_empty_call.vlt.md`); a constructor's unit
+argument, `Ok ()`, and a bare `f ()` are not.
 
 Fixture: `crates/voltaic-cli/tests/migrate4/bang_call/calls.vlt.md` and its
 `.migrated.vlt.md`.
@@ -1012,6 +1049,9 @@ disjunction whose left operand is a test brackets the test.
 write `(x is A) or y > 0`. `@!` attributes, `data !Copy` and `!=` are not negations and do
 not change.
 
+`&&`, `||` and a prefix `!` are `VLT0118` after batch 10
+(`retired/retired_logical_operators.vlt.md`).
+
 Fixtures: `crates/voltaic-cli/tests/migrate4/words/symbols.vlt.md` and
 `test_before_or.vlt.md`, each with its `.migrated.vlt.md`; `named_not.vlt.md` is the
 manual case.
@@ -1035,6 +1075,8 @@ parameter is bracketed with its type.
 parameter without brackets) and `(Some x -> x)` (a constructor as a parameter) are each
 `VLT0171`. The rewrite runs after `migrate4/macro_call`, because a 3.x macro's `\->`
 arguments are not lambdas; on a file that still has one it refuses.
+
+A backslash lambda is `VLT0118` after batch 10 (`retired/retired_backslash_lambda.vlt.md`).
 
 Fixtures: `crates/voltaic-cli/tests/migrate4/lambda/plain.vlt.md` and its
 `.migrated.vlt.md`; `macro_first.vlt.md` is the refused order.
@@ -1062,6 +1104,10 @@ keep their braces.
 and `area Rect w: 3 h: 4` (the labels go to `area`; bracket the construction) are each
 `VLT0146`. A missing, unknown or repeated field is rustc's error, reported at the label.
 
+Braces are still accepted after batch 10. The rewrite cannot yet reach a formatter fixpoint
+with a labelled record inside a list or a tuple, or with a line starting `*` after a
+multi-line record, so #515 refuses braces once those are fixed.
+
 Fixtures: `crates/voltaic-cli/tests/migrate4/record/constructions.vlt.md` and its
 `.migrated.vlt.md`; `value_update.vlt.md` is the manual case.
 
@@ -1082,6 +1128,10 @@ The rewrite deletes one candidate at a time and keeps a deletion only when the g
 Rust is byte-identical, so a `()` or a `: ()` that changes what a function returns stays.
 A member's `: ()` signature, indented under its type, is left as written. `main` ending in
 a value, such as `map.insert k v`, is rustc's `E0277`; write `_ = map.insert k v`.
+
+Nothing is refused here. Doc 139 §12 rules that a redundant `()` tail is the formatter's to
+remove rather than an error; `voltaic fmt` does not remove it yet, so `migrate4/unit_tail`
+is what deletes it.
 
 Fixtures: `crates/voltaic-cli/tests/migrate4/unit_tail/tails.vlt.md` and its
 `.migrated.vlt.md`.
@@ -1115,6 +1165,10 @@ local or alias the import. A dependency the file never imports does not collide:
 wins. `VLT0503` is a lowercase head that is no local, no module of the crate and no
 dependency, in a file with no glob import.
 
+`::` outside a `rust` block or a macro's verbatim body is `VLT0118` after batch 10
+(`retired/retired_double_colon.vlt.md`). An attribute's path is not a path expression and
+keeps `::`.
+
 Fixtures: `crates/voltaic-cli/tests/migrate4/dotted/paths.vlt.md` with its
 `.migrated.vlt.md`; `collision.vlt.md` is the manual case.
 
@@ -1138,6 +1192,8 @@ The rewrite deletes only the borrows the inference marks, and the page's gate pr
 Rust byte-identical. Where Voltaic cannot see a parameter type, rustc's `E0308` is mapped
 back with *"write `&xs`"*; a value a by-value call moved is `E0382`, with *"pass `&xs` …
 or `xs@clone`"*. No clone is ever inserted.
+
+There is no retired spelling to refuse: an explicit `&x` stays legal (doc 140 §6.5).
 
 Fixtures: `crates/voltaic-cli/tests/migrate4/borrow/written.vlt.md` and its `.migrated.vlt.md`.
 
@@ -1178,6 +1234,9 @@ a method taking `&mut self` (`push`, `Iterator::next`), including inside a closu
 Where Voltaic cannot see a method's receiver mode, rustc's `E0596` is mapped back with
 *"write `it@unique.next!`, or import the method's signature"*.
 
+A written `mut` on a binding is still accepted after batch 10 (#518): the compiler's own
+crates keep about 890 lines with `mut`, where inference without the std signatures misses one.
+
 Fixtures: `crates/voltaic-cli/tests/migrate4/mut/written.vlt.md` and its `.migrated.vlt.md`.
 
 #### `move` inferred where a closure escapes (#519)
@@ -1200,14 +1259,20 @@ already takes those by value.
 Where Voltaic cannot see that a callee keeps a closure, rustc's `E0373` is mapped back with
 *"mark a capture `n@owned`, or import `f`'s signature"*.
 
+A written `move` on a closure is `VLT0118` after batch 10 (`retired/retired_move.vlt.md`);
+`x@owned` is the 4.0 way to force it. An `async move` block is not a closure and is still
+accepted (#520).
+
 Fixtures: `crates/voltaic-cli/tests/migrate4/move/written.vlt.md` and its `.migrated.vlt.md`.
 
 #### Errors propagate by default (#513)
 
 In a function returning `Result` or `Option`, a call Lattice knows can fail, of the same
-kind, passes its failure up with no mark; `~e` keeps the value. This holds in every file;
-`@!voltaic::propagate` says nothing, and a written `?` the compiler would supply is a
-`VLT0118` warning. Whether a call propagates
+kind, passes its failure up with no mark; `~e` keeps the value. This holds in every file.
+The retired `@!voltaic::propagate`, and a written `?` the compiler would supply itself, are
+each the error `VLT0118`. A `?` where the compiler does not propagate (a statement, an
+`is` scrutinee, an argument, a bare name) is still accepted, because deleting it there
+changes what the code does. Whether a call propagates
 depends on where its value goes (doc 140 §7.1): a statement, the function's tail, `~`, a
 parameter or ascription typed `Result`/`Option`, the scrutinee of `is` and the left of
 `else` keep the value; a payload position or a fresh binding used as the payload
@@ -1220,7 +1285,13 @@ propagates. An unsigned function gets its inferred error union.
 | `describe (parse a)`, a `Result` parameter | unchanged; no longer propagated (was rustc's `E0308`) | nothing to rewrite |
 | a call whose type Lattice cannot see, used as the payload | a signed helper or an imported signature | **manual**: no `?` can be inferred |
 | a value used only in `{x:?}` or passed to `assert_eq!` (`VLT0717`, a warning) | `~` or a typed binding | **manual**: a type changes the Rust |
-| `@!voltaic::propagate` | deleted (`VLT0118`, a warning until #504) | `migrate4/propagate_default`, after `propagate`, identical Rust |
+| `@!voltaic::propagate` | deleted (it is the error `VLT0118`) | `migrate4/propagate_default`, after `propagate`, identical Rust |
+| `h = (halved n)?`, where the compiler supplies the `?` | `h = halved n` (the written `?` is the error `VLT0118`) | `migrate4/propagate` |
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/propagate/calls.vlt.md` and
+`propagate_default/armed.vlt.md`, each beside its `.migrated.vlt.md`; `propagate/relies.vlt.md`
+is the manual case. The two refusals are `retired/retired_propagate_attribute.vlt.md` and
+`retired/retired_written_question.vlt.md`.
 
 #### `async` is inferred (#520)
 
@@ -1228,28 +1299,34 @@ A function that awaits (`<-`) a call to an async function of its file is `async`
 the marker, to a fixed point along a chain of them. Two shapes have nothing to infer from
 and take `@async`, an attribute that never reaches the `.vrs`: a function that must be async
 but awaits nothing, above its signature, and a block that is a future value, above its
-binding. The written marker and `async` blocks stay legal in the window.
+binding. The written marker and `async` blocks are still accepted after batch 10; #520
+retires them.
 
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
 | `quadruple : async i32 -> i32` (awaits `double`) | `quadruple : i32 -> i32` | `migrate4/async` |
 | `double : async i32 -> i32` (awaits nothing) | `@async` above `double : i32 -> i32` | `migrate4/async` |
 | `work = async` over a block | `@async` above `work =` | `migrate4/async` |
-| `owned_len s = async move …` under a written `impl Future` | unchanged | **manual / not yet**: the type-directed async block (doc 140 §9.1) is not implemented in the window |
+| `owned_len s = async move …` under a written `impl Future` | unchanged | **manual / not yet**: the type-directed async block (doc 140 §9.1) is not implemented, and `async move` blocks are still accepted |
 | an async class member with no default body | unchanged | **not yet**: `@async` on a class signature is not implemented |
+
+Fixture: `crates/voltaic-cli/tests/migrate4/async/markers.vlt.md` and its `.migrated.vlt.md`.
 
 #### `const fn` is inferred (#521)
 
 A private function that is pure, total and built only from the const-safe list is emitted
-`const fn` with no marker (doc 140 §10.1); a published one never is. In the window the
-written `const` stays legal.
+`const fn` with no marker (doc 140 §10.1); a published one never is. The written `const`
+is still accepted after batch 10; #521 retires it.
 
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
 | a private pure function on primitives | unchanged source; its Rust gains `const` | nothing to rewrite (a reviewed golden diff) |
 | `const NAME : T = v` | `NAME : T = v` | `migrate4/const` (an interior-mutable one keeps `const`: `VLT0150`) |
+| `twice : const u32 -> u32` on a private function inference makes `const fn` | `twice : u32 -> u32` | `migrate4/const` |
 | a `const` marker on a published function | moved to a `rust` block | **manual** (none in the corpus) |
+| `pub(crate) const`, an associated `const` in a class | unchanged | **not yet**: the rewrite does not reach them (#521) |
 
+Fixture: `crates/voltaic-cli/tests/migrate4/const/markers.vlt.md` and its `.migrated.vlt.md`.
 
 #### Plain `=` reassigns, and `:=` is gone (#511)
 
@@ -1277,7 +1354,12 @@ rebinding at the same depth keeps the old value alive to the end of the block; w
 `VLT0303` refuses a pattern that would assign some names and bind others. The lint `VLT1008`
 names an inner `=` that binds a new name nothing reads, when the name is within two edits of
 an outer one: *"`cuont` is a new binding and is never read; did you mean `count`?"*. `:=`
-stays accepted until refusal (batch 10), when it becomes `VLT0118`.
+is `VLT0118` (`retired/retired_colon_equals.vlt.md`).
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/reassign/assigns.vlt.md` and
+`shadow_inner/inner.vlt.md`, each beside its `.migrated.vlt.md`;
+`reassign_same_depth/same_depth.vlt.md` and `shadow_inner/nested.vlt.md` are the manual
+cases.
 
 #### `newtype` and `errors` merge into `data` (#522)
 
@@ -1292,17 +1374,24 @@ wrote, and gives the same `impl From<T>`.
 | `newtype Meters = Meters f64` | `@repr transparent` then `data Meters f64` | `migrate4/newtype` |
 | `pub newtype Qid = Qid (pub u64)` | `@repr transparent` then `pub data Qid (pub u64)` | `migrate4/newtype` |
 | `errors ConfigError` with rows `Missing String "missing key: {0}"` | `data ConfigError` then `= Missing String "missing key: {0}"`, `\| …` | `migrate4/newtype` |
-| `from std::num::ParseIntError as Parse "not a number: {0}"` | `\| Parse from std::num::ParseIntError "not a number: {0}"` | `migrate4/newtype` |
+| `from std::num::ParseIntError as Parse "not a number: {0}"` | `\| Parse from std.num.ParseIntError "not a number: {0}"` | `migrate4/newtype`, after `migrate4/dotted` |
 | `newtype Reading = Celsius f64` | `data Reading = Celsius f64` is an enum; rename the constructor `Reading` first | **manual** |
 
 `from` on a variant without exactly one field is `VLT0147`. A `--` comment between an
 `errors` block's rows did not reach the Rust and does inside a `data`, so the gate refuses
 such a block; move the comment above the declaration or accept the new `//` line by hand.
 
+`newtype` and `errors` are `VLT0118` after batch 10 (`retired/retired_newtype.vlt.md`,
+`retired/retired_errors.vlt.md`).
+
 Fixtures: `crates/voltaic-cli/tests/migrate4/newtype/declarations.vlt.md` and its
 `.migrated.vlt.md`; `renamed.vlt.md` is the manual case.
 
-#### `instance` and `given` retired, for a type the file declares (#523)
+#### `instance` and `given` retired (#523), and where an instance goes (#530)
+
+An instance for a type this file declares goes under the type. One for a type declared in
+another file or crate, a foreign type or a type constructor goes at the top level, with no
+keyword (#530), as the table below shows.
 
 An instance is a class block under its type, headed by the class and its arguments without
 a keyword: what the 3.x header said, less `instance` and less the type. A foreign class
@@ -1319,7 +1408,7 @@ the parameter list and is otherwise the same.
 
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
-| `instance std::fmt::Display Square` (below `data Square`) | a `std::fmt::Display` block under `data Square` | `migrate4/headers` |
+| `instance std::fmt::Display Square` (below `data Square`) | a `std.fmt.Display` block under `data Square` | `migrate4/headers`, after `migrate4/dotted` |
 | `instance Scale f64 Meters` | a `Scale f64` block under `data Meters`; `times it k =` becomes `times k =` when `Scale` is this file's class | `migrate4/headers` |
 | `instance given <A: Display> Display (Shouted A)` | `Display a => Display` under `data Shouted a` | `migrate4/headers` |
 | `@cfg test instance Dir` | `@cfg test` then a `Self` block under `data Dir` | `migrate4/headers` |
@@ -1327,12 +1416,15 @@ the parameter list and is otherwise the same.
 | `given <T: ?Sized> &T -> usize` | `?Sized t => &t -> usize` | `migrate4/given` |
 | `given <'a, 'b: 'a> &'a str -> &'b str -> usize` | `&'a str -> &'b str -> usize where 'b: 'a` | `migrate4/given` |
 | `given <const N: usize> [u8; N] -> u8` | `[u8; N] -> u8` | `migrate4/given` |
-| `given <I: IntoIterator<Item = u64>> I -> u64 where I::IntoIter: Clone` | `IntoIterator (Item = u64) i => i -> u64 where i::IntoIter: Clone` | `migrate4/given` |
-| an instance for a type declared in another file, a foreign type or a type constructor (`Monad Option`) | a top-level class block, `instance` with the word deleted (#530); a blanket instance, a `given` one or one of no class stays manual | `migrate4/headers` (#789) |
+| `given <I: IntoIterator<Item = u64>> I -> u64 where I::IntoIter: Clone` | `IntoIterator (Item = u64) i => i -> u64 where i.IntoIter: Clone` | `migrate4/given`, after `migrate4/dotted` |
+| an instance for a type declared in another file, a foreign type or a type constructor (`Monad Option`), or of a `* -> *` class of this file over a type it declares (`Monad Parser`) | a top-level class block: the header with `instance` deleted (#530, #779) | `migrate4/headers` (#789, #793) |
+| a blanket instance over a type variable, a `given` header, a top-level block with no class | `Display t => Describe t` at the top level (#782); a clause in place of `given` | **manual**, refused by name |
+| an instance of a class this file declares below the type, or of a class carrying an attribute | move the class above the type, or keep the header | **manual**, refused by name |
 | a body that names a type parameter, `U::from t` | rename it in the body by hand, then rerun | **manual** |
 
-A top-level class block for a type this file declares is `VLT0148`, reserved for the
-crossing; the window does not raise it.
+`instance` is still accepted after batch 10: #527 retires it last, by doc 138's batch row,
+once the manual shapes above have a rewrite. A top-level class block for a type this file
+declares is `VLT0148`, reserved for that retirement and not raised yet.
 
 Fixtures: `crates/voltaic-cli/tests/migrate4/headers/instances.vlt.md` and
 `crates/voltaic-cli/tests/migrate4/given/signatures.vlt.md`, each with its
@@ -1359,8 +1451,11 @@ in the arrow and uncurried in the Rust. `impl`, `dyn` and `fn` become contextual
 | `impl FnOnce(u8) -> u8` | `impl FnOnce (u8 -> u8)` | `migrate4/arrow_type` |
 
 `VLT0136` narrows: an arrow is lowered in a parameter, a result, a field and inside another
-type. A local binding's ascription, `f : (u8 -> u8) = bump`, is still `VLT0136` in the
-window (`crates/voltaic-cli/tests/ui/arrow_in_ascription.vlt.md`).
+type. A local binding's ascription, `f : (u8 -> u8) = bump`, is still `VLT0136`
+(`crates/voltaic-cli/tests/ui/arrow_in_ascription.vlt.md`). The 3.x `fn(a) -> b`,
+`impl Fn(a) -> b` and `dyn Fn(a) -> b` are `VLT0118` (`retired/retired_fn_type.vlt.md`),
+except inside a `given` bound, `F: FnOnce(A) -> B`, which `migrate4/given` cannot yet respell
+(#523).
 
 Fixtures: `crates/voltaic-cli/tests/migrate4/arrow_type/types.vlt.md` and its
 `.migrated.vlt.md`.
@@ -1369,8 +1464,9 @@ Fixtures: `crates/voltaic-cli/tests/migrate4/arrow_type/types.vlt.md` and its
 
 `unsafe` is written only in a `rust` block in Voltaic 4 (ruling Q18), and so are `union`,
 `extern` blocks and `static`. The exported function's `extern "C"` marker stays, since
-nothing in it is unsafe (Q8), and `@unsafe no_mangle` is an attribute and stays. In the
-window the 3.x spellings still build.
+nothing in it is unsafe (Q8), and `@unsafe no_mangle` is an attribute and stays. The 3.x
+spellings are `VLT0118` (`retired/retired_hatch_words.vlt.md`). The four words are not yet
+ordinary identifiers: a binding named `static` is still refused (#524, #527).
 
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
@@ -1396,7 +1492,7 @@ too, by the owner's ruling of 2026-12-28: an early exit becomes the function's r
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
 | `with Console` + block | `do Console` + block | `migrate4/with` |
-| `with v = o.map` + rest | `o.map $ \v ->` + rest indented | `migrate4/with` |
+| `with v = o.map` + rest | `o.map $ v ->` + rest indented | `migrate4/with`, then `migrate4/lambda` drops the backslash it writes |
 | `Some s = e else continue` + rest | `\| e is Some s =` + rest indented | `migrate4/continue` |
 | a ladder whose rows exit, one with `continue` + rest | each `continue` is `()`; rest under `\| _ =` | `migrate4/continue` |
 | `\| c = continue` + rest | `\| c = ()`, rest under `\| _ =` | `migrate4/continue` |
@@ -1415,6 +1511,11 @@ The `return` rewrite (`crates/voltaic-cli/tests/migrate4/return/shapes.vlt.md`, 
 `.migrated.vlt.md`) is held to the tests the same way and runs after `continue`, with
 `voltaic migrate --only return`; it writes the sites it has a shape for and reports each
 one it cannot rewrite as `manual:`, with its line and its class, as `continue` does.
+
+`with` and `continue` are `VLT0118` (`retired/retired_with.vlt.md`,
+`retired/retired_continue.vlt.md`). `return` is still accepted after batch 10: the `return`
+rewrite leaves 219 sites in the compiler's own crates as manual (a value returned out of a
+loop, a `return` inside an expression, and ladder shapes), so #526 refuses it later.
 
 #### Operator declarations, pattern synonyms, `over` and broadcasting are removed (#536)
 
@@ -1473,27 +1574,31 @@ Fixtures: `crates/voltaic-cli/tests/migrate4/shadow_comment.vlt.md` and
 
 #### The keyword list (#527)
 
-The 4.0 keyword list is the one doc 141 §9 proposes and #527 asserts at the release; until
-then it is a proposal, and this table is corrected with #527.
+The 4.0 keyword list is the one doc 141 §9 proposes and #527 asserts at the release. #527
+is still open: the lexer's keyword table has not been cut yet, because the words leaving it
+need contextual handling in the parser, tree-sitter and the editors first. So this table is
+the target, and the last row says which of the retired words batch 10 already refuses.
 
 | | |
 |---|---|
 | keywords | `data` `class` `type` `where` `pub` `import` `module` `test` `rust` `do` `loop` `break` `else` `is` `or` `and` `not` `Self` `true` `false` |
 | contextual words, never reserved | `as` `dyn` `fn` `impl` `mut` (in a type) `from` `raw` `in` `ref` `par` `via` `unit` `pattern` `over` `infix` `infixl` `infixr` `extern` (the export marker) |
-| retired, each `VLT0118` at 4.0.0 | `newtype` `errors` `given` `instance` (the same-file case; the rest with #530) `union` `extern` (the block) `static` `unsafe` `continue` `return` `with` `deriving` `mut` `move` `async` `const`, and the operator `:=` |
+| retired, and `VLT0118` after batch 10 | `newtype` `errors` `union` `extern` (the block) `static` `unsafe` `continue` `with` `move`, and the operator `:=` |
+| retired, still accepted after batch 10 | `instance` and `given` (#523, #527), `return` (#526), `mut` on a binding (#518), `async` (#520), `const` (#521) |
 
-A name that was a keyword in 3.x and is not one in 4.0 (`with`, `static`, `union` and the
-rest) is an ordinary name; a name that becomes a keyword (`and`, `not`) has to be renamed
-by hand (#506's entry).
+`and` and `not` are contextual words in the tree as batch 10 leaves it, not lexer keywords,
+so a binding named `not` is refused by the migrator (#506's entry) rather than by the lexer.
+A word leaving the list is not an ordinary name until #527 cuts the table: a binding named
+`with`, `static` or `union` is still refused.
 
 #### What 4.0 does not change
 
 | Kept | |
 |---|---|
 | the off-side rule, pattern rows, `is`, `else`, `~` | the control surface of 3.0 |
-| `@` attributes, `{x}` interpolation, brace-free `data` | 3.0's spellings |
+| `@` attributes, `{x}` interpolation, brace-free `data` | 3.0's spellings; an attribute's path keeps `::` (`@voltaic::allow unwrap`), and `@!voltaic.edition` may also be dotted |
 | an explicit `&x`, `x@unique`, `x@owned`, a written type | legal everywhere; the inference only stops requiring them |
-| `?` | legal everywhere; propagation by default only makes it unnecessary |
+| `?` where the compiler does not propagate | legal: a statement, an `is` scrutinee, an argument, a bare name. A `?` the compiler would supply itself is the error `VLT0118` (#513) |
 | no clone is ever inserted | a value a by-value call moved is rustc's `E0382`, mapped back with a help |
 | no standard library, no implied dependency | a generated file names nothing outside `core`, `alloc` and `std` unless you name the crate |
 

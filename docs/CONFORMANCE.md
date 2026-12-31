@@ -19,9 +19,9 @@ plan 64 changed its answer.
 
 ## The answer
 
-**Almost — and what is left is the `as` cast.**
+**Yes — no blocking occurrence is left.**
 
-**9 blocking occurrences**, down from 964 — and the construct that was 952 of them is gone. Plan 48 measured macro invocation at 99% of the obstacle and wrote *"spell it, and what remains is the `as` casts below"*; plan 64 spelled it, as `name! \-> e`, and this is what remained.
+**0 blocking occurrences**, down from 964 — and the construct that was 952 of them is gone. Plan 48 measured macro invocation at 99% of the obstacle and wrote *"spell it, and what remains is the `as` casts below"*; plan 64 spelled it, and Voltaic 4 calls a macro the way it calls a function, `name a b` (#510).
 
 That is the whole arc of the measurement in three rows: plan 45 §1.5 **found** the gap and declined to spell it because it needed a surface decision in doc 03; plan 48 **priced** it, which is what made the decision worth taking; plan 64 **took** it. A count is what turned an unreachability note into a priority.
 
@@ -35,13 +35,9 @@ Each is graded `UNREACHABLE` in `docs/GRAMMAR.md`.
 
 | Blocker | Occurrences |
 |---|---:|
-| `as` cast | 9 |
 | Macro definition | 0 |
-| `\|` or-pattern | *not counted* |
 
-**Both remaining gaps are zero**, which is the result doc 02 §4.8 did not expect: `as` casts and `macro_rules!` are real gaps and were never *this* obstacle. Only a count could say so — and the same count is what identified the one that was. This sentence said *four* of five, naming the `as` cast as the exception, which stopped being true when the compiler's own source lost its last cast; and *five*, until issue #44 made `unsafe trait`, `unsafe impl` and `extern "C" fn` reachable.
-
-`\|` or-patterns are **not counted** rather than estimated. The counter is line-based, and no line-based pattern separates a pattern alternative from a bitwise or; a wrong number would be worse than an empty cell.
+**What is left is the one construct Voltaic declines**, `macro_rules!` (doc 03 §23 item 3), which a `rust` block holds. The list used to be longer, and each row left it when a count or a ruling showed it was not this obstacle: macro invocation at plan 64; `unsafe trait`, `unsafe impl` and `extern "C" fn` at issue #44, and a `rust` block in Voltaic 4 (#524); and at the 4.0 regrade (#542) the `as` cast, `PASSTHROUGH` since #133, and the `|` or-pattern, `PASSTHROUGH` since 3.0, whose rows here contradicted the inventory this table says it reads.
 
 ---
 
@@ -54,19 +50,19 @@ Each is graded `UNREACHABLE` in `docs/GRAMMAR.md`.
 | `voltaic-cli` | 37 | 0 | 0% |
 | `voltaic-dap` | 5 | 0 | 0% |
 | `voltaic-diag` | 6 | 0 | 0% |
-| `voltaic-driver` | 117 | 3 | 3% |
+| `voltaic-driver` | 117 | 0 | 0% |
 | `voltaic-emit` | 14 | 0 | 0% |
-| `voltaic-fmt` | 8 | 1 | 12% |
+| `voltaic-fmt` | 8 | 0 | 0% |
 | `voltaic-fuzz` | 2 | 0 | 0% |
-| `voltaic-lattice` | 50 | 1 | 2% |
+| `voltaic-lattice` | 50 | 0 | 0% |
 | `voltaic-lexer` | 12 | 0 | 0% |
 | `voltaic-lift` | 11 | 0 | 0% |
-| `voltaic-lsp` | 14 | 1 | 7% |
+| `voltaic-lsp` | 14 | 0 | 0% |
 | `voltaic-mcp` | 5 | 0 | 0% |
-| `voltaic-parser` | 21 | 1 | 5% |
+| `voltaic-parser` | 21 | 0 | 0% |
 | `voltaic-seed` | 2 | 0 | 0% |
-| `voltaic-ts` | 5 | 1 | 20% |
-| **total** | **326** | **8** | **2%** |
+| `voltaic-ts` | 5 | 0 | 0% |
+| **total** | **326** | **0** | **0%** |
 
 ---
 

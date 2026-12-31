@@ -13,8 +13,8 @@ function's parameters and the binders a pattern row, a loop or a lambda
 introduces are at the depth of the body they guard, so `text = text.trim!` there
 rebinds. A place that is not a bare name (`p.x`, `xs[i]`, `*r`) is always an
 assignment, and `_ = e` discards. A pattern that would assign some names and
-bind others is `VLT0303`. The 3.x `:=` still builds in the window and is
-`VLT0118` at 4.0.0.
+bind others is `VLT0303`. The 3.x `:=` is `VLT0118`, and `voltaic migrate`
+respells it.
 
 A read-modify-write is a compound assignment, `count += 1`, for each of
 `+ - * / % ^ & | << >>`; `voltaic fmt` rewrites `count = count + 1` into it.

@@ -71,7 +71,7 @@ code action on it (*Fill `?cost` with …*) offers what fits, best first:
 | 1 | a local of exactly that type | `total` |
 | 2 | a parameter of exactly that type | `count` |
 | 3 | a function of this file that returns it, applied to the locals and parameters whose types are its arguments' | `(price order)` |
-| 4 | the same from a dependency the file imports, under the path that reaches it | `(probe::parse text)` |
+| 4 | the same from a dependency the file imports, under the path that reaches it | `(probe::parse text)`, a 3.x path: respell it `(probe.parse text)`, since a build refuses `::` with `VLT0118` |
 
 An argument nothing in scope fits is left as a new hole, `(scaled base ?cost2)`,
 and asking again on that hole fills it in turn. Within a rank, a candidate that

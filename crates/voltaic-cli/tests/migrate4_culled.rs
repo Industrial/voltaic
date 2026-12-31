@@ -3,7 +3,8 @@
 //! of a declared operator as the call it lowered to and deletes the
 //! declaration, `synonym` writes each pattern synonym out where it is used and
 //! deletes it, and `over` writes the assignment through the place. Each is gated
-//! on byte-identical Rust.
+//! on byte-identical Rust. The fourth construct, broadcasting, has no rewrite;
+//! `over`'s walk names each broadcast as a manual site instead.
 //!
 //! The fixtures are `migrate4/culled/<name>.vlt.md`, copies of the examples the
 //! constructs had, and `<name>.migrated.vlt.md` the expected text.
@@ -74,4 +75,31 @@ fn a_pattern_synonym_is_written_out_where_it_is_used() {
 #[test]
 fn over_becomes_the_assignment_through_the_place() {
   migrates("over", OVER_ASSIGN, "over (");
+}
+
+#[test]
+fn a_broadcast_is_named_as_manual_and_left_as_written() {
+  let path = fixture("broadcast.vlt.md");
+  let page = read(&path);
+  let outcome = migrate_text(&path, &page, &[OVER_ASSIGN], no_sidecar);
+  assert_eq!(outcome.stopped, None);
+  assert_eq!(outcome.text, page, "nothing is rewritten");
+  let lines: Vec<Option<usize>> = outcome
+    .manual
+    .iter()
+    .map(|(rewrite, site)| {
+      assert_eq!(*rewrite, "over");
+      assert!(
+        site.reason.starts_with("manual: a broadcast"),
+        "{}",
+        site.reason
+      );
+      site.line
+    })
+    .collect();
+  assert_eq!(
+    lines,
+    [Some(11), Some(14)],
+    "one site per broadcast, at its line"
+  );
 }

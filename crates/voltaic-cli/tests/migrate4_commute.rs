@@ -14,11 +14,10 @@
 //! the single run's refusal.
 //!
 //! The fixtures are `migrate4/commute/<row>.vlt.md`, each saying in its prose what
-//! the order protects. Three rows have no test: `propagate_default` is batch 10's
-//! and `return` is decided after #513's re-census (doc 142 §3.1), so neither
-//! rewrite exists yet, and the rows `propagate` then `propagate_default` and
-//! `propagate` then `return` wait for them. `shadow_rename` then `return` waits
-//! for `return` the same way; its `continue` half is tested.
+//! the order protects; `propagate` then `propagate_default` reads `propagate`'s own
+//! fixture. Two rows have no test yet: `propagate` then `return` and
+//! `shadow_rename` then `return`, which `return` (now outside the pass, after
+//! `continue`) still needs fixtures for; `shadow_rename`'s `continue` half is tested.
 
 use std::path::{Path, PathBuf};
 
@@ -277,4 +276,40 @@ fn lambda_before_with() {
     "with",
     &["lambda", "with"],
   );
+}
+
+/// Run first, `propagate_default` finds no attribute and changes nothing, and
+/// `propagate` then writes the attribute that nothing deletes, which the 4.0
+/// compiler refuses: the order matters.
+#[test]
+fn propagate_before_propagate_default() {
+  let (stated, reversed) = differs("propagate/calls.vlt.md", "propagate", "propagate_default");
+  assert!(
+    !stated.contains("@!voltaic::propagate"),
+    "the attribute is gone"
+  );
+  assert!(
+    reversed.contains("@!voltaic::propagate"),
+    "the attribute stays"
+  );
+}
+
+/// `headers` writes the class path of a moved instance with `.`, so a full run
+/// leaves no `::` for batch 10's refusal to find (#505).
+#[test]
+fn dotted_before_headers() {
+  commutes(
+    "commute/dotted_headers.vlt.md",
+    "dotted",
+    "headers",
+    &["dotted", "headers"],
+  );
+  let (stated, _) = both_orders("commute/dotted_headers.vlt.md", "dotted", "headers");
+  assert!(
+    stated.text.contains("\n  std.fmt.Display\n"),
+    "{}",
+    stated.text
+  );
+  let code = stated.text.split("```voltaic").nth(1).unwrap_or_default();
+  assert!(!code.contains("::"), "{code}");
 }

@@ -30,9 +30,10 @@ behind.
 green before `grammar.js` knew `>>>`, because a flat alternation accepts `>>`
 then `>` with no error node.
 
-**A precedence can intercept a rule you read correctly.** `instance Convert f64
-Meters` plainly parses by the instance rule, and is still rejected, because the
-constraint rule's `prec(1)` matches `Convert f64` first and then fails wanting
+**A precedence can intercept a rule you read correctly.** The 3.x header
+`instance Convert f64 Meters` plainly parsed by the instance rule, and was still
+rejected, because the
+constraint rule's `prec(1)` matched `Convert f64` first and then failed wanting
 `=>`. Declaring a conflict does not fix that — `tree-sitter generate` reports
 such a conflict as *"unnecessary"* when a precedence already decides, which
 reads like reassurance and is the opposite.

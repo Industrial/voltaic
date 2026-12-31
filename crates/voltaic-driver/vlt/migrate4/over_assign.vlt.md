@@ -12,7 +12,10 @@ only the sidecar shows: Lattice reads the assignment as a write to its place and
 `OVER_ASSIGN` is the registry's entry and `over_rewrite` its run. It rewrites the uses from
 the last to the first, so the spans before each still hold. A place that is not one name
 or a path of fields would be evaluated twice by the assignment, so a file with one is
-refused as manual.
+refused as manual. The census's fourth removal, the broadcast operators, has no rewrite,
+since its Rust was chosen from its operands' types; the same walk finds each one, and the
+run names it as a manual site (`broadcast_left`) rather than leaving the file looking
+migrated with a spelling the compiler refuses.
 
 ```voltaic
 import std.cell.RefCell
@@ -46,7 +49,9 @@ over_rewrite _path text = 'done
     program = parsed
     sites : RefCell (Vec Expr) = RefCell.new $ Vec.new!
     rewrite_program (&mut program) (Pass.Culled $ &sites)
-    overs : Vec Expr = (sites.into_inner!.into_iter!.filter (e -> e is Expr.Over { .. })).collect!
+    found : Vec Expr   = sites.into_inner!
+    left : Vec Refusal = ((found.iter!.filter (e -> e is Expr.Binary { .. })).map (e -> broadcast_left text (e.span!.0))).collect!
+    overs : Vec Expr   = (found.into_iter!.filter (e -> e is Expr.Over { .. })).collect!
     overs.sort_by_key (e -> e.span!)
     current = text.to_string!
     it = overs.iter!.rev!
@@ -59,8 +64,13 @@ over_rewrite _path text = 'done
         break 'done Err (Refusal
           line: Some $ ((text.split_at at).0.matches '\n').count! + 1
           reason: "manual: `over` through a place that is not a name or a path of fields; bind the place first, then assign through it".to_string!)
-    Ok (Rewritten text: current renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+    Ok (Rewritten text: current renames: Vec.new! dropped: Vec.new! manual: left)
   | _                                                            = Err (Refusal line: None reason: "the file does not parse, so its `over` cannot be found".to_string!)
+
+broadcast_left : &str -> usize -> Refusal
+broadcast_left text at = Refusal
+  line: Some $ ((text.split_at at).0.matches '\n').count! + 1
+  reason: "manual: a broadcast operator (`.+ .- .* ./`) is removed in Voltaic 4 and has no rewrite, since its Rust was chosen from its operands' types: write the iteration it stood for, `xs.iter!.zip ys.iter!` mapped with the operator over two collections, or a map with the scalar over one (#536)".to_string!
 ```
 
 `over_assigned` writes one use. `over_place` is a name or a path of fields, the places an

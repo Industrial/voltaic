@@ -22,9 +22,9 @@ instance_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<InstanceDecl, Pars
 instance_body : &mut Parser -> Vec<Trivia> -> usize -> Result<InstanceDecl, ParseError> ! fail ParseError + mut bound + mut decl + mut depth + mut found + mut i + mut inferred + mut scanning + mut ty + panic + diverge @ p owned, leading owned, start owned
 walk_member_for_tails : &ClassMember -> &mut Vec<ParseError> -> () @ member shared, problems shared
 hash vh1:038f347feb48851724d116eb8890299cb256fbbff1d44b5baf80e2b6e04ecfb5 ClassBody
-hash vh1:9c0a7170c11d8dc95426b15bb3d7d924fe6a0d042dc6ea358acac638cc2e1c82 class_body
-hash vh1:d2edc9075458685280efd9cef191323be2760dbfd1f8db9c61a7a6a4c5536938 class_decl
-hash vh1:eeb09c22361a846c193a217d0df1146fcc510df78acebc924bc956f43dfc949b class_member
+hash vh1:35bda82358650232093d540b357aa2e00aa75c751de9d30bd5207c1a04899121 class_body
+hash vh1:4f730b647c2ef5f26b204439a8191bee36636b3d749203637817aacd66a3390b class_decl
+hash vh1:f1a7c7de66dffe9580301e805e000c6f6a001f3148d08aefc3ef8065a940c528 class_member
 hash vh1:806e3b0dc16c04c62731404cf9cd269a507f095e565c3e1f4e2547db949aa3c7 self_receiver
 hash vh1:8660a00748082df64966b64c5f7dc485366ed55281844c1837b42ffbb9c43ede as_method
 hash vh1:1ce13bc4daceec9395b400437077149e41d9948d0925635935efe31a16206667 sign_member
@@ -32,6 +32,6 @@ hash vh1:a60d9c40e186d05ffc09fada305704b882f81074e58907253c2132e72793f0e4 class_
 hash vh1:861494aae1429221a19605d050a6e460761d6020115996272c5d9008638fe577 constraints
 hash vh1:20eb8d05a9ffcfc94848e97d47f179ad44640a1e3406200a6de87ef3ba3dd7ae given_clause
 hash vh1:c07d20604129589f0dc804de5e84cd1c8f569da7231637d2f672bdffba5172a1 angle_group
-hash vh1:ef8ae8a3309a7774b52bb1d30d60bd83b2de1ad41aa88a23af76062826fe028d instance_decl
-hash vh1:036919741a4ed86cb781441a9ff64dae19b791b9883ec5d612c26fa986a10e37 instance_body
+hash vh1:e31c6a0ab3fc9d3c7943073280efd089a6444b1f48a40093eff072fb75dae015 instance_decl
+hash vh1:8e5c297dfe46e0d69352bedfaf37385113ac71bb2d7f1d304fa0b31ada74f761 instance_body
 hash vh1:35f1db6c854977fb3cb0517208d3558cfccde47936f9b32953eafc79560b3cb9 walk_member_for_tails

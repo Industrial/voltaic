@@ -29,28 +29,12 @@ fn workspace_root() -> PathBuf {
 /// A blocker, and how it looks in Rust source.
 ///
 /// Line-based rather than a parse. §6 of the plan discloses the cost: it is
-/// why `|` or-patterns are not counted at all — no line-based pattern
-/// separates a pattern alternative from a bitwise or — and why the first `as`
-/// count was wrong three times over.
+/// why `|` or-patterns were never counted, and why the first `as` count was
+/// wrong three times over.
 struct Blocker {
   name: &'static str,
   /// Whether this line contains one.
   matches: fn(&str) -> bool,
-}
-
-/// `expr as Type`. An **import** is not a cast, which is the correction the
-/// plan's §1.1 records: `use foo as _;` counted as one until it did not.
-fn is_cast(line: &str) -> bool {
-  let trimmed = line.trim_start();
-  if trimmed.starts_with("use ") || trimmed.starts_with("pub use ") {
-    return false;
-  }
-  line.split(" as ").skip(1).any(|after| {
-    after
-      .trim_start()
-      .trim_start_matches(['&', '*'])
-      .starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
-  })
 }
 
 /// The constructs a Voltaic program cannot express, as `docs/GRAMMAR.md` grades
@@ -66,18 +50,16 @@ fn is_cast(line: &str) -> bool {
 /// cannot be allowed to disagree.
 ///
 /// **`unsafe trait`, `unsafe impl` and `extern "C" fn` left it at issue #44**,
-/// for the same reason: `unsafe class`, `unsafe instance` and the `extern "C"`
-/// signature marker made all three `SUGARED`.
-const BLOCKERS: &[Blocker] = &[
-  Blocker {
-    name: "`as` cast",
-    matches: is_cast,
-  },
-  Blocker {
-    name: "Macro definition",
-    matches: |l| l.contains("macro_rules!"),
-  },
-];
+/// for the same reason, and are `HATCHED` in Voltaic 4 (#524).
+///
+/// **The `as` cast and the `|` or-pattern left it at the 4.0 regrade (#542)**:
+/// `docs/GRAMMAR.md` grades the cast `PASSTHROUGH` since #133 and or-patterns
+/// `PASSTHROUGH` since 3.0, so listing them here made the document contradict
+/// the inventory it says it reads.
+const BLOCKERS: &[Blocker] = &[Blocker {
+  name: "Macro definition",
+  matches: |l| l.contains("macro_rules!"),
+}];
 
 /// `path`'s lines with comments dropped and string bodies blanked.
 fn code_lines(text: &str) -> Vec<String> {
@@ -259,20 +241,25 @@ fn render(root: &Path) -> String {
       None => "**Yes — no blocking occurrence is left.**".to_string(),
     }
   );
+  let figure = if total_hits == 0 {
+    "**The figure is zero, and this document said it never would be.** It read *\"the \
+     figure is not zero and will not be\"* while the table beneath it was zeroes, which \
+     is what a generated number is for and what a written-down prediction is worth. It \
+     can still move"
+  } else {
+    "**The figure is not zero.** It"
+  };
   let _ = writeln!(
     out,
     "**{total_hits} blocking {occurrence}**, down from 964 — and the construct that was 952 \
      of them is gone. Plan 48 measured macro invocation at 99% of the obstacle and wrote \
-     *\"spell it, and what remains is the `as` casts below\"*; plan 64 spelled it, as \
-     `name! \\-> e`, and this is what remained.\n\n\
+     *\"spell it, and what remains is the `as` casts below\"*; plan 64 spelled it, and \
+     Voltaic 4 calls a macro the way it calls a function, `name a b` (#510).\n\n\
      That is the whole arc of the measurement in three rows: plan 45 §1.5 **found** the gap \
      and declined to spell it because it needed a surface decision in doc 03; plan 48 \
      **priced** it, which is what made the decision worth taking; plan 64 **took** it. A \
      count is what turned an unreachability note into a priority.\n\n\
-     **The figure is zero, and this document said it never would be.** It read *\"the \
-     figure is not zero and will not be\"* while the table beneath it was zeroes, which \
-     is what a generated number is for and what a written-down prediction is worth. It \
-     can still move: it is read off `docs/GRAMMAR.md`'s `UNREACHABLE` rows and counted \
+     {figure}: it is read off `docs/GRAMMAR.md`'s `UNREACHABLE` rows and counted \
      over the compiler's own `.vlt`, so any commit introducing one of those constructs \
      raises it.\n\n---\n\n## Blockers\n\nEach is graded \
      `UNREACHABLE` in `docs/GRAMMAR.md`.\n",
@@ -286,18 +273,15 @@ fn render(root: &Path) -> String {
   for (i, blocker) in BLOCKERS.iter().enumerate() {
     let _ = writeln!(out, "| {} | {} |", blocker.name, totals[i]);
   }
-  let _ = writeln!(out, "| `\\|` or-pattern | *not counted* |");
   out.push_str(
-    "\n**Both remaining gaps are zero**, which is the result doc 02 §4.8 did \
-     not expect: `as` casts and `macro_rules!` are real gaps and were never *this* \
-     obstacle. Only a count could say so — and the same count is what identified the \
-     one that was. This sentence said *four* of five, naming the `as` cast as the \
-     exception, which stopped being true when the compiler's own source lost its last \
-     cast; and *five*, until issue #44 made `unsafe trait`, `unsafe impl` and \
-     `extern \"C\" fn` reachable.\n\n\
-     `\\|` or-patterns are **not counted** rather than estimated. The counter is line-based, \
-     and no line-based pattern separates a pattern alternative from a bitwise or; a wrong \
-     number would be worse than an empty cell.\n\n---\n\n## By crate\n\n",
+    "\n**What is left is the one construct Voltaic declines**, `macro_rules!` (doc 03 \
+     §23 item 3), which a `rust` block holds. The list used to be longer, and each row \
+     left it when a count or a ruling showed it was not this obstacle: macro invocation \
+     at plan 64; `unsafe trait`, `unsafe impl` and `extern \"C\" fn` at issue #44, and \
+     a `rust` block in Voltaic 4 (#524); and at the 4.0 regrade (#542) the `as` cast, \
+     `PASSTHROUGH` since #133, and the `|` or-pattern, `PASSTHROUGH` since 3.0, whose \
+     rows here contradicted the inventory this table says it reads.\n\n\
+     ---\n\n## By crate\n\n",
   );
   let _ = writeln!(
     out,

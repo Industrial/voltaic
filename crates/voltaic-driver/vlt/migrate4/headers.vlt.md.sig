@@ -20,4 +20,4 @@ given_clause : &str -> usize -> Result<Vec<String>, Refusal> ! fail Refusal @ li
 member_line_of : &str -> bool -> usize -> Result<String, Refusal> ! fail Refusal @ line shared, local shared, _at shared
 rebuilt : &[&str] -> &[(usize, usize)] -> &[(usize, Vec<String>)] -> &[usize] -> String ! mut i + diverge @ lines shared, removed shared, placed shared, respelled shared
 HEADERS : Rewrite
-hash vh1:e407632f52f356210c6fe7df93a8e6e65c083de032af1dcb6922b746f42ba5e4 HEADERS
+hash vh1:b9957cfff2bed4b8cc5bdc0d14225d9990c075449e2cf4ffbc18ae7223fe5412 HEADERS
