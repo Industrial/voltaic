@@ -203,7 +203,7 @@ main =
   print "{(read_through (&mut 200))}"
   print "{(r#type!)}"
   print "{(raw_pattern!)}"
-  print "{(.len (escaped ()))}"
+  print "{(.len escaped!)}"
   d = rust
     unsafe { abs(-7) }
   print "{d}"

@@ -14,7 +14,7 @@ data Double = Double
 factor (d Double) = 2
 
 scaled : u32 -> u32
-scaled n = n * factor ()
+scaled n = n * factor!
 
 pub doubled : u32 -> u32
 doubled n =

@@ -6,8 +6,8 @@ warning[VLT0717]: this call can fail, and its value goes where either the `Resul
   = help: write `~` before the call to keep the `Result`, or give the payload's type; 3.x propagates it, and from 4.0 this is an error
 
 warning[VLT0717]: this call can fail, and its value goes where either the `Result` or its payload would fit
-  --> propagate_ambiguous.vlt.md:19:18
+  --> propagate_ambiguous.vlt.md:19:14
    |
-19 |   assert_eq! \-> parse a \-> 1
-   |                  ^^^^^^^
+19 |   assert_eq (parse a) 1
+   |              ^^^^^^^
   = help: write `~` before the call to keep the `Result`, or give the payload's type; 3.x propagates it, and from 4.0 this is an error
