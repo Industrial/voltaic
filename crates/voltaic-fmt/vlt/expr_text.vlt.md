@@ -757,8 +757,8 @@ labelled_record expr =
 
 pub(crate) labelled_text : &Expr -> &[FieldInit] -> Option (&Expr) -> usize -> &str -> String
 labelled_text head fields base indent source =
-  name    = expr_text head 0 indent source
-  mut one = name.clone!
+  name = expr_text head 0 indent source
+  one  = name.clone!
   it = fields.iter!
   loop
     Some field = it.next! else break

@@ -671,11 +671,11 @@ root_name _ = None
 root_path : &Expr -> Option (Vec String)
 root_path (Expr.Ident name) = Some $ vec $ name.text.clone!
 root_path (Expr.Field { recv, name, .. }) =
-  mut path = root_path recv
+  path = root_path recv
   path.push name.text.clone!
   Some path
 root_path (Expr.Index { recv, .. }) =
-  mut path = root_path recv
+  path = root_path recv
   path.push INDEXED.to_string!
   Some path
 root_path (Expr.Paren { inner, .. }) = ~root_path inner

@@ -231,7 +231,7 @@ overlong text inner =
     last.len! + 1 > MAX_WIDTH and inner + body <= MAX_WIDTH
   | _                           = false
 
-pub(crate) const MAX_WIDTH : usize = 100
+pub(crate) MAX_WIDTH : usize = 100
 ```
 
 `catch_fallback` writes a `catch` fallback. `emit_comprehension` writes a list
@@ -681,7 +681,7 @@ one_line_if condition then_block else_block indent =
     | text.len! > SINGLE_LINE_IF_ELSE_MAX_WIDTH or text.contains '\n' = None
     | _                                                               = Some text
 
-pub(crate) const SINGLE_LINE_IF_ELSE_MAX_WIDTH : usize = 50
+pub(crate) SINGLE_LINE_IF_ELSE_MAX_WIDTH : usize = 50
 ```
 
 `emit_stmt` writes one statement with its comments, marking its span so its lines map back

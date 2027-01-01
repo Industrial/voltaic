@@ -216,17 +216,17 @@ generics target constraints =
     | blanket target constraints = vec target.head.text.as_str!
     | _                          = Vec.new!
   vars : Vec (&str) = (head.into_iter!.chain target.vars!).collect!
-  | vars.is_empty! =
-    return String.new!
-  params : Vec String = (vars.iter!.map (v ->
-    bounds : Vec (&str) = ((constraints.iter!.filter (c -> c.var.text == *v)).map (c -> c.trait_name.text.as_str!)).collect!
-    name = TypeApp.rust_name v
-    | bounds.is_empty! = name
-    | _                =
-      joined = bounds.join " + "
-      format "{name}: {joined}")).collect!
-  joined = params.join ", "
-  format "<{joined}>"
+  | vars.is_empty! = String.new!
+  | _              =
+    params : Vec String = (vars.iter!.map (v ->
+      bounds : Vec (&str) = ((constraints.iter!.filter (c -> c.var.text == *v)).map (c -> c.trait_name.text.as_str!)).collect!
+      name = TypeApp.rust_name v
+      | bounds.is_empty! = name
+      | _                =
+        joined = bounds.join " + "
+        format "{name}: {joined}")).collect!
+    joined = params.join ", "
+    format "<{joined}>"
 
 pub(crate) blanket : &TypeApp -> &[Constraint] -> bool
 blanket target constraints = target.args.is_empty! and constraints.iter!.any (c -> c.var.text == target.head.text)

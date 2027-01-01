@@ -16,9 +16,9 @@ import crate.signature.{capture_type, field_arrow}
 import crate.support.{PREFIX_POWER, binary_power}
 import crate.token.{member_name, names_given, reserved_given, rust_hatch, rust_string_body, unbrace}
 
-pub(crate) const ABOVE_AND_AND : u8 = 10
-pub(crate) const IS_POWER : u8 = 11
-pub(crate) const CAST_POWER : u8 = 24
+pub(crate) ABOVE_AND_AND : u8 = 10
+pub(crate) IS_POWER : u8 = 11
+pub(crate) CAST_POWER : u8 = 24
 
 pub(crate) application : &mut Parser -> Result Expr ParseError
 application p = 'done
@@ -461,7 +461,7 @@ is_bang_call e = 'done
 lambda, a block form or a name.
 
 ```voltaic
-pub(crate) const MODE_NAMES : &[&str] = &["clone", "owned", "shared", "unique"]
+pub(crate) MODE_NAMES : &[&str] = &["clone", "owned", "shared", "unique"]
 
 glued_mode : &Parser -> Option Ident
 glued_mode p =

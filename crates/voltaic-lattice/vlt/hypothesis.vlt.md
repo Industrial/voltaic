@@ -388,7 +388,7 @@ range_of binder source =
 
 counted : &str -> &Expr -> &Block -> &[String] -> Vec String
 counted binder source body steady =
-  mut inner = steady.to_vec!
+  inner = steady.to_vec!
   | (range_of binder source).is_none! = inner
   | _                                 =
     inner.push binder.to_string!

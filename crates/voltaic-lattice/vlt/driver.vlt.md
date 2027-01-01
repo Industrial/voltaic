@@ -280,7 +280,7 @@ pending t =
     | beneath t is Some (Ty.Hole _) = true
     | _                             = false
 
-pub(crate) const NUMERIC : [&str; 14] = ["i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "f32", "f64"]
+pub(crate) NUMERIC : [&str; 14] = ["i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "f32", "f64"]
 
 holds_shape : &Ty -> &Ty -> bool
 holds_shape resolved shape =
@@ -451,7 +451,7 @@ derefs left right =
   | left is Ty.Con { name = one, .. } and right is Ty.Con { name = other, .. } = DEREFS.iter!.any (pair -> pair.0 == one.as_str! and pair.1 == other.as_str! or pair.0 == other.as_str! and pair.1 == one.as_str!)
   | _                                                                          = false
 
-const DEREFS : [(&str, &str); 4] = [("String", "str"), ("PathBuf", "Path"), ("OsString", "OsStr"), ("CString", "CStr")]
+DEREFS : [(&str, &str); 4] = [("String", "str"), ("PathBuf", "Path"), ("OsString", "OsStr"), ("CString", "CStr")]
 
 pub arrow_of : &[Ty] -> &Ty -> Ty
 arrow_of args result =

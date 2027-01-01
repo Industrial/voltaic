@@ -198,7 +198,7 @@ chain receiver segments base =
       out.push_str segment
     out
 
-pub(crate) const CHAIN_WIDTH : usize = 60
+pub(crate) CHAIN_WIDTH : usize = 60
 
 pub(crate) closure : &[String] -> &str -> String
 closure params body =
@@ -475,7 +475,7 @@ field_value f indent =
   | &f.value is Some e = emit_expr (unparen e) indent
   | &f.value is None   = voltaic_ast.rust_word $ &f.name.text
 
-pub(crate) const FN_CALL_WIDTH : usize = 60
+pub(crate) FN_CALL_WIDTH : usize = 60
 ```
 
 `macro_call` writes a macro call, folding a printing macro's string literal and its

@@ -285,8 +285,8 @@ marker and `resolve_origin` reads it back, and the sink strips the markers as it
 text in.
 
 ```voltaic
-pub(crate) const LINE_ORIGIN : char = '\u{E000}'
-pub(crate) const LINE_ORIGIN_END : char = '\u{E001}'
+pub(crate) LINE_ORIGIN : char = '\u{E000}'
+pub(crate) LINE_ORIGIN_END : char = '\u{E001}'
 
 pub(crate) line_origin : usize -> usize -> String
 line_origin at breaks = format "{LINE_ORIGIN}{at}:{breaks}{LINE_ORIGIN_END}"
@@ -320,7 +320,7 @@ test "a body line resolves to its first non-space"
   assert_eq (resolve_origin "x {{ a\n    b\n}}" "2:2") (Some 12)
   assert_eq (resolve_origin "x {{ a" "2:1") None
 
-pub(crate) const RUST_INDENT : usize = 4
+pub(crate) RUST_INDENT : usize = 4
 ```
 
 `Sink` holds the output, the source text, the span currently being emitted, and one origin

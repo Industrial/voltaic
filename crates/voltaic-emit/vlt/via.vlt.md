@@ -11,7 +11,7 @@ import voltaic_ast.{ConstructorFields, DataDecl}
 import crate.binding.member_word
 import crate.sink.{RUST_INDENT, pad}
 
-pub(crate) const COMPARISONS : &[&str] = &["PartialEq", "Eq", "PartialOrd", "Ord", "Hash"]
+pub(crate) COMPARISONS : &[&str] = &["PartialEq", "Eq", "PartialOrd", "Ord", "Hash"]
 
 pub(crate) delegations : &DataDecl -> Vec (String, String)
 delegations d =

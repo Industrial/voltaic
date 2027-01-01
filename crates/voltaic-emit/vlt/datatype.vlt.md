@@ -44,7 +44,7 @@ declaration's derives: the written ones, or those its field types allow, and `is
 says whether a type is `Copy`.
 
 ```voltaic
-pub(crate) const ALL_DERIVES : &[&str] = &["Debug", "Clone", "Copy", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash"]
+pub(crate) ALL_DERIVES : &[&str] = &["Debug", "Clone", "Copy", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash"]
 
 pub(crate) supported : &str -> Option (Vec (&'static str))
 supported text =
@@ -593,6 +593,6 @@ emit_record head fields rest indent =
         text.push_str (&format "{close_pad}}}")
         text
 
-pub(crate) const STRUCT_LIT_WIDTH : usize = 18
-pub(crate) const STRUCT_VARIANT_WIDTH : usize = 34
+pub(crate) STRUCT_LIT_WIDTH : usize = 18
+pub(crate) STRUCT_VARIANT_WIDTH : usize = 34
 ```

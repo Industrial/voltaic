@@ -29,7 +29,7 @@ format_keeping_ladders program source = format_with program source true
 
 format_with : &Program -> &str -> bool -> String
 format_with program source kept =
-  mut table = (ArityTable.from_items $ &program.items).labelled $ &program.labels
+  table = (ArityTable.from_items $ &program.items).labelled $ &program.labels
   table.keeps_ladders = kept
   table.source = source.to_string!
   _arity   = ArityScope.enter table

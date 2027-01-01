@@ -344,7 +344,7 @@ test "maps tokens to their operators"
   assert_eq ((binary_power $ &TokenKind.Plus).map (pair -> pair.0)) (Some BinaryOp.Add)
   assert_eq ((binary_power $ &TokenKind.DotDot).map (pair -> pair.0)) (Some BinaryOp.Range) "`..` is exclusive (doc 03 §4.2)"
 
-pub(crate) const PREFIX_POWER : u8 = 25
+pub(crate) PREFIX_POWER : u8 = 25
 ```
 
 A contextual word read as its construct where the grammar wanted a name is `VLT0114`
@@ -403,7 +403,7 @@ parse_seeded toks src_len seeds =
     message = format "this input nests brackets {deepest} deep, and the limit is {MAX_NESTING}: deeper than that overflows the parser's stack"
     Err $ vec (ParseError code: Code.NestingTooDeep message: message span: (0, 0) help: None)
   | _                     =
-    mut reserved = reserved_prefix_uses toks
+    reserved = reserved_prefix_uses toks
     reserved.extend (retired_self_uses toks)
     | not reserved.is_empty! = Err reserved
     | _                      =

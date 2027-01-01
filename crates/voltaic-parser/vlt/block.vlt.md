@@ -503,8 +503,8 @@ matches_every_element _ = true
 
 pub(crate) qualifiers : &mut Parser -> Result (Vec Qualifier) ParseError
 qualifiers p =
-  start     = p.peek_span!.0
-  mut found = Vec.new!
+  start = p.peek_span!.0
+  found = Vec.new!
   loop
     named =
       | p.peek!.kind is TokenKind.Ident _ = true
