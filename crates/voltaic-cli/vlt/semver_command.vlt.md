@@ -29,30 +29,43 @@ pub(crate) data SemverArgs
   pub(crate) json     bool
 
 pub(crate) parse_semver_args : &[String] -> Result SemverArgs String
-parse_semver_args args = 'done
+parse_semver_args args =
   inputs   = Vec.new!
   base     = None
   declared = None
   json     = false
   mut it   = args.iter!
+
+  bad : Option String = None
   loop
     Some arg = it.next! else break
     | arg == "--json"     =
       json = true
     | arg == "--base"     =
-      Some revision = it.next! else break 'done Err $ "error: `--base` needs a git revision".to_string!
-      base = Some $ revision.clone!
+      | it.next! is Some revision =
+        base = Some $ revision.clone!
+      | _                         =
+        bad = Some $ "error: `--base` needs a git revision".to_string!
+        break
     | arg == "--check"    =
-      Some word = it.next! else break 'done Err $ "error: `--check` needs the declared bump: major, minor, patch or none".to_string!
-      Some bump = bump_of word else break 'done Err $ format "error: `{word}` is not a bump; declare major, minor, patch or none"
-      declared = Some bump
+      | it.next! is Some word =
+        | bump_of word is Some bump =
+          declared = Some bump
+        | _                         =
+          bad = Some $ format "error: `{word}` is not a bump; declare major, minor, patch or none"
+          break
+      | _                     =
+        bad = Some $ "error: `--check` needs the declared bump: major, minor, patch or none".to_string!
+        break
     | arg.starts_with '-' =
       help = usage!
-      break 'done Err $ format "error: unknown flag `{arg}`\n\n{help}"
+      bad  = Some $ format "error: unknown flag `{arg}`\n\n{help}"
+      break
     | _                   = inputs.push (PathBuf.from arg)
   wanted =
     | base.is_some! = 1
     | _             = 2
+  | bad is Some message                     = Err message
   | inputs.len! != wanted and base.is_some! = Err $ "error: `semver --base <revision>` takes one directory of sources".to_string!
   | inputs.len! != wanted                   = Err $ "error: semver compares two directories of interface files, the old then the new".to_string!
   | _                                       = Ok (SemverArgs inputs: inputs base: base declared: declared json: json)
@@ -81,7 +94,7 @@ refused.
 
 ```voltaic
 pub(crate) semver_command : &[String] -> Result () String
-semver_command args = 'done
+semver_command args =
   parsed = parse_semver_args args
   sides =
     | &parsed.base is Some revision = (~regenerated_sides revision $ &parsed.inputs[0])?
@@ -94,10 +107,9 @@ semver_command args = 'done
   | short =
     declared = bump_word $ parsed.declared.unwrap_or Bump.Nothing
     needed   = bump_word answer_of
-    | parsed.json =
-      break 'done Err $ String.new!
-    break 'done Err $ format "error: this change needs a {needed} release, and {declared} was declared"
-  Ok ()
+    | parsed.json = Err $ String.new!
+    | _           = Err $ format "error: this change needs a {needed} release, and {declared} was declared"
+  | _     = Ok ()
 ```
 
 `printed` writes one line per finding with the fact's text before and after, then the

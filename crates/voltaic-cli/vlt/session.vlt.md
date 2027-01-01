@@ -141,34 +141,35 @@ pub(crate) data Session
     out
 
   pub(crate) compile : &str -> Result (PathBuf, String) String
-  compile expression = 'done
+  compile expression =
     text     = it.source expression
     path     = dir.join "session.vlt"
     program  = (voltaic_parser.parse_source $ &text).map_err (failure -> it.told (diagnose (Path.new SHOWN) (&text) (&failure)))
     analysis = voltaic_driver.analyse_at (&mut program) (&path)
-    | not analysis.open.is_empty! =
-      break 'done Err $ it.told (voltaic_driver.refusals (Path.new SHOWN) (&text) analysis.open.as_slice!)
-    row = main_row $ &program
-    hide_value $ &mut program
-    scope   = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
-    emitted = voltaic_emit.emit_with_map (&program) (&text) SHOWN
-    drop scope
-    vrs       = dir.join "session.vrs"
-    vrs_shown = vrs.display!.to_string!
-    ((std.fs.write (&path) (&text)).map_err (e -> format "error: cannot write the session: {e}"))?
-    ((std.fs.write (&vrs) (&emitted.0)).map_err (e -> format "error: cannot write {vrs_shown}: {e}"))?
-    built  = it.run_compiler (&vrs)
-    binary = built.0
-    out    = built.1
-    | out.status.success! =
-      break 'done Ok (binary, row)
-    stderr = String.from_utf8_lossy $ &out.stderr
-    messages : Vec RustcMessage = ((stderr.lines!.filter_map RustcMessage.parse).filter (m -> m.path.ends_with "session.vrs")).collect!
-    | messages.is_empty! =
-      trimmed = stderr.trim_end!
-      break 'done Err $ format "error: the session did not build:\n{trimmed}"
-    diagnostics : Vec voltaic_diag.Diagnostic = ((messages.iter!.filter (m -> m.is_error!)).map (m -> remap m (&emitted.1) SHOWN (&text) (&vrs_shown) (&emitted.0))).collect!
-    Err $ it.told diagnostics
+    | not analysis.open.is_empty! = Err $ it.told (voltaic_driver.refusals (Path.new SHOWN) (&text) analysis.open.as_slice!)
+    | _                           =
+      row = main_row $ &program
+      hide_value $ &mut program
+      scope   = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
+      emitted = voltaic_emit.emit_with_map (&program) (&text) SHOWN
+      drop scope
+      vrs       = dir.join "session.vrs"
+      vrs_shown = vrs.display!.to_string!
+      ((std.fs.write (&path) (&text)).map_err (e -> format "error: cannot write the session: {e}"))?
+      ((std.fs.write (&vrs) (&emitted.0)).map_err (e -> format "error: cannot write {vrs_shown}: {e}"))?
+      built  = it.run_compiler (&vrs)
+      binary = built.0
+      out    = built.1
+      | out.status.success! = Ok (binary, row)
+      | _                   =
+        stderr = String.from_utf8_lossy $ &out.stderr
+        messages : Vec RustcMessage = ((stderr.lines!.filter_map RustcMessage.parse).filter (m -> m.path.ends_with "session.vrs")).collect!
+        | messages.is_empty! =
+          trimmed = stderr.trim_end!
+          Err $ format "error: the session did not build:\n{trimmed}"
+        | _                  =
+          diagnostics : Vec voltaic_diag.Diagnostic = ((messages.iter!.filter (m -> m.is_error!)).map (m -> remap m (&emitted.1) SHOWN (&text) (&vrs_shown) (&emitted.0))).collect!
+          Err $ it.told diagnostics
 
   pub(crate) run_compiler : &Path -> Result (PathBuf, Output) String
   run_compiler vrs =
@@ -187,24 +188,24 @@ pub(crate) data Session
       Ok (binary, out)
 
   pub(crate) evaluate : &str -> Result Answer String
-  evaluate expression = 'done
+  evaluate expression =
     built  = it.compile expression
     report = dir.join "report"
     _gone  = (std.fs.remove_file $ &report).ok!
     status = ((Command.new $ &built.0).env "VOLTAIC_EVAL_REPORT" (&report)).status!
     ran    = status.map_err (e -> format "error: cannot run the compiled input: {e}")
-    | not ran.success! =
-      break 'done Err $ format "error: the input did not finish: {ran}"
-    text = (std.fs.read_to_string $ &report).map_err (e -> format "error: the input finished without reporting its value: {e}")
-    (Answer.read (&text) built.1).ok_or_else (-> "error: the input's report is malformed".to_string!)
+    | not ran.success! = Err $ format "error: the input did not finish: {ran}"
+    | _                =
+      text = (std.fs.read_to_string $ &report).map_err (e -> format "error: the input finished without reporting its value: {e}")
+      (Answer.read (&text) built.1).ok_or_else (-> "error: the input's report is malformed".to_string!)
 
   pub(crate) define : &mut Self -> &str -> Result (Vec String) String
-  define definition = 'done
+  define definition =
     definitions.push definition.to_string!
     | it.compile "()" is Err message =
       _dropped = definitions.pop!
-      break 'done Err message
-    Ok $ judgements (&it.source "()") $ definition
+      Err message
+    | _                                = Ok $ judgements (&it.source "()") $ definition
 
   pub(crate) bind : &mut Self -> &str -> &str -> Result Answer String
   bind name value =
@@ -386,21 +387,21 @@ pub(crate) data Options
   pub(crate) standalone bool
 
   pub(crate) take : &mut Self -> &[String] -> usize -> Result usize String
-  take args i = 'done
+  take args i =
     flag = args[i].as_str!
     | flag == "--no-project"                                           =
       standalone = true
-      break 'done Ok 1
-    | flag != "--load" and flag != "--session" and flag != "--project" =
-      break 'done Ok 0
-    Some value = args.get (i + 1) else break 'done Err $ format "error: `{flag}` needs a path"
-    path = PathBuf.from value
-    | flag == "--load"    = loads.push path
-    | flag == "--session" =
-      session = Some path
-    | _                   =
-      project = Some path
-    Ok 2
+      Ok 1
+    | flag != "--load" and flag != "--session" and flag != "--project" = Ok 0
+    | args.get (i + 1) is Some value                                   =
+      path = PathBuf.from value
+      | flag == "--load"    = loads.push path
+      | flag == "--session" =
+        session = Some path
+      | _                   =
+        project = Some path
+      Ok 2
+    | _                                                                = Err $ format "error: `{flag}` needs a path"
 
   pub(crate) open : &Self -> Result Session String
   open =

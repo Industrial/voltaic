@@ -4,7 +4,7 @@ bump_word : Bump -> &str @ bump shared
 bump_of : &str -> Option<Bump> ! none @ text shared
 finding : Bump -> &str -> &str -> &str -> &str -> &str -> Finding @ bump owned, rule owned, file shared, name shared, was shared, now shared
 verdict : &[Finding] -> Bump @ found shared
-compare_sets : &[(String, Interface)] -> &[(String, Interface)] -> Result<Vec<Finding>, String> ! fail String + mut count + mut depth + mut i + mut less + mut more + diverge @ before shared, after shared
+compare_sets : &[(String, Interface)] -> &[(String, Interface)] -> Result<Vec<Finding>, String> ! fail String + mut count + mut depth + mut i + mut less + mut more + mut refusal + diverge @ before shared, after shared
 compare_interfaces : &str -> &Interface -> &Interface -> Vec<Finding> ! mut count + mut depth + mut i + mut less + mut more + diverge @ file shared, was shared, now shared
 judgements : &str -> &Interface -> &Interface -> Vec<Finding> ! mut count + mut depth + mut i + mut less + mut more + diverge @ file shared, was shared, now shared
 judgement_changes : &str -> &str -> &str -> &str -> Vec<Finding> ! mut count + mut depth + mut i + mut less + mut more + diverge @ file shared, name shared, before shared, after shared
@@ -36,6 +36,6 @@ hash vh1:762853df42304af3fb7b1185fd491db556d5985c0a1b498c5d0b69317b193cc3 bump_o
 hash vh1:cab1ebdc9d4daa74efcbc9c58b4621512f374ba471a1a8320f4709584eda2050 Finding
 hash vh1:d358eadb00ae5cf2b81ce9315f2df544cec20f08e306a06e2d1c1513af86707b finding
 hash vh1:42d850c914f292b98f0523b0f767b51cade711717edede9f643582117364b25b verdict
-hash vh1:ecf3ae783e025d53acfb9df4ba78a565c4a4dee4dbaf64c507833a5c885f914b compare_sets
+hash vh1:384d6f6cdc325ff8b93c572f83ee1efae13a6bf760e2c6f7d76455b0fa87d944 compare_sets
 hash vh1:2f38f4337eba42ef919a37e59aca07c9051c272faba037c084daa8eef8948dc8 compare_interfaces
 hash vh1:b6dda4fea345dd29b6d78b0c2bf8f641ad3149a90e6b9dc062a6cd44bbe9d698 arity

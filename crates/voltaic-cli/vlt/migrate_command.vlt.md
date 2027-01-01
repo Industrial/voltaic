@@ -73,7 +73,7 @@ names, and with `--json` writes one entry per file.
 
 ```voltaic
 pub(crate) migrate_command : &[String] -> Result () String
-migrate_command args = 'done
+migrate_command args =
   parsed = parse_migrate_args args
   files  = sources $ &parsed.inputs
   | files.is_empty!                                                                                                                                                              = Err $ String.from "error: migrate found no .vlt, .vlt.md or .sdx under the paths it was given"
@@ -169,9 +169,8 @@ migrate_command args = 'done
       untouched   = turned_away - counted.1
       | counted.1 == 0 = print "{counted.0} written, {untouched} refused and left untouched"
       | _              = print "{counted.0} written, {untouched} refused and left untouched, {counted.1} partly migrated (written up to the rewrite that refused)"
-      | refused.is_empty! =
-        break 'done Ok ()
-      Err $ format "error: not migrated: {turned_away}"
+      | refused.is_empty! = Ok ()
+      | _                 = Err $ format "error: not migrated: {turned_away}"
 ```
 
 `written_and_partly` counts the files from their entries: one written with nothing refused,
@@ -745,14 +744,7 @@ recorded_gate path migrated strict original =
     | _                                   = Err $ String.from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated; pass `--original <the voltaic binary of the release it was written for>` (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree) to build it"
 
 pub(crate) recorded_beside : &Path -> Option PathBuf
-recorded_beside path = 'done
-  it = ["xrs", "vrs"].into_iter!
-  loop
-    Some extension = it.next! else break
-    candidate = path.with_extension extension
-    | candidate.is_file! =
-      break 'done Some candidate
-  None
+recorded_beside path = (["xrs", "vrs"].into_iter!.map (extension -> path.with_extension extension)).find (candidate -> candidate.is_file!)
 ```
 
 `replace` writes a file through a temporary beside it and a rename, so a failed write
@@ -802,18 +794,18 @@ uncrossed : &[PathBuf] -> Vec PathBuf -> Vec PathBuf
 uncrossed inputs files = (files.into_iter!.filter (f -> inputs.contains f or not crossed f)).collect!
 
 pub(crate) crossed : &Path -> bool
-crossed path = 'done
-  full = path.canonicalize!.unwrap_or_else (_ -> path.to_path_buf!)
+crossed path =
+  full   = path.canonicalize!.unwrap_or_else (_ -> path.to_path_buf!)
+  answer = false
   it = full.ancestors!
   loop
     Some dir = it.next! else break
     | (std.fs.read_to_string $ dir.join "seed/GENERATION") is Ok listed =
-      Ok rest = full.strip_prefix dir else break 'done false
-      parts : Vec String = (rest.components!.map (c -> c.as_os_str!.to_string_lossy!.to_string!)).collect!
-      | parts.len! < 3 or parts[0] != "crates" =
-        break 'done false
-      break 'done listed.lines!.any (line -> crossed_row line $ &parts[1])
-  false
+      | full.strip_prefix dir is Ok rest =
+        parts : Vec String = (rest.components!.map (c -> c.as_os_str!.to_string_lossy!.to_string!)).collect!
+        answer             = parts.len! >= 3 and parts[0] == "crates" and listed.lines!.any (line -> crossed_row line $ &parts[1])
+      break
+  answer
 
 crossed_row : &str -> &str -> bool
 crossed_row line name =
@@ -835,7 +827,7 @@ sdx_note path =
 
 ```voltaic
 pub(crate) parse_migrate_args : &[String] -> Result MigrateArgs String
-parse_migrate_args args = 'done
+parse_migrate_args args =
   inputs         = Vec.new!
   dry_run        = false
   simplify       = false
@@ -859,6 +851,7 @@ parse_migrate_args args = 'done
   crates         = Vec.new!
   wants_crates   = false
 
+  bad : Option String = None
   it = args.into_iter!
   loop
     Some arg = it.next! else break
@@ -912,9 +905,11 @@ parse_migrate_args args = 'done
         wants_crates = true
       | arg.as_str! is flag and flag.starts_with '-' =
         help = usage!
-        break 'done Err $ format "error: unknown flag `{flag}`\n\n{help}"
+        bad  = Some $ format "error: unknown flag `{flag}`\n\n{help}"
+        break
       | arg.as_str! is path                          = inputs.push (PathBuf.from path)
 
+  | bad is Some message       = Err message
   | wants_review              = Err $ String.from "error: --review needs a path for the checklist"
   | wants_original            = Err $ String.from "error: --original needs the path of the voltaic binary the source was written for (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree)"
   | wants_only or wants_until = Err $ String.from "error: --only and --until need the name of a 4.0 rewrite"

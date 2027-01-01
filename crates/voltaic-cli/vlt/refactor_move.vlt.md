@@ -53,10 +53,11 @@ crate_root =
   | _                        = PathBuf.from "."
 
 module_file : &Path -> &[String] -> Option PathBuf
-module_file root segments = 'done
+module_file root segments =
   stems : Vec PathBuf =
     | segments.is_empty! = vec (root.join "lib") (root.join "main")
     | _                  = vec $ root.join (segments.join "/")
+  found : Option PathBuf = None
   it = stems.iter!
   loop
     Some stem = it.next! else break
@@ -67,8 +68,11 @@ module_file root segments = 'done
       shown.push suffix
       candidate = PathBuf.from shown
       | candidate.is_file! =
-        break 'done Some candidate
-  None
+        found = Some candidate
+        break
+    | found.is_some! =
+      break
+  found
 
 test "a module path names a module and a name"
   assert $ is_module_path "crate::shapes::double"
@@ -397,17 +401,19 @@ with_imports path raw added =
       out.join "\n"
 
 first_code_line : &Path -> &[&str] -> usize
-first_code_line path lines = 'done
+first_code_line path lines =
   | not voltaic_driver.is_literate path = 0
   | _                                   =
-    i = 0
+    i  = 0
+    at = 0
     loop
       | i >= lines.len!                    =
         break
       | lines[i].trim_end! == "```voltaic" =
-        break 'done i + 1
+        at = i + 1
+        break
       i += 1
-    0
+    at
 
 appended : &Path -> &str -> &str -> String
 appended path raw piece =
