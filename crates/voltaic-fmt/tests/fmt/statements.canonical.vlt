@@ -32,7 +32,7 @@
   loop
     Some c = it.next () else break
     println! \-> "{c}"
-  Some v = o else return 0
+  Some v = o else panic! \-> "none"
   mut it = (1..5).into_iter ()
   loop
     Some c = it.next () else break
@@ -40,8 +40,7 @@
       continue
     | c is 2 =
       break
-    | c is 3 =
-      return c
+    | c is 3 = total += c
     | _      = ()
   assert! \-> total > 0
   kind =

@@ -12,7 +12,6 @@ literal's `=` out of it.
 ```voltaic
 check : Option i32 -> i32
 check o =
-  | Some v = o =
-    return v
-  0
+  | Some v = o = v
+  | _ = 0
 ```

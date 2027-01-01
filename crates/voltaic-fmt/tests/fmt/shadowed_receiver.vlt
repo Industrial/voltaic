@@ -20,9 +20,9 @@ data Bag
 
   refuse (code u32) = ()
 
-  quoted (c char) (x Option u32) =
+  quoted (c char) (x Option u32) = 'done
     | c == '"' = it.refuse 2
     Some v = x else
       it.refuse 1
-      return ()
+      break 'done
     it.refuse v

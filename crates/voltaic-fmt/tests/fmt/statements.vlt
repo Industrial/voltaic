@@ -3,8 +3,8 @@
 -- `statements.canonical.vlt`.
 --
 -- `with` comes **last**, and that is not a style choice: everything after a
--- `with` is inside the closure it generates, so a `return` below one is
--- `VLT`'s `ReturnInCallbackTail` — doc 03 §7.6, plan 30. The fixture hit it.
+-- `with` is inside the closure it generates, so a `break` below one would
+-- leave the closure rather than the loop — doc 03 §7.6, plan 30.
 
 everything : Option i32 -> i32
 everything o =
@@ -46,13 +46,13 @@ everything o =
     Some c = it.next () else break
     println! \-> "{c}"
   Some v = o else
-    return 0
+    panic! \-> "none"
   mut it = (1 .. 5).into_iter ()
   loop
     Some c = it.next () else break
     | c is 1 = continue
     | c is 2 = break
-    | c is 3 = return c
+    | c is 3 = total += c
     | _ = ()
   assert! \-> total > 0
   kind =
