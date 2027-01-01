@@ -1,0 +1,3 @@
+# Vouches for `closure.rs`. Each line names an item `voltaic sig --deny --closure` could
+# not read, and the reason a reviewer gives for trusting it anyway.
+tinydep 0.1.0 `unsafe fn read_raw` it reads the one pointer its caller hands it, and performs no IO and no panic

@@ -4,4 +4,4 @@ refusals : &mut Program -> &Store -> &Outcome -> Vec<Unresolved> @ program share
 solved : &Store -> &Outcome -> Span -> Option<String> ! none @ store shared, outcome shared, at shared
 MARK : &str
 hash vh1:3688fff22313acfdb43f56d7786f3aa3dfbddc4885eaf6669a023326ff3eaf1a MARK
-hash vh1:b363dd796279db9cfcc5a2174bd74ede6feba5d7db1cd85d10d06305b3601d0a refusals
+hash vh1:0dbf8607ddeefe5df73fc167bb737fa20847da0d455fa1d8dc58613d0577907c refusals

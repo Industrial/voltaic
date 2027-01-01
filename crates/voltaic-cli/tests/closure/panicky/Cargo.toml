@@ -1,0 +1,8 @@
+# A vendored dependency with a known panic and a macro Voltaic does not read (#533).
+[package]
+name = "panicky"
+version = "0.2.0"
+edition = "2024"
+publish = false
+
+[workspace]

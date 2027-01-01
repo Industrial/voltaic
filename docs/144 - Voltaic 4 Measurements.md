@@ -469,3 +469,12 @@ document does not make it. What the decision needs:
 - **Decline** would record in `docs/DECLINED.md` that rows stop at the crates.io boundary,
   with this measurement as the reason, and leave rustdoc import (#45) as the only source of
   dependency facts (types, not effects).
+
+**The owner's ruling, 2026-12-31: continue.** Leaves 2 and 3 go ahead for 4.0.0, and no
+decline is recorded in `docs/DECLINED.md`. The numbers above stand as the expectation: on
+today's lifter the closure gate refuses nearly every real dependency, and that is the honest
+answer, since a row it could not read is one it must not certify. The second bullet above
+is how leaf 2 is built: a `rust` block, and every definition holding one, is unknown and fails
+the gate. The first is not a precondition but the follow-up that shrinks the refusals;
+widening `voltaic lift` to macros, `where` clauses and attributes needs no change to the gate.
+The design is doc 93 §10.20.

@@ -838,3 +838,77 @@ does, and records each method's written `Result<..>` or `Option<..>` under `Owne
 same rows the sidecar's `Owner.name method` lines give, so writing the sidecar later changes
 nothing. Fixtures: `tests/run/else_in_string_hole.vlt`, and `ledger.vlt` with `reader.vlt` under
 `tests/sibling_without_sidecar/`.
+
+### 10.20 The gate crosses the crates.io boundary (Industrial/voltaic#533)
+
+§10.12's gate stopped at the crate: a dependency had no row, so `--deny panic` said nothing
+about code the crate called. #533 leaf 1 measured what `voltaic lift` makes of five real
+dependencies (doc 144 §6): every file round-trips, and 94% of the code stays Rust. The owner
+ruled on 2026-12-31 to continue to leaves 2 and 3 for 4.0.0 regardless, on the reasoning that
+a gate which refuses what it cannot read is honest even when it refuses almost everything,
+and that widening the lifter (doc 144 §6.4) then shrinks the refusals without changing the
+gate.
+
+```
+$ voltaic sig --deny panic --closure crates/voltaic-cli/tests/closure/mixed/Cargo.toml \
+    --vouch crates/voltaic-cli/tests/closure/vouch.txt crates/voltaic-cli/tests/deny/pure.vlt.md
+1 file(s): no definition carries panic
+closure: panicky 0.2.0: lifted 1 file(s) into …/certificates/panicky-0.2.0-879c85a3a39e6236
+panicky 0.2.0 src/lib.rs: `first` has panic, which `--deny` refuses
+panicky 0.2.0 src/lib.rs: `three` has a row Voltaic could not read: it calls the macro `sum!`, whose expansion Voltaic does not read
+panicky 0.2.0 src/lib.rs: `macro_rules! sum` has a row Voltaic could not read: it is kept in a `rust` block, which Voltaic does not read
+closure: tinydep 0.1.0 (default, fast): lifted 1 file(s) into …/certificates/tinydep-0.1.0-9bcec18655aabfbb
+vouched: tinydep 0.1.0 src/lib.rs: `unsafe fn read_raw`: it reads the one pointer its caller hands it, and performs no IO and no panic (…/vouch.txt:3)
+closure: 2 package(s) checked
+error: 3 item(s) in the dependency closure carry an effect `--deny panic` refuses, or have a row Voltaic could not read
+```
+
+**The closure.** `--closure <Cargo.toml>` asks `cargo metadata --offline` for the resolved
+graph and walks it from the root along the normal dependencies, the code that runs in the
+built crate. Build and dev dependencies and procedural macros run only while building and
+are left out. Each package is read with its version and the features cargo enabled for it,
+from every `.rs` file under its library's source directory.
+
+**Lifting and inference.** The command line lifts each file with `voltaic_lift::lift`, round
+trip included, because `voltaic_lift` links `syn` and `voltaic-driver` must not. The driver's
+`certify` (`crates/voltaic-driver/vlt/certificate.vlt.md`) parses the lifted text and runs
+Lattice over it as `--deny` does over a crate's own file. Each definition becomes an item
+with its row, and the row gains the `panic` of `panic!`, `assert!`, `unreachable!`, `todo!`
+and `unimplemented!` and the `io` of `dbg!`, which §10.9's walker does not count.
+
+**Unknown.** An item whose row Voltaic cannot read is *unknown*, and an unknown item fails
+every `--deny`, since an unread row could hold any effect. An item is unknown when:
+
+- it is a top-level `rust` block that runs code: a function, an `impl`, a `macro_rules!`, an
+  `extern` block (FFI), or a type with a derive outside the nine standard ones. A block of
+  comments, attributes, a type, an import, a `mod x;`, a `const` or a `static` runs none;
+- its body holds a `rust` block (§10.12's first blind spot, now refused instead of passed);
+- it calls a macro outside the standard macro table, whose expansion is not read;
+- it calls through a trait object, which shows as `dyn` in its signature, or through a
+  function passed to it, which shows as an effect variable in its row;
+- its file does not lift, or its lifted form does not build back to the same Rust, in which
+  case the whole file is one item, `file src/x.rs`.
+
+**The cache.** A certificate is one text file, `voltaic-certificate 1`, one line per item,
+under `<target>/voltaic/certificates/<package>-<version>-<key>/`, with the lifted `.vlt` beside
+it so a reviewer can read what was inferred. The key hashes the package, its version, its
+features, every source file's path and text (a path dependency edited without a version bump
+is lifted again) and the compiler's fingerprint. `--cache <dir>` puts it elsewhere. A
+certificate that does not read back is a miss.
+
+**Vouching.** `--vouch <file>` names items a human has reviewed, one per line:
+``<package> <version or *> `<item>` <reason>``, with `#` opening a comment line. The item is
+written as the refusal names it. A vouch covers an unknown item only: it is a claim about code
+Voltaic could not read, never an override of a row it did infer, so `first`'s `panic` above
+stays refused. Each vouched item is printed with its reason and the vouch's line, so the
+output is the review record. A vouch with no reason is refused, and one that matched nothing
+is reported, so a stale file does not go unnoticed.
+
+**What it does not do.** The gate is over the whole closure, not the items the crate
+reaches: a kept item nothing calls still fails it, the conservative direction. §10.9's other
+blind spots, methods on a value received from elsewhere and crates outside the `io` table,
+apply to lifted code as to written code. A module the crate reaches through `#[path]` outside
+its source directory is not read. Lattice's own row still does not count `panic!` in a
+crate's written code; only the certificate adds it. Fixtures: `crates/voltaic-cli/tests/closure/`
+(vendored `tinydep` and `panicky`, read through `app` and `mixed`) with `closure.rs`, and
+`crates/voltaic-driver/tests/certificate/` with `certificate.rs`.

@@ -1,0 +1,31 @@
+pub first : &[u32] -> u32
+first xs = *xs.first!.unwrap!
+
+pub halve : u32 -> u32
+halve n =
+  | n % 2 == 1 = panic!("odd")
+
+  n / 2
+
+pub apply : &dyn Fn (u32 -> u32) -> u32 -> u32
+apply f n = f n
+
+rust
+  pub struct Meters(pub f64);
+
+rust
+  impl Meters {
+    pub fn twice(&self) -> f64 {
+      self.0 * 2.0
+    }
+  }
+
+rust
+  macro_rules! sum {
+    ($a:expr, $b:expr) => {
+      $a + $b
+    };
+  }
+
+pub three : u32
+three = sum!(1, 2)

@@ -6,7 +6,8 @@ writes the file's `.vlt.sig` interface file, `--check` fails when one disagrees 
 is inferred, `--require-signatures` fails on a published definition with no written
 signature, `--semver` compares the file against an older sidecar, `--deny` fails on a
 definition that carries a refused effect, `--why` explains one definition, and `--json`
-lists everything as a document. `--import` is [`sig_import`](sig_import.vlt.md). The
+lists everything as a document. `--import` is [`sig_import`](sig_import.vlt.md), and
+`--deny --closure` over the dependencies is [`sig_closure`](sig_closure.vlt.md). The
 sidecar is [doc 98](<../../../docs/98 - 100 - The Signature Sidecar.md>).
 
 ```voltaic
@@ -143,12 +144,13 @@ pub(crate) sig_command : &[String] -> Result () String
 sig_command args =
   | args.first!.is_some_and (a -> a == "--import") = ~crate.sig_import.sig_import (&args[1..args.len!])
   | _                                              =
-    parsed = parse_sig_args args
+    split  = crate.sig_closure.closure_args args
+    parsed = parse_sig_args split.1.as_slice!
     | parsed.against is Some older =
       | parsed.inputs.len! != 1 = Err $ "error: `--semver` compares one .vlt against one sidecar".to_string!
       | _                       = ~semver (&parsed.inputs[0]) (&older)
     | _                            =
-      | not parsed.deny.is_empty! = ~deny_gate (&parsed.inputs) (&parsed.deny)
+      | not parsed.deny.is_empty! = ~crate.sig_closure.closure_gate (~deny_gate (&parsed.inputs) (&parsed.deny)) (&parsed.deny) (&split.0)
       | parsed.require            =
         missing = 0
         it = parsed.inputs.iter!

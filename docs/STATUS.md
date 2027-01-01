@@ -35,22 +35,22 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 |---|---:|---:|
 | `voltaic-ast` | 3064 | 0 |
 | `voltaic-bench` | 751 | 576 |
-| `voltaic-cli` | 17260 | 36997 |
+| `voltaic-cli` | 17844 | 37234 |
 | `voltaic-dap` | 1288 | 308 |
 | `voltaic-diag` | 1571 | 176 |
-| `voltaic-driver` | 56641 | 3119 |
+| `voltaic-driver` | 57094 | 3238 |
 | `voltaic-emit` | 6788 | 4847 |
 | `voltaic-fmt` | 5035 | 3152 |
 | `voltaic-fuzz` | 111 | 468 |
 | `voltaic-lattice` | 22661 | 6111 |
-| `voltaic-lexer` | 3651 | 1444 |
+| `voltaic-lexer` | 3654 | 1444 |
 | `voltaic-lift` | 3938 | 515 |
 | `voltaic-lsp` | 4963 | 3650 |
 | `voltaic-mcp` | 653 | 1337 |
 | `voltaic-parser` | 14867 | 1270 |
-| `voltaic-seed` | 180 | 1642 |
+| `voltaic-seed` | 180 | 1630 |
 | `voltaic-ts` | 989 | 313 |
-| **total** | **144411** | **65925** |
+| **total** | **145451** | **66269** |
 
 ---
 
@@ -58,12 +58,11 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Generation | Crates | Seed |
 |---|---:|---|
-| `g2` | 0 | `seed/voltaic-g2.wasm` |
 | `g4` | 17 | `seed/voltaic-g4.wasm` |
 
-`seed/GENERATION` is the only copy of which crate is written in which generation, and `seed/` is the only place this repository tracks a binary. A crate's generation **is** a dispatch from doc 142 §5.2 (T1): `bootstrap.sh` runs `seed/voltaic-g2.wasm` for a crate marked `g2` and `seed/voltaic-g4.wasm` for one marked `g4`. Before T1 there was one blob and the column picked nothing, which doc 100 §10.8 records. There was never a `g3`.
+`seed/GENERATION` is the only copy of which crate is written in which generation, and `seed/` is the only place this repository tracks a binary. A crate's generation names the blob `bootstrap.sh` runs for it. From doc 142 §5.2 (T1) until #504 that was a real dispatch, `seed/voltaic-g2.wasm` for a crate marked `g2` and `seed/voltaic-g4.wasm` for one marked `g4`; with g2 retired there is one blob again, as there was before T1 (doc 100 §10.8). There was never a `g3`.
 
-A generation with no seed has been **retired**, which row 102 §3.1 permits only once no crate names it and `fixpoint` is green on its successor from two clean clones. `g1` is in that state; its name survives because `SEED.md`'s chain of `previous blob` links ends at the g2 blob g1 built, and that is how this blob came to be rather than where a file is. A g2 blob refreshed from the g2 tree is legal when the previous blob builds the tree that builds it and `fixpoint` is green on a clean clone (owner decision 2026-12-07, Industrial/voltaic#32 Q1 and #36 Q1).
+A generation with no seed has been **retired**, which row 102 §3.1 permits only once no crate names it and `fixpoint` is green on its successor from two clean clones. `g1` and `g2` are in that state (row 102 §3.1, doc 142 §7); their names survive in `SEED.md`'s chain of `previous blob` links, which is how the current blob came to be rather than where a file is. A blob refreshed from the tree written in its own generation is legal when the previous blob builds the tree that builds it and `fixpoint` is green on a clean clone (owner decision 2026-12-07, Industrial/voltaic#32 Q1 and #36 Q1).
 
 ---
 
@@ -111,7 +110,7 @@ The compiler's own crates under `voltaic sig --deny panic` and `--deny diverge` 
 |---|---:|---:|---|
 | `voltaic-ast` | 0 | 10 | `diverge` only: recursive walks over the tree (`rust_text`, the pattern lowerings) recurse on a field Lattice does not read as a structural part of the parameter |
 | `voltaic-bench` | 0 | 6 | `diverge` only: the IR comparison renames labels and registers in `loop`s, and the functions above it reach them |
-| `voltaic-cli` | 5 | 115 | argument parsing and the directory walks are cursor `loop`s (`diverge`); `panic` is `.expect` on values a previous step guarantees |
+| `voltaic-cli` | 5 | 121 | argument parsing and the directory walks are cursor `loop`s (`diverge`); `panic` is `.expect` on values a previous step guarantees |
 | `voltaic-dap` | 0 | 8 | `diverge` only: the debug adapter's message loop is meant not to return, and its helpers walk with `loop` |
 | `voltaic-diag` | 0 | 5 | `diverge` only: the snippet, path and source-map scans are `loop`s, and `render` reaches them |
 | `voltaic-driver` | 17 | 722 | the passes walk the tree recursively and iterate with `loop` (`diverge`), and many reach a diverging callee; `panic` is `.expect` and `.unwrap` on invariants an earlier pass established |
@@ -126,7 +125,7 @@ The compiler's own crates under `voltaic sig --deny panic` and `--deny diverge` 
 | `voltaic-parser` | 87 | 233 | recursive descent and token `loop`s (`diverge`, which #540 expected may be unreachable for a parser), and `panic` from `.expect` on invariants of the token stream, inherited by every caller that reaches one |
 | `voltaic-seed` | 0 | 2 | `diverge` only: the wasm entry point reads its input in a `loop` |
 | `voltaic-ts` | 0 | 14 | `diverge` only: a type's shape is read by mutual recursion (`shape_of`, `referent`, `product`, …), which Lattice accepts as structural only within one function, and `print` loops; `arity` is a false positive, its `.map` call read as the local `map` |
-| **total** | **129** | **1716** | |
+| **total** | **129** | **1722** | |
 
 The rows are Lattice's, so a clean count is clean **as inferred**: `panic` counts `unwrap`, `expect`, `unwrap_err`, `must`, a `!` discharge, a broadcast whose shapes may not match and a runtime-checked promise, not indexing or overflow, and every blind spot doc 93 §10.12 restates (a `rust` block, a verbatim macro body, a method Lattice does not know) passes unseen. `diverge` errs the other way: a `loop` with no termination proof counts, and so does recursion that is not structural within one function.
 

@@ -17,7 +17,8 @@ The modules fall into groups:
 - **Checking.** [`check`](check.vlt.md), [`skip`](skip.vlt.md), [`remap`](remap.vlt.md),
   [`lint`](lint.vlt.md) and [`judge`](judge.vlt.md).
 - **Across files.** [`resolve`](resolve.vlt.md), [`dependency`](dependency.vlt.md),
-  [`publish`](publish.vlt.md), [`interface`](interface.vlt.md) and [`names`](names.vlt.md).
+  [`publish`](publish.vlt.md), [`interface`](interface.vlt.md), [`names`](names.vlt.md)
+  and [`certificate`](certificate.vlt.md).
 - **Tools.** [`migrate`](migrate.vlt.md) with [`classify`](classify.vlt.md) and
   [`respell`](respell.vlt.md), [`hash`](hash.vlt.md), [`provide`](provide.vlt.md),
   [`kani`](kani.vlt.md) and [`python`](python.vlt.md).
@@ -26,6 +27,7 @@ The file declares the modules and re-exports the crate's public names.
 
 ```voltaic
 module cache
+module certificate
 module check
 module capture
 module classify
@@ -117,6 +119,7 @@ module wrapped
 pub import annotate.{Analysis, Unresolved, analyse, analyse_at, analyse_with, annotate, refusals, settle_members, settle_members_at, sidecar_report}
 pub import borrow.implicit_marks
 pub import cache.{CacheReporter, Fingerprint, Silent}
+pub import certificate.{CERTIFICATE_FORMAT, Certificate, Certified, certificate_key, certificate_text, certify, read_certificate, whole_file}
 pub import check.{CARGO_CHECK_VARIABLE, CheckOutcome, Provisional, RustcPass, cargo_project, check, check_skipping, confirmed, diagnose, is_provisional, provisional, rustc_path, standing}
 pub import classify.{COMPOSITION, Class, Finding, KEPT_AS_WRITTEN, Marker, Tally, Verdict, classify, classify_code, code_only, markers}
 pub import compile_dir.{Compiled, compile_dir, compile_dir_with, compile_included_with}

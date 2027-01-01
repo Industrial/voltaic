@@ -1,0 +1,15 @@
+# A crate whose closure holds `tinydep` and `panicky` (#533).
+[package]
+name = "mixed"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+tinydep = { path = "../tinydep" }
+panicky = { path = "../panicky" }
+
+[workspace]

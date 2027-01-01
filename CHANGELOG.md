@@ -483,6 +483,19 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   reason. `scripts/lift_coverage.py` and doc 144 §6 record `voltaic lift` on five real
   dependencies for #533 leaf 1: every file round-trips, and 94% of the code stays in `rust`
   blocks.
+- **`voltaic sig --deny` covers the dependency closure** (#533 leaves 2 and 3, doc 93 §10.20;
+  the owner continued after leaf 1 on 2026-12-31, doc 144 §6.4). `--closure <Cargo.toml>`
+  reads the resolved graph with `cargo metadata --offline`, lifts every normal dependency's
+  source with `voltaic lift`, infers its rows with the new `voltaic_driver::certify`, and
+  refuses an item whose row carries a denied effect. An item Voltaic could not read (a `rust`
+  block, a macro outside the standard table, a call through `dyn` or a passed function, FFI,
+  a file that does not round-trip) is unknown and fails every `--deny`, named by package,
+  file and item. `--vouch <file>` accepts reviewed unknown items, one
+  ``<package> <version or *> `<item>` <reason>`` per line, and lists each in the output with
+  its reason; a vouch never overrides an inferred effect. Certificates are cached under
+  `target/voltaic/certificates/`, keyed by package, version, features, source text and
+  compiler, or under `--cache <dir>`. Fixtures: vendored crates in
+  `crates/voltaic-cli/tests/closure/`.
 
 ## [3.1.0] - 2026-12-23
 

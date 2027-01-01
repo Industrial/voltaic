@@ -795,7 +795,7 @@ wave-1 designs were written and ruled on: #506–#510 in doc 139, #511, #513, #5
 | #530 cross-file features | 12 | survey approved | `not-started` |
 | #531 semver | 1, 12 | G0 | `not-started` |
 | #532 freeze and editions | 1 (policy), 15 | G0 | `not-started` |
-| #533 dependency certificates | 13 | owner after leaf 1 | `not-started` |
+| #533 dependency certificates | 13 | owner after leaf 1: continue (2026-12-31) | `done` 2026-12-31 (leaves 1–3) |
 | #534 `voltaic refactor` | 1, 11 | G0 | `not-started` |
 | #535 core IR | 1 (survey), 11 | go/no-go at G0 | `not-started` |
 | #536 census | 1 (gate), 14 | owner rules each removal | `not-started` |
