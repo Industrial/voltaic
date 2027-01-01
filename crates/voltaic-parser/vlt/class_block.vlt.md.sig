@@ -11,6 +11,8 @@ target_tokens : &str -> &[String] -> Span -> Vec<Token> @ owner shared, args sha
 self_receiver_head : &[Token] -> bool @ head shared
 binds_it : &[Token] -> bool @ taken shared
 class_block : &mut Parser -> &[FieldDecl] -> &[String] -> () ! none + mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut found + mut head + mut i + mut importing + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut named + mut parens + mut public + mut public_start + mut receiver + mut seen + mut shown + mut start + mut sub + mut t + mut typed + panic + diverge @ p shared, fields shared, vars shared
+attributed_block : &str -> String -> Span -> ParseError @ named shared, owner shared, spot owned
+opens_members : &Parser -> bool @ p shared
 take_member : &mut Parser -> Vec<Token> ! mut depth + diverge @ p shared
 synthetic : TokenKind -> Span -> bool -> Token @ kind owned, span owned, ws_before owned
 receiver_slot : &[Token] -> usize ! mut arrows + mut depth + mut index + diverge @ head shared
@@ -36,11 +38,11 @@ hole_tokens : &[Token] -> &[FieldDecl] -> Vec<Token> ! mut index + mut shown + d
 match_field : &TokenKind -> &[FieldDecl] -> bool @ __vlt_a0 shared, fields shared
 signature_line : &Parser -> bool @ p shared
 lower_member : &mut Parser -> &[FieldDecl] -> &[String] -> () ! mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut head + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut parens + mut public + mut public_start + mut seen + mut shown + mut sub + mut typed + diverge @ p shared, fields shared, args shared
-hash vh1:2824afe86a79df8a13cccc2ed7cd368f0518b1f1437fe2636f57f6a64955fd69 class_line
-hash vh1:3974d632ae01d2fd0ea83452d7d1edbfbf4a8daccb9a87f54872f683f1bd3573 class_block
+hash vh1:7e49f17ace73aea755701bfbb5462641f583c910172b42445f5c99ab2b2ca87c class_line
+hash vh1:86ee0ec40e49954bbd2dcd6b0fa5477568f90ec1b4769b42536f07cef685f3ee class_block
 hash vh1:bb4529cbd16a74e8b9b948e62d1f1fb41897207fd08256e175308897e560daaa take_member
 hash vh1:88b145675d88a6409edb9f31007d7c907b39fa2315f17a849e40bad1652357c7 synthetic
 hash vh1:1527c6a112ad7e21848a2f561c1da96e9b9b19c6b794980ab77e7b140cad0d45 field_args
 hash vh1:39d8885a709b78c95835efdcc805e59918632e8c4d410269e63fb3c62d6f1e41 constructor_args
 hash vh1:fc0854b559ec918aa51355bd66850cbf595f2599aca3b8819194a4f23ce6558e signature_line
-hash vh1:461434909ee0b1b0b0c23e0daf52c62ad60ad9b6c30a5925ba19554a385e0a97 lower_member
+hash vh1:76bbded6983ee57180e3521fb34ed0d2a9b6b7e3a6edb71e730cfcdc8c5d3092 lower_member

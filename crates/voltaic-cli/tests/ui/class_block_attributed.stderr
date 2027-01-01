@@ -1,0 +1,7 @@
+error[VLT0148]: the attribute on the `Describe` block under `data Ledger` would not reach its `impl`
+  --> class_block_attributed.vlt.md:17:3
+   |
+17 |   Describe
+   |   ^^^^^^^^
+  = help: a block of a class this file declares is lowered as the class's members, which carry no attribute of the block's; write the attribute on each member, or write the block at the top level as `Describe Ledger`, where it is the `instance` it was, attribute and all (#523)
+

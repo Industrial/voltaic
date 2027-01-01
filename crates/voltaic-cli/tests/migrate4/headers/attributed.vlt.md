@@ -1,16 +1,22 @@
-# An attributed instance for a type this file declares
+# An attributed `given` instance of a class this file declares
 
-`Ledger` is declared here, so its instance would move under it, but the instance carries an
-attribute, which a block under the type does not pass to its `impl` (doc 142 §6.4), so the
-rewrite refuses the file as manual. The rewrites before it, `macro_call` and `dotted`, have
-already changed it by then.
+A `given` header cannot stand at the top level without the word, so `Ledger`'s instance
+would move under `data Ledger a`. It is an instance of `Describe`, a class this file
+declares, and it carries an attribute, and the parser refuses an attributed block of a
+class this file declares under its type (`VLT0148`), so the rewrite refuses the file as
+manual. The same instance with a plain header loses the word where it stands, attribute
+and all (`attributed_foreign.vlt.md`). The rewrites before it, `macro_call` and `dotted`,
+have already changed it by then.
 
 ```voltaic
-data Ledger
-  total u32
+import std::fmt::Display
+
+class Describe
+  describe : &Self -> String
+
+data Ledger a
 
 @cfg test
-instance std::fmt::Display Ledger
-  fmt : &Self -> &mut std::fmt::Formatter '_ -> std::fmt::Result
-  fmt it f = write! \-> f \-> "a ledger"
+instance given <A: Display> Describe (Ledger A)
+  describe it = format! \-> "{} on {}" \-> it.0 \-> std::env::consts::OS
 ```

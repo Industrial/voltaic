@@ -1,10 +1,9 @@
 # An instance of a class reached by a path
 
-`dotted` before `headers`: `dotted` respells every `::` it can see, and `headers` then
-moves the instance under its type. The syntax tree keeps the class's path as
-`std::fmt::Display` however the source spelled it, so `headers` writes the header with `.`
-itself; otherwise the one `::` in the migrated file would be the header it wrote, which the
-compiler refuses. Either order writes the same text.
+`dotted` before `headers`: `dotted` respells every `::` it can see, and `headers` deletes
+the word `instance` where the header stands (#523). Run the other way, `headers` leaves the
+header `std::fmt::Display Meters` and `dotted` then respells it, so either order writes the
+same text and the migrated file holds no `::`, which the compiler refuses.
 
 ```voltaic
 data Meters

@@ -1,11 +1,12 @@
-# An instance that moves above a member
+# An instance after a member of its type
 
-`Labelled::new` stands between the type and its `Display` instance, so moving the
-instance under its type would put `fmt` above `new` in the Rust. The items are the same,
-but a crate's crossing needs its Rust byte for byte
-([doc 142 §4.2](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)),
-so the `ItemSet` gate refuses the file as manual, `keeps the impl order`
+`Labelled::new` stands between the type and its `Display` instance. Moving the instance
+under its type would put `fmt` above `new` in the Rust, which the gate refused as manual,
+`keeps the impl order`
 ([#698](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#23-gate-shapes>)).
+Since the owner's ruling of 2027-01-01 on #523 a top-level class block may stand anywhere
+in the file that declares its type, so the rewrite deletes the word where the header stands
+and the impls keep their order.
 
 ```voltaic
 data Labelled

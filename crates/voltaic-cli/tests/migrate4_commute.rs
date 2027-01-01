@@ -330,8 +330,9 @@ fn propagate_before_propagate_default() {
   );
 }
 
-/// `headers` writes the class path of a moved instance with `.`, so a full run
-/// leaves no `::` for batch 10's refusal to find (#505).
+/// `headers` deletes the word where the header stands, and `dotted` respells
+/// its path in either order, so a full run leaves no `::` for batch 10's
+/// refusal to find (#505, #523).
 #[test]
 fn dotted_before_headers() {
   commutes(
@@ -342,7 +343,7 @@ fn dotted_before_headers() {
   );
   let (stated, _) = both_orders("commute/dotted_headers.vlt.md", "dotted", "headers");
   assert!(
-    stated.text.contains("\n  std.fmt.Display\n"),
+    stated.text.contains("\nstd.fmt.Display Meters\n"),
     "{}",
     stated.text
   );

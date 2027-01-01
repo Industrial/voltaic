@@ -622,7 +622,11 @@ by this document**: doc 138 Q20 notes it is kept by the owner's decision on #79 
 #530's survey must revisit it explicitly. **Revisited and lifted, 2026-12-28:** the owner ruled the rule
 lifted for 4.0 (doc 138 Q20), and #530 implements this row: the parser reads a top-level
 block whose type the file does not declare as `instance` with the word deleted
-(`foreign_class_block`, `crates/voltaic-parser/vlt/item.vlt.md`).
+(`foreign_class_block`, `crates/voltaic-parser/vlt/item.vlt.md`). **Extended to the
+file that declares the type, 2027-01-01:** the owner ruled that a top-level block may stand
+anywhere in the file that declares its type too (§4.6), so the parser reads every top-level
+class block as `instance` with the word deleted (`class_block_line`), and a block under
+`data T` and a top-level `C T` are two spellings of one instance.
 
 **`given` (RESEARCH 2).** Every `given` binder becomes one of three spellings that exist
 or are extended here, and the binder is retired:
@@ -679,7 +683,10 @@ unreachable today. `instance` and `given` keep working until batch 10; `instance
 - a same-file `instance C args T` block moves under `data T` as a `C args` block, and an
   attribute on it makes a `Self` block; **gate: the `--headers` gate**, identical Rust as
   a set of items with each item's text identical, the order difference and moved
-  comments reported for review rather than refused;
+  comments reported for review rather than refused. **Superseded, 2027-01-01 (§4.6):**
+  the rewrite deletes the word where the header stands, `C args T` at the top level, and
+  the gate is byte identity (#698); only a `given` header and an attributed inherent block,
+  which cannot stand at the top level without the word, still move under the type;
 - `instance given <V: B> C (T V)` moves under `data T v` as `B v => C`;
   `instance given <T: B> C T` becomes receiver equations with a constraint receiver;
 - a signature's `given` becomes the clause, the signature `where`, or plain synthesis,
@@ -702,6 +709,23 @@ case until #530.
   without `instance`."*
 - **`VLT0148`** (new): a top-level class block for a type this file declares. *"the
   block for `Square` belongs under `data Square` (line 9)."* One home per instance.
+
+  **Lifted by the owner's ruling of 2027-01-01 (#523).** A top-level class block may stand
+  anywhere in the file that declares its type, as #530 let it stand in any file, and it is
+  `instance` with the word deleted wherever it stands. The census of the compiler's own
+  sources found the rule costing more than it bought: 18 instances could not move under
+  their type without carrying a literate page's prose into another code block, and others
+  only by reordering the `impl`s, which a crossing's byte-identical Rust (doc 142 §4.2)
+  does not allow. With the rule lifted, `headers` deletes the word where the header stands
+  and the Rust is byte for byte what it was, so the order-only gate relaxation proposed
+  beside it was withdrawn.
+
+  The number is kept and narrowed, since 4.0 has not shipped it: **`VLT0148` now names the one class block
+  for a type this file declares that the parser still refuses**, an attributed block of a
+  class this file declares written under the type. Its members are lowered as the class's
+  and gathered into the `impl` by the driver, so the attribute has no `impl` to reach and
+  was dropped. *"the attribute on the `Describe` block under `data Ledger` would not reach
+  its `impl`"*, with help naming the top-level block `Describe Ledger`, which keeps it.
 - **`VLT0120`**'s message changes: it names the lifted shapes instead of the six it
   refuses today.
 
@@ -711,7 +735,8 @@ case until #530.
 `examples/specialised.vlt.md` (same-file cases only); `run/class_block_foreign.vlt.md`,
 `run/class_block_multi.vlt.md`, `run/class_block_constrained.vlt.md`,
 `run/self_block_attribute.vlt.md`, `run/const_generic_synthesis.vlt.md`;
-`ui/retired_given.vlt.md`, `ui/class_block_misplaced.vlt.md` (`VLT0148`); the
+`ui/retired_given.vlt.md`, `ui/class_block_attributed.vlt.md` (`VLT0148`, since
+2027-01-01; `run/class_block_own_type.vlt.md` is the top-level block it used to refuse); the
 `crates/voltaic-lift/tests/lift/impls.vlt` expectation (lift writes Voltaic, so it must
 write the 4.0 form: an `impl` becomes a block under the type it lifts, a lift of a
 foreign-type impl keeps `instance` until #530); `migrate4/headers/`. Acceptance's
@@ -1388,7 +1413,7 @@ stands; doc 140's clash on `VLT0146` was resolved by moving #521's code to `VLT0
 | `VLT0118` | all | each retired spelling, the replacement in the help |
 | `VLT0146` | #515 | a positional value in a construction; labels on a tuple constructor; a construction as an unparenthesised argument |
 | `VLT0147` | #522 | `from` on a variant without exactly one field |
-| `VLT0148` | #523 | a top-level class block for a type the file declares |
+| `VLT0148` | #523 | an attributed block of a class this file declares, under its type (a top-level class block for a type the file declares until the owner's ruling of 2027-01-01) |
 | `VLT0149` | #525 | `impl` where Rust forbids it (only if rustc's mapped `E0562` reads badly, §13 Q11) |
 | `VLT0502` | #512 | a dotted head that is both a value in scope and a module or type the file claims |
 | `VLT0503` | #512 | an unknown lowercase dotted head, no glob import |

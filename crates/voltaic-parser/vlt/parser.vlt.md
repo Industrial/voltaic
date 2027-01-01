@@ -14,7 +14,7 @@ import crate.ParseError
 import crate.block.{arm_body, block_expr, check_callback_tails, control_flow, else_yields_a_value, fold_cursor_loops, ladder_condition, names_the_retired_if, retired_if, stmt, value_with_else}
 import crate.datatype.{data_decl, errors_decl, generalise, retired_template}
 import crate.expr.{parse_expr, parse_spine}
-import crate.item.{binds_a_value, const_decl, declares_an_operator, extern_block, foreign_class_block, import_decl, module_decl, operator_decl, own_type_class_block, pattern_synonym, test_decl, type_alias, value_decl, visibility}
+import crate.item.{binds_a_value, class_block_line, const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, value_decl, visibility}
 import crate.match_rows.{match_rows, one_scrutinee}
 import crate.pattern.{head_patterns, pattern_test}
 import crate.signature.{TypeStop, capture_type, clause, field_arrow, lend_names, signature_only, signature_receiverless, signature_unsigned, sole_equation_attributes}
@@ -186,13 +186,7 @@ pub(crate) data Parser
           decl.is_unsafe = is_unsafe
           (it.newline_with_trailing "expected a line break after the instance")?
           Ok $ Item.Instance decl
-        | own_type_class_block it is Some refused   =
-          loop
-            | it.check (&TokenKind.Newline) or it.at_eof! =
-              break
-            it.advance!
-          Err refused
-        | foreign_class_block it                    =
+        | class_block_line it                       =
           decl = instance_body it leading start
           (it.newline_with_trailing "expected a line break after the class block")?
           Ok $ Item.Instance decl
@@ -834,9 +828,6 @@ pub(crate) data Parser
     | pos == 0                                                                              = true
     | &toks[pos - 1].kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent = true
     | _                                                                                          = false
-
-  pub(crate) declares_data : &str -> bool
-  declares_data name = (toks.windows 2).any (pair -> (pair[0].kind == TokenKind.Kw Keyword.Data or pair[0].kind == TokenKind.Kw Keyword.Newtype) and pair[1].kind == TokenKind.Ident name.to_string!)
 
   pub(crate) mentions_within : &str -> Span -> usize
   mentions_within name within = (toks.iter!.filter (t -> t.span.0 >= within.0 and t.span.1 <= within.1 and t.kind == TokenKind.Ident name.to_string!)).count!

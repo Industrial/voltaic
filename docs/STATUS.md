@@ -35,10 +35,10 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 |---|---:|---:|
 | `voltaic-ast` | 3064 | 0 |
 | `voltaic-bench` | 751 | 576 |
-| `voltaic-cli` | 17844 | 37268 |
+| `voltaic-cli` | 17844 | 37273 |
 | `voltaic-dap` | 1288 | 308 |
 | `voltaic-diag` | 1571 | 176 |
-| `voltaic-driver` | 57317 | 3238 |
+| `voltaic-driver` | 57304 | 3238 |
 | `voltaic-emit` | 6789 | 4847 |
 | `voltaic-fmt` | 5035 | 3152 |
 | `voltaic-fuzz` | 111 | 474 |
@@ -47,10 +47,10 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-lift` | 3938 | 515 |
 | `voltaic-lsp` | 4963 | 3650 |
 | `voltaic-mcp` | 653 | 1337 |
-| `voltaic-parser` | 14955 | 1270 |
+| `voltaic-parser` | 14911 | 1270 |
 | `voltaic-seed` | 180 | 1630 |
 | `voltaic-ts` | 989 | 313 |
-| **total** | **145772** | **66307** |
+| **total** | **145715** | **66312** |
 
 ---
 
@@ -74,7 +74,7 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 | `tests/golden/*.vrs` | 99 | the generated Rust, as exact text |
 | `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 309 | the diagnostic a bad program gets |
 | `crates/voltaic-cli/tests/lint/*.vlt` | 20 | the warning a questionable program gets |
-| `crates/voltaic-cli/tests/run/*.stdout` | 218 | what a program prints |
+| `crates/voltaic-cli/tests/run/*.stdout` | 220 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 9 | the constraint chain behind an inference |
 | `crates/voltaic-cli/tests/sidecar/*.sig` | 10 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 7 | the gaps below, asserted to **still fail** |
@@ -122,10 +122,10 @@ The compiler's own crates under `voltaic sig --deny panic` and `--deny diverge` 
 | `voltaic-lift` | 0 | 27 | `diverge` only: the lifter recurses over `syn`'s tree and its round trip repeats until nothing changes |
 | `voltaic-lsp` | 0 | 56 | `diverge` only: the server's message loop is meant not to return, and its handlers walk the document with `loop` |
 | `voltaic-mcp` | 1 | 0 | `panic` only: one `.expect` in `build`, on the file name of an output path it built itself |
-| `voltaic-parser` | 87 | 233 | recursive descent and token `loop`s (`diverge`, which #540 expected may be unreachable for a parser), and `panic` from `.expect` on invariants of the token stream, inherited by every caller that reaches one |
+| `voltaic-parser` | 87 | 232 | recursive descent and token `loop`s (`diverge`, which #540 expected may be unreachable for a parser), and `panic` from `.expect` on invariants of the token stream, inherited by every caller that reaches one |
 | `voltaic-seed` | 0 | 2 | `diverge` only: the wasm entry point reads its input in a `loop` |
 | `voltaic-ts` | 0 | 14 | `diverge` only: a type's shape is read by mutual recursion (`shape_of`, `referent`, `product`, …), which Lattice accepts as structural only within one function, and `print` loops; `arity` is a false positive, its `.map` call read as the local `map` |
-| **total** | **129** | **1727** | |
+| **total** | **129** | **1726** | |
 
 The rows are Lattice's, so a clean count is clean **as inferred**: `panic` counts `unwrap`, `expect`, `unwrap_err`, `must`, a `!` discharge, a broadcast whose shapes may not match and a runtime-checked promise, not indexing or overflow, and every blind spot doc 93 §10.12 restates (a `rust` block, a verbatim macro body, a method Lattice does not know) passes unseen. `diverge` errs the other way: a `loop` with no termination proof counts, and so does recursion that is not structural within one function.
 

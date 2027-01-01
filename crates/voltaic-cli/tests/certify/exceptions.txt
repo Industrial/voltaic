@@ -1608,10 +1608,10 @@ voltaic-parser/vlt/expr.vlt.md	prefix	panic
 voltaic-parser/vlt/item.vlt.md	alias_target	diverge
 voltaic-parser/vlt/item.vlt.md	binds_a_value	diverge
 voltaic-parser/vlt/item.vlt.md	class_block_header	diverge
+voltaic-parser/vlt/item.vlt.md	class_block_line	diverge
 voltaic-parser/vlt/item.vlt.md	const_decl	panic
 voltaic-parser/vlt/item.vlt.md	extern_block	diverge
 voltaic-parser/vlt/item.vlt.md	extern_block	panic
-voltaic-parser/vlt/item.vlt.md	foreign_class_block	diverge
 voltaic-parser/vlt/item.vlt.md	import_decl	diverge
 voltaic-parser/vlt/item.vlt.md	import_decl	panic
 voltaic-parser/vlt/item.vlt.md	import_path	diverge
@@ -1619,7 +1619,6 @@ voltaic-parser/vlt/item.vlt.md	local_test	panic
 voltaic-parser/vlt/item.vlt.md	module_decl	panic
 voltaic-parser/vlt/item.vlt.md	operator_decl	diverge
 voltaic-parser/vlt/item.vlt.md	operator_decl	panic
-voltaic-parser/vlt/item.vlt.md	own_type_class_block	diverge
 voltaic-parser/vlt/item.vlt.md	pattern_synonym	diverge
 voltaic-parser/vlt/item.vlt.md	pattern_synonym	panic
 voltaic-parser/vlt/item.vlt.md	synonym_params	diverge
@@ -1798,8 +1797,8 @@ voltaic-parser/vlt/support.vlt.md	above_bitor	panic
 voltaic-parser/vlt/support.vlt.md	contextual_keywords	diverge
 voltaic-parser/vlt/support.vlt.md	contextual_parts	diverge
 voltaic-parser/vlt/support.vlt.md	parse	diverge
-voltaic-parser/vlt/support.vlt.md	parse_seeded	diverge
 voltaic-parser/vlt/support.vlt.md	parse_legacy	diverge
+voltaic-parser/vlt/support.vlt.md	parse_seeded	diverge
 voltaic-parser/vlt/support.vlt.md	parse_source_accepting_self	diverge
 voltaic-parser/vlt/support.vlt.md	parse_source_legacy	diverge
 voltaic-parser/vlt/support.vlt.md	power	panic

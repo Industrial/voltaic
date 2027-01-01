@@ -4,7 +4,10 @@ A `data` declaration may hold a class's members under the class name, indented i
 record, and its own methods, which read the fields by name and the record as `it`. The
 parser rewrites each such member's tokens into an ordinary instance member or method
 before parsing it, so the rest of the compiler sees what it would have seen written out.
-`class_line` recognises a class name opening an indented block.
+`class_line` recognises a class name opening an indented block, or standing alone on its
+line: a class with no members to write, `Error` under `data Diagnostic`, which emits an
+empty `impl` ([#523](<../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)).
+A lone `Self` is not one, since an inherent block with nothing in it says nothing.
 
 ```voltaic
 import voltaic_lexer.Span
@@ -29,7 +32,7 @@ class_line p =
       loop
         Some t = p.peek_at i else break 'done false
         | t.kind == TokenKind.Newline                                                    =
-          break 'done ~(p.peek_at (i + 1)).is_some_and (n -> n.kind == TokenKind.Indent)
+          break 'done ~(p.peek_at (i + 1)).is_some_and (n -> n.kind == TokenKind.Indent) or not p.check (&TokenKind.Kw Keyword.SelfType)
         | t.kind == TokenKind.Eof or t.kind == TokenKind.Eq or t.kind == TokenKind.Colon =
           break 'done false
         i += 1
@@ -168,16 +171,19 @@ instance_block p fields vars =
     t.leading = Vec.new!
     header.push t
     p.advance!
+  memberless = not (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Indent)
   p.advance!
-  p.advance!
+  | not memberless = p.advance!
   toks     = vec $ synthetic (TokenKind.Kw Keyword.Instance) start false
   inherent = header.first!.is_some_and (t -> t.kind == TokenKind.Kw Keyword.SelfType)
   | not inherent = toks.extend (header.iter!.cloned!)
   toks.extend $ target_tokens (&owner) (&args) start
   toks.push $ synthetic TokenKind.Newline start false
-  toks.push $ synthetic TokenKind.Indent start false
+  | not memberless = toks.push $ synthetic TokenKind.Indent start false
   receiver = false
   loop
+    | memberless =
+      break
     p.skip_separators!
     | p.check (&TokenKind.Dedent) or p.at_eof! =
       break
@@ -196,8 +202,9 @@ instance_block p fields vars =
       toks.extend (taken.iter!.cloned!)
       receiver = false
     toks.push $ synthetic TokenKind.Newline start false
-  _ = p.expect (&TokenKind.Dedent) "expected the class block to end"
-  toks.push $ synthetic TokenKind.Dedent start false
+  | not memberless =
+    _ = p.expect (&TokenKind.Dedent) "expected the class block to end"
+    toks.push $ synthetic TokenKind.Dedent start false
   toks.push $ synthetic TokenKind.Eof start false
   sub = Parser.new $ &toks
   sub.fixities = p.fixities.clone!
@@ -237,19 +244,27 @@ binds_it : &[Token] -> bool
 binds_it taken = (taken.get 1).is_some_and (t -> it_named $ &t.kind)
 ```
 
-`class_block` reads that block and queues an instance for it. `take_member` cuts one
-member's tokens, and `synthetic` makes a token the rewrite inserts.
+`class_block` reads that block and queues an instance for it; a header with no members
+under it is written as an `instance` whatever its class, since there is no member to lower
+(`opens_members`). A block of a class this file declares is lowered as the class's members,
+which the driver gathers into the `impl`, so an attribute above its header has no `impl`
+to reach: `attributed_block` refuses it with `VLT0148` rather than drop it, and names the
+top-level block that keeps it (#523). `take_member` cuts one member's tokens, and
+`synthetic` makes a token the rewrite inserts.
 
 ```voltaic
 pub(crate) class_block : &mut Parser -> &[FieldDecl] -> &[String] -> ()
 class_block p fields vars =
-  | instance_like p vars =
+  | not opens_members p or instance_like p vars =
     instance_block p fields vars
     ()
-  | _                    =
-    from = p.queued.len!
+  | _                                           =
+    from       = p.queued.len!
+    attributed = p.peek_leading!.iter!.any (t -> t.kind == voltaic_lexer.TriviaKind.Attribute)
+    spot       = p.peek_span!
     | p.type_expr "expected the class name" is Ok header =
       named = header.text.clone!
+      | attributed = p.r#errors.push $ attributed_block (&named) (p.member_owner.clone!.unwrap_or_default!) spot
       state = state_args p (&named) vars
       args =
         | &state is Some held = held.clone!
@@ -276,6 +291,18 @@ class_block p fields vars =
       ()
     | _                                                  = ()
     ()
+
+attributed_block : &str -> String -> Span -> ParseError
+attributed_block named owner spot =
+  message = format "the attribute on the `{named}` block under `data {owner}` would not reach its `impl`"
+  help    = format "a block of a class this file declares is lowered as the class's members, which carry no attribute of the block's; write the attribute on each member, or write the block at the top level as `{named} {owner}`, where it is the `instance` it was, attribute and all (#523)"
+  ParseError.with_help Code.OwnTypeClassBlock message help spot
+
+opens_members : &Parser -> bool
+opens_members p =
+  rest : Vec (&Token) = (p.tokens!.iter!.skip p.position!).collect!
+  | rest.iter!.position (t -> t.kind == TokenKind.Newline or t.kind == TokenKind.Eof) is Some at = (rest.get $ at + 1).is_some_and (n -> n.kind == TokenKind.Indent)
+  | _                                                                                            = false
 
 pub(crate) take_member : &mut Parser -> Vec Token
 take_member p =
