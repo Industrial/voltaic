@@ -452,7 +452,7 @@ used and retired (`code.vlt.md`: *a number is never reused*).
 |---|---|---|---|---|
 | `VLT0146` | `ConstructionShape` | #515 | 3 C | doc 141 §2.6 (its RESEARCH may fold this into `VLT0143` *RecordShape*; the number then stays unassigned) |
 | `VLT0147` | `FromShape` | #522 | 5 B | doc 141 §3.6 |
-| `VLT0148` | `OwnTypeClassBlock` | #523 | 5 B | doc 141 §4.6 |
+| `VLT0148` | `OwnTypeClassBlock` | #523 | 5 B | doc 141 §4.6 (narrowed by the owner's ruling of 2027-01-01 to an attributed block of this file's class under its type) |
 | `VLT0149` | `ImplPosition`, **reserved** | #525 | 5 B | doc 141 Q11 (ruled): added only if rustc's mapped `E0562` reads badly; otherwise never assigned |
 | `VLT0150` | `ModuleValueNotConst` | #521 | 4 C | doc 140 §10.5 (proposed as `0146`) |
 | `VLT0152` | `UnknownEdition` | #532 | 15 | doc 143 (proposed as `0150`, which #521 holds; `0151` skipped because it already appears in `tests/snapshots/generated_rust.txt`) |
@@ -669,7 +669,7 @@ recommendation is this plan's; none is a ruling.
   | feature | the fact | where it is read |
   |---|---|---|
   | a class's requirements | `Class.member requires …` (#33) | `settle_members_at`; a block under a type for a class of another file is lowered like a same-file class's when it writes no signature |
-  | an instance for a type declared elsewhere | none: the top-level block is `instance` with the word deleted | the parser (`foreign_class_block`) |
+  | an instance for a type declared elsewhere | none: the top-level block is `instance` with the word deleted | the parser (`class_block_line`) |
   | a constructor-class instance away from its class | its source, as `| ` lines | `import_templates`, reached by importing the class's name from that file |
   | a template | its source (#79, #262) | `import_templates` |
   | a state-indexed literal | `|: markers Door __vlt_s` | `crate.typestate.mark_markers`, then the emitter's `PhantomTable`; the marker is as visible as the fields |

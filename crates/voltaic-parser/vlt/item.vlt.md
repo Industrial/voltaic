@@ -40,23 +40,19 @@ alias_target p spelling =
 `const_decl` reads a `const` or `static`, `declares_an_operator` recognises an operator
 declaration, and `extern_block` reads an `extern` block of foreign signatures.
 
-`own_type_class_block` refuses a top-level class block, a line that starts, at its left
-margin, with a capitalised name or a path, holds no `:` or `=`, and has an indented block
-under it, whose last capitalised name is a type this file declares, with `VLT0148`: the
-block belongs under the type's `data`, which is its one home
+`class_block_line` recognises a top-level class block: a line that starts, at its left
+margin, with a capitalised name or a path, holds no `:` or `=`, and has at least two words,
+with an indented block of members under it or, for a class with no members to write, none
+(`Error Diagnostic`). It is `instance` with the word deleted, and the parser reads it as one
+([doc 141 §4.1](<../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>), #530),
+whatever file declares its type: one of another file or crate, a foreign type, a type
+constructor (`Monad (Result e)`), or a type this file declares. Until the owner's ruling
+of 2027-01-01 on #523 the last was `VLT0148`, a second home for an instance that belonged
+under its `data`; the ruling lets an instance stand anywhere in the file that declares its
+type, as #530 let it stand in any file
 ([doc 141 §4.6](<../../../docs/141 - Names, Records and Declarations.md#46-diagnostics>)).
-`foreign_class_block` recognises the same header when its type is **not** declared here:
-a type of another file or crate, a foreign type, or a type constructor (`Monad (Result e)`).
-A block for a type this file declares is that same instance when its class is a `* -> *`
-class of this file, `Monad Parser` under `class Monad m` (`constructor_block`): the type
-fills the class's constructor parameter, which a block under `data Parser` cannot say, so
-the top level is its one home (#779). `kinded_arity` reads that from the class's
-declaration, which `arity_after` scans: its parameters, when a member applies one of them to an
-argument (`m a`).
-That block is `instance` with the word deleted, and the parser reads it as one
-([doc 141 §4.1](<../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>), #530).
-`class_block_header` is the scan both share: it gives the header's last capitalised name and
-where it stands, for a header of at least two words.
+`class_block_header` is the scan: it gives the header's last capitalised name and where it
+stands, and `header_word` the tokens a header may hold when no block follows it.
 
 `value_decl` reads #521's module-scope value, `NAME : T = v` on one line with no keyword
 ([doc 140 §10.1](<../../../docs/140 - 141 - What Is Implicit.md#101-the-40-spelling-q15>)):
@@ -126,53 +122,8 @@ binds_a_value p =
           break 'done true
         n += 1
 
-pub(crate) own_type_class_block : &Parser -> Option ParseError
-own_type_class_block p =
-  found = class_block_header p
-  | not p.declares_data (&found.0) or constructor_block p = None
-  | _                                                     =
-    message = format "the block for `{found.0}` belongs under `data {found.0}`, which this file declares"
-    Some $ ParseError.with_help Code.OwnTypeClassBlock message "a class block for a type the file declares is written indented under its `data`, the class as the block's header and no `instance`: one home per instance. A top-level class block is for a type declared in another file or crate, a foreign type, or a type constructor (#530)" found.1
-
-pub(crate) foreign_class_block : &Parser -> bool
-foreign_class_block p =
-  | class_block_header p is Some found = not (p.declares_data (&found.0)) or constructor_block p
-  | _                                  = false
-
-constructor_block : &Parser -> bool
-constructor_block p =
-  line : Vec (&Token) = ((p.tokens!.iter!.skip p.position!).take_while (t -> not ends_the_line (&t.kind))).collect!
-  words : Vec String  = (line.iter!.filter_map (t -> word_of t)).collect!
-  words.len! == line.len! and words.len! >= 2 and kinded_arity p.tokens! (&words[0]) == Some (words.len! - 1)
-
-kinded_arity : &[Token] -> &str -> Option usize
-kinded_arity toks name = (toks.iter!.position (t -> t.kind == TokenKind.Kw Keyword.Class and class_named toks t.span.0 name)).and_then (at -> arity_after toks at)
-
-arity_after : &[Token] -> usize -> Option usize
-arity_after toks at =
-  rest = &toks[at + 1..toks.len!]
-  header : Vec (&Token) = (rest.iter!.take_while (t -> not ends_the_line (&t.kind))).collect!
-  after = (header.iter!.rposition (t -> t.kind == TokenKind.FatArrow)).map_or 0 (k -> k + 1)
-  head : Vec String = (header[after..header.len!].iter!.filter_map (t -> word_of t)).collect!
-  body = &rest[header.len!..rest.len!]
-  | head.is_empty! or not (body.iter!.take 2).any (t -> t.kind == TokenKind.Indent) = None
-  | _                                                                               =
-    params = &head[1..head.len!]
-    members : Vec (&Token) = (((body.iter!.skip_while (t -> t.kind != TokenKind.Indent)).skip 1).take_while (t -> t.kind != TokenKind.Dedent)).collect!
-    applied = (members.windows 2).any (pair -> (word_of pair[0]).is_some_and (w -> params.contains (&w)) and pair[1].kind is TokenKind.Ident _ or TokenKind.LParen)
-    | applied = Some params.len!
-    | _       = None
-
-word_of : &Token -> Option String
-word_of t =
-  | &t.kind is TokenKind.Ident text = Some text.clone!
-  | _                               = None
-
-class_named : &[Token] -> usize -> &str -> bool
-class_named toks from name =
-  line : Vec (&Token) = ((toks.iter!.skip_while (t -> t.span.0 <= from)).take_while (t -> not ends_the_line (&t.kind))).collect!
-  after = (line.iter!.rposition (t -> t.kind == TokenKind.FatArrow)).map_or 0 (k -> k + 1)
-  (line.get after).is_some_and (t -> t.kind == TokenKind.Ident name.to_string!)
+pub(crate) class_block_line : &Parser -> bool
+class_block_line p = (class_block_header p).is_some!
 
 class_block_header : &Parser -> Option (String, Span)
 class_block_header p = 'done
@@ -182,16 +133,23 @@ class_block_header p = 'done
       a_path = (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Dot or t.kind == TokenKind.ColonColon)
       | not a_path and (capitalised $ &p.peek!.kind).is_none! = None
       | _                                                     =
-        last = first.clone!
-        span = p.peek!.span
-        n    = 1
+        last  = first.clone!
+        span  = p.peek!.span
+        plain = true
+        n     = 1
         loop
           t = p.peek_at n
           | t.kind == TokenKind.Indent or t.kind == TokenKind.Newline and (p.peek_at $ n + 1).is_some_and (next -> next.kind == TokenKind.Indent) =
             break
 
+          | ends_the_line (&t.kind) and plain and n >= 2 =
+            break
+
           | ends_the_line (&t.kind) or not_a_header (&t.kind) =
             break 'done None
+
+          | not header_word (&t.kind) =
+            plain = false
 
           | capitalised (&t.kind) is Some name =
             last = name
@@ -204,6 +162,10 @@ class_block_header p = 'done
 not_a_header : &TokenKind -> bool
 not_a_header (TokenKind.Colon or TokenKind.Eq) = true
 not_a_header _ = false
+
+header_word : &TokenKind -> bool
+header_word (TokenKind.Ident _ or TokenKind.Dot or TokenKind.ColonColon or TokenKind.LParen or TokenKind.RParen or TokenKind.Label _) = true
+header_word _ = false
 
 capitalised : &TokenKind -> Option String
 capitalised kind =

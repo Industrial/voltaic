@@ -15,8 +15,10 @@
 //! - `dotted/manifest/app.vlt.md`: a head named by a `Cargo.toml` with no
 //!   `Cargo.lock` beside it, run by the binary in a scratch workspace.
 //!
-//! Refused as manual: `dotted/unknown_head.vlt.md`, `lambda/typed_tuple.vlt.md`,
-//! `lambda/newline_print.vlt.md` and `headers/class_below.vlt.md`.
+//! Refused as manual: `dotted/unknown_head.vlt.md`, `lambda/typed_tuple.vlt.md`
+//! and `lambda/newline_print.vlt.md`. `headers/class_below.vlt.md` was refused
+//! too until the owner's ruling of 2027-01-01 on #523 let its block stand where
+//! its header stood; `migrate4_declarations.rs` migrates it now.
 //!
 //! `VOLTAIC_UPDATE=1` rewrites the expected texts and then fails, so a changed
 //! expectation is reviewed rather than absorbed.
@@ -149,15 +151,6 @@ fn a_typed_tuple_parameter_is_refused_as_manual() {
 #[test]
 fn a_newline_less_print_is_refused_as_manual() {
   refused("lambda", "lambda/newline_print.vlt.md", "print!");
-}
-
-#[test]
-fn an_instance_of_a_class_declared_below_its_type_is_refused_as_manual() {
-  refused(
-    "headers",
-    "headers/class_below.vlt.md",
-    "declared below its type",
-  );
 }
 
 /// The binary gates the sidecar too: the field row the merged `data` publishes

@@ -6664,11 +6664,10 @@ fn main() {
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # An instance of a class reached by a path
 //!
-//! `dotted` before `headers`: `dotted` respells every `::` it can see, and `headers` then
-//! moves the instance under its type. The syntax tree keeps the class's path as
-//! `std::fmt::Display` however the source spelled it, so `headers` writes the header with `.`
-//! itself; otherwise the one `::` in the migrated file would be the header it wrote, which the
-//! compiler refuses. Either order writes the same text.
+//! `dotted` before `headers`: `dotted` respells every `::` it can see, and `headers` deletes
+//! the word `instance` where the header stands (#523). Run the other way, `headers` leaves the
+//! header `std::fmt::Display Meters` and `dotted` then respells it, so either order writes the
+//! same text and the migrated file holds no `::`, which the compiler refuses.
 
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Meters {
@@ -8855,14 +8854,166 @@ fn main() {
         colour.width()
     );
 }
+=== crates/voltaic-cli/tests/migrate4/headers/applied.migrated.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # An instance of a kinded class over a partly applied type
+//!
+//! `class Bifunctor p` applies `p` to two arguments, so `Tagged t` fills it with `Tagged`'s
+//! last argument left free. A block under `data Tagged` cannot say `t`, so the top level is
+//! the instance's home, `instance` with the word deleted
+//! ([#779](<../../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)).
+//! The parser reads `Bifunctor (Tagged t)` there as the instance it was, so the Rust is byte
+//! for byte what it was (#523). `Bifunctor Result` is a foreign type's, and loses the word too.
+
+#[derive(Debug)]
+enum Tagged<A, B, T> {
+    Value(A),
+    Failed(B),
+    Note(T),
+}
+#[allow(unused_imports)]
+use Tagged::*;
+
+fn __vlt_bimap_result<A, B, C, D>(f: impl Fn(A) -> B, _g: impl Fn(C) -> D, __vlt_a2: Result<A, C>) -> Result<B, D> {
+    match (f, _g, __vlt_a2) {
+        (f, _g, Ok(a)) => Ok(f(a)),
+        (_f, g, Err(e)) => Err(g(e)),
+    }
+}
+
+fn __vlt_bimap_tagged<A, B, C, D, T>(f: impl Fn(A) -> B, _g: impl Fn(C) -> D, __vlt_a2: Tagged<A, C, T>) -> Tagged<B, D, T> {
+    match (f, _g, __vlt_a2) {
+        (f, _g, Value(a)) => Value(f(a)),
+        (_f, g, Failed(c)) => Failed(g(c)),
+        (_f, _g, Note(t)) => Note(t),
+    }
+}
+
+fn __vlt_widened_tagged<T>(x: Tagged<u8, u8, T>) -> Tagged<u16, u16, T> {
+    __vlt_bimap_tagged(|a| u16::from(a) + 1, |e| u16::from(e) * 2, x)
+}
+
+fn __vlt_widened_result(x: Result<u8, u8>) -> Result<u16, u16> {
+    __vlt_bimap_result(|a| u16::from(a) + 1, |e| u16::from(e) * 2, x)
+}
+
+fn tagged(x: Tagged<u8, u8, u32>) -> Tagged<u16, u16, u32> {
+    __vlt_widened_tagged(x)
+}
+
+fn main() {
+    let failed: Result<u8, u8> = Err(4);
+    println!("{:?} {:?}", __vlt_widened_result(failed), tagged(Value(1)));
+}
+=== crates/voltaic-cli/tests/migrate4/headers/applied.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # An instance of a kinded class over a partly applied type
+//!
+//! `class Bifunctor p` applies `p` to two arguments, so `Tagged t` fills it with `Tagged`'s
+//! last argument left free. A block under `data Tagged` cannot say `t`, so the top level is
+//! the instance's home, `instance` with the word deleted
+//! ([#779](<../../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)).
+//! The parser reads `Bifunctor (Tagged t)` there as the instance it was, so the Rust is byte
+//! for byte what it was (#523). `Bifunctor Result` is a foreign type's, and loses the word too.
+
+#[derive(Debug)]
+enum Tagged<A, B, T> {
+    Value(A),
+    Failed(B),
+    Note(T),
+}
+#[allow(unused_imports)]
+use Tagged::*;
+
+fn __vlt_bimap_result<A, B, C, D>(f: impl Fn(A) -> B, _g: impl Fn(C) -> D, __vlt_a2: Result<A, C>) -> Result<B, D> {
+    match (f, _g, __vlt_a2) {
+        (f, _g, Ok(a)) => Ok(f(a)),
+        (_f, g, Err(e)) => Err(g(e)),
+    }
+}
+
+fn __vlt_bimap_tagged<A, B, C, D, T>(f: impl Fn(A) -> B, _g: impl Fn(C) -> D, __vlt_a2: Tagged<A, C, T>) -> Tagged<B, D, T> {
+    match (f, _g, __vlt_a2) {
+        (f, _g, Value(a)) => Value(f(a)),
+        (_f, g, Failed(c)) => Failed(g(c)),
+        (_f, _g, Note(t)) => Note(t),
+    }
+}
+
+fn __vlt_widened_tagged<T>(x: Tagged<u8, u8, T>) -> Tagged<u16, u16, T> {
+    __vlt_bimap_tagged(|a| u16::from(a) + 1, |e| u16::from(e) * 2, x)
+}
+
+fn __vlt_widened_result(x: Result<u8, u8>) -> Result<u16, u16> {
+    __vlt_bimap_result(|a| u16::from(a) + 1, |e| u16::from(e) * 2, x)
+}
+
+fn tagged(x: Tagged<u8, u8, u32>) -> Tagged<u16, u16, u32> {
+    __vlt_widened_tagged(x)
+}
+
+fn main() {
+    let failed: Result<u8, u8> = Err(4);
+    println!("{:?} {:?}", __vlt_widened_result(failed), tagged(Value(1)));
+}
 === crates/voltaic-cli/tests/migrate4/headers/attributed.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
-//! # An attributed instance for a type this file declares
+//! # An attributed `given` instance of a class this file declares
 //!
-//! `Ledger` is declared here, so its instance would move under it, but the instance carries an
-//! attribute, which a block under the type does not pass to its `impl` (doc 142 §6.4), so the
-//! rewrite refuses the file as manual. The rewrites before it, `macro_call` and `dotted`, have
-//! already changed it by then.
+//! A `given` header cannot stand at the top level without the word, so `Ledger`'s instance
+//! would move under `data Ledger a`. It is an instance of `Describe`, a class this file
+//! declares, and it carries an attribute, and the parser refuses an attributed block of a
+//! class this file declares under its type (`VLT0148`), so the rewrite refuses the file as
+//! manual. The same instance with a plain header loses the word where it stands, attribute
+//! and all (`attributed_foreign.vlt.md`). The rewrites before it, `macro_call` and `dotted`,
+//! have already changed it by then.
+
+use std::fmt::Display;
+
+trait Describe {
+    fn describe(&self) -> String;
+}
+
+struct Ledger<A>(A);
+
+#[cfg(test)]
+impl<A: Display> Describe for Ledger<A> {
+    fn describe(&self) -> String {
+        format!("{} on {}", self.0, std::env::consts::OS)
+    }
+}
+=== crates/voltaic-cli/tests/migrate4/headers/attributed_foreign.migrated.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # An attributed instance loses the word where it stands
+//!
+//! `Ledger` is declared here, and its instance carries an attribute. The rewrite deletes the
+//! word and leaves the block where it stands, attribute above it: a top-level class block may
+//! stand anywhere in the file that declares its type (the owner's ruling of 2027-01-01 on
+//! #523), and the parser reads it as the `instance` it was, attribute and all, so the `impl`
+//! keeps its `#[cfg(test)]` and the Rust is byte for byte what it was. `attributed.vlt.md`,
+//! whose `given` header has to move, is the case that stays manual.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Ledger {
+    total: u32,
+}
+
+#[cfg(test)]
+impl std::fmt::Display for Ledger {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "a ledger")
+    }
+}
+=== crates/voltaic-cli/tests/migrate4/headers/attributed_foreign.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # An attributed instance loses the word where it stands
+//!
+//! `Ledger` is declared here, and its instance carries an attribute. The rewrite deletes the
+//! word and leaves the block where it stands, attribute above it: a top-level class block may
+//! stand anywhere in the file that declares its type (the owner's ruling of 2027-01-01 on
+//! #523), and the parser reads it as the `instance` it was, attribute and all, so the `impl`
+//! keeps its `#[cfg(test)]` and the Rust is byte for byte what it was. `attributed.vlt.md`,
+//! whose `given` header has to move, is the case that stays manual.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Ledger {
@@ -8910,14 +9061,38 @@ fn main() {
     };
     println!("{}", p.left());
 }
+=== crates/voltaic-cli/tests/migrate4/headers/class_below.migrated.vlt.md
+//! # A class declared below its type
+//!
+//! A block under `data Square` reads only the classes declared above it, so `area` moved
+//! there would read as a method of `Square` rather than `Shape`'s member, and the rewrite
+//! refused the file as manual. Since the owner's ruling of 2027-01-01 on #523 a top-level
+//! class block may stand anywhere in the file that declares its type, so the word goes where
+//! the header stands, below the class, and the Rust is byte for byte what it was.
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+trait Shape {
+    fn area(&self) -> f64;
+}
+
+impl Shape for Square {
+    fn area(&self) -> f64 {
+        self.side * self.side
+    }
+}
 === crates/voltaic-cli/tests/migrate4/headers/class_below.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # A class declared below its type
 //!
 //! A block under `data Square` reads only the classes declared above it, so `area` moved
-//! there would read as a method of `Square` rather than `Shape`'s member. The rewrite refuses
-//! the file as manual; moving the class above the type is the hand edit, and it moves the trait
-//! ahead of the struct in the Rust.
+//! there would read as a method of `Square` rather than `Shape`'s member, and the rewrite
+//! refused the file as manual. Since the owner's ruling of 2027-01-01 on #523 a top-level
+//! class block may stand anywhere in the file that declares its type, so the word goes where
+//! the header stands, below the class, and the Rust is byte for byte what it was.
 
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Square {
@@ -9021,12 +9196,16 @@ impl std::fmt::Display for Ledger {
 }
 === crates/voltaic-cli/tests/migrate4/headers/instances.migrated.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
-//! # The instance headers the `headers` rewrite moves under their types
+//! # The instance headers the `headers` rewrite respells
 //!
 //! Each instance below is a 3.x header for a type this file declares: a foreign class, a
 //! multi-parameter class this file declares, a constrained instance written with `given`,
-//! and an inherent block that carries an attribute. The rewrite moves each under its type as
-//! the block of [doc 141 §4](<../../../../../docs/141 - Names, Records and Declarations.md#45-the-migrator-rewrite>),
+//! and an inherent block that carries an attribute. The first two lose the word where they
+//! stand, which the owner's ruling of 2027-01-01 on #523 allows
+//! ([doc 141 §4.6](<../../../../../docs/141 - Names, Records and Declarations.md#46-diagnostics>)).
+//! The last two cannot stand at the top level without the word, so the rewrite moves each
+//! under its type as the block of
+//! [doc 141 §4](<../../../../../docs/141 - Names, Records and Declarations.md#45-the-migrator-rewrite>),
 //! and the Rust is byte for byte what it was: each instance already follows its type, so the
 //! move keeps the impls in their order (#698).
 
@@ -9080,12 +9259,16 @@ fn main() {
 }
 === crates/voltaic-cli/tests/migrate4/headers/instances.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
-//! # The instance headers the `headers` rewrite moves under their types
+//! # The instance headers the `headers` rewrite respells
 //!
 //! Each instance below is a 3.x header for a type this file declares: a foreign class, a
 //! multi-parameter class this file declares, a constrained instance written with `given`,
-//! and an inherent block that carries an attribute. The rewrite moves each under its type as
-//! the block of [doc 141 §4](<../../../../../docs/141 - Names, Records and Declarations.md#45-the-migrator-rewrite>),
+//! and an inherent block that carries an attribute. The first two lose the word where they
+//! stand, which the owner's ruling of 2027-01-01 on #523 allows
+//! ([doc 141 §4.6](<../../../../../docs/141 - Names, Records and Declarations.md#46-diagnostics>)).
+//! The last two cannot stand at the top level without the word, so the rewrite moves each
+//! under its type as the block of
+//! [doc 141 §4](<../../../../../docs/141 - Names, Records and Declarations.md#45-the-migrator-rewrite>),
 //! and the Rust is byte for byte what it was: each instance already follows its type, so the
 //! move keeps the impls in their order (#698).
 
@@ -9137,14 +9320,15 @@ fn main() {
     let square = Square { side: 2.0 };
     println!("{square} {} {}", Meters(2.0).times(3.0), Shouted(1));
 }
-=== crates/voltaic-cli/tests/migrate4/headers/nested.vlt.md
+=== crates/voltaic-cli/tests/migrate4/headers/nested.migrated.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # A block already under its type
 //!
 //! [#700](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#43-over-the-whole-corpus-always>): `Shown`'s
-//! `Display` block is the 4.0 spelling already, and the `Error` instance after it has no
-//! members, so `headers` has nothing to move. It once moved the `Display` block again, after
-//! the `Error` instance, and the Rust held the two impls in another order.
+//! `Display` block is the 4.0 spelling already, so `headers` leaves it where it is. It once
+//! moved the `Display` block again, after the `Error` instance, and the Rust held the two
+//! impls in another order. The `Error` instance has no members, and loses the word where it
+//! stands, as the header `Error Shown` alone (#523).
 
 use std::error::Error;
 
@@ -9163,16 +9347,79 @@ impl Display for Shown {
 
 impl Error for Shown {
 }
+=== crates/voltaic-cli/tests/migrate4/headers/nested.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # A block already under its type
+//!
+//! [#700](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#43-over-the-whole-corpus-always>): `Shown`'s
+//! `Display` block is the 4.0 spelling already, so `headers` leaves it where it is. It once
+//! moved the `Display` block again, after the `Error` instance, and the Rust held the two
+//! impls in another order. The `Error` instance has no members, and loses the word where it
+//! stands, as the header `Error Shown` alone (#523).
+
+use std::error::Error;
+
+use std::fmt::{Display, Formatter, Result};
+
+#[derive(Debug)]
+pub struct Shown {
+    pub message: String,
+}
+
+impl Display for Shown {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        write!(f, "{}", self.message)
+    }
+}
+
+impl Error for Shown {
+}
+=== crates/voltaic-cli/tests/migrate4/headers/reordered.migrated.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # An instance after a member of its type
+//!
+//! `Labelled::new` stands between the type and its `Display` instance. Moving the instance
+//! under its type would put `fmt` above `new` in the Rust, which the gate refused as manual,
+//! `keeps the impl order`
+//! ([#698](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#23-gate-shapes>)).
+//! Since the owner's ruling of 2027-01-01 on #523 a top-level class block may stand anywhere
+//! in the file that declares its type, so the rewrite deletes the word where the header stands
+//! and the impls keep their order.
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Labelled {
+    label: String,
+}
+
+impl Labelled {
+    fn new(text: &str) -> Self {
+        Labelled {
+            label: text.to_string(),
+        }
+    }
+}
+
+impl std::fmt::Display for Labelled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "<{}>", self.label)
+    }
+}
+
+fn main() {
+    let labelled = Labelled::new("x");
+    println!("{labelled}");
+}
 === crates/voltaic-cli/tests/migrate4/headers/reordered.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
-//! # An instance that moves above a member
+//! # An instance after a member of its type
 //!
-//! `Labelled::new` stands between the type and its `Display` instance, so moving the
-//! instance under its type would put `fmt` above `new` in the Rust. The items are the same,
-//! but a crate's crossing needs its Rust byte for byte
-//! ([doc 142 §4.2](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)),
-//! so the `ItemSet` gate refuses the file as manual, `keeps the impl order`
+//! `Labelled::new` stands between the type and its `Display` instance. Moving the instance
+//! under its type would put `fmt` above `new` in the Rust, which the gate refused as manual,
+//! `keeps the impl order`
 //! ([#698](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#23-gate-shapes>)).
+//! Since the owner's ruling of 2027-01-01 on #523 a top-level class block may stand anywhere
+//! in the file that declares its type, so the rewrite deletes the word where the header stands
+//! and the impls keep their order.
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Labelled {
@@ -13882,6 +14129,36 @@ fn main() {
     let t: Token = Default::default();
     println!("{}", t.0);
 }
+=== crates/voltaic-cli/tests/run/class_block_memberless.vlt.md
+//! # class_block_memberless
+//!
+//! #523 (doc 141 §4.1): a class whose members all have defaults, or none at all, is written
+//! under its type as its header alone, with nothing indented below it. `Error` under
+//! `data Failure` is the empty `impl` the 3.x `instance Error Failure` emitted, so a
+//! `Failure` goes into a `Box (dyn Error)`. The header may be the last line of the `data`.
+
+use std::error::Error;
+
+#[derive(Debug)]
+struct Failure {
+    reason: String,
+}
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "failed: {}", self.reason)
+    }
+}
+
+impl Error for Failure {
+}
+
+fn main() {
+    let boxed: Box<dyn Error> = Box::new(Failure {
+        reason: String::from("disk full"),
+    });
+    println!("{boxed}");
+}
 === crates/voltaic-cli/tests/run/class_block_multi.vlt.md
 //! # class_block_multi
 //!
@@ -13912,6 +14189,51 @@ impl Scale<u32> for Meters {
 fn main() {
     let m = Meters(2.0);
     println!("{} {}", m.times(1.5), m.times(3u32));
+}
+=== crates/voltaic-cli/tests/run/class_block_own_type.vlt.md
+//! # class_block_own_type
+//!
+//! #523, by the owner's ruling of 2027-01-01
+//! ([doc 141 §4.6](<../../../../docs/141 - Names, Records and Declarations.md#46-diagnostics>)):
+//! a top-level class block may stand anywhere in the file that declares its type, as #530 let
+//! it stand in any file. Each block below is `instance` with the word deleted, for `Failure`,
+//! declared above: a foreign class's, one with no members, which is its header alone, and one
+//! of a class declared below the type and the block, whose members read their receiver as
+//! they did under `instance`. Until the ruling each was `VLT0148`.
+
+use std::error::Error;
+
+#[derive(Debug)]
+struct Failure {
+    reason: String,
+}
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "failed: {}", self.reason)
+    }
+}
+
+impl Error for Failure {
+}
+
+impl Describe for Failure {
+    fn describe(&self) -> String {
+        format!("a failure, {}", self.reason)
+    }
+}
+
+trait Describe {
+    fn describe(&self) -> String;
+}
+
+fn main() {
+    let failure = Failure {
+        reason: String::from("disk full"),
+    };
+    println!("{}", failure.describe());
+    let boxed: Box<dyn Error> = Box::new(failure);
+    println!("{boxed}");
 }
 === crates/voltaic-cli/tests/run/comprehension_containers.vlt.md
 //! # comprehension_containers
@@ -22536,7 +22858,7 @@ pub fn empty() -> Inventory {
 !! rejected VLT0125
 === crates/voltaic-cli/tests/ui/class_block_arguments.vlt.md
 !! rejected VLT0310
-=== crates/voltaic-cli/tests/ui/class_block_misplaced.vlt.md
+=== crates/voltaic-cli/tests/ui/class_block_attributed.vlt.md
 !! rejected VLT0148
 === crates/voltaic-cli/tests/ui/class_block_unknown.vlt.md
 !! rejected VLT0310

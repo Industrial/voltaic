@@ -1426,9 +1426,11 @@ Fixtures: `crates/voltaic-cli/tests/migrate4/newtype/declarations.vlt.md` and it
 
 #### `instance` and `given` retired (#523), and where an instance goes (#530)
 
-An instance for a type this file declares goes under the type. One for a type declared in
+An instance for a type this file declares goes under the type, or at the top level anywhere
+in the file, by the owner's ruling of 2027-01-01 (doc 141 §4.6). One for a type declared in
 another file or crate, a foreign type or a type constructor goes at the top level, with no
-keyword (#530), as the table below shows.
+keyword (#530), as the table below shows. A top-level block is the 3.x header with
+`instance` deleted, and that is what `migrate4/headers` writes.
 
 An instance is a class block under its type, headed by the class and its arguments without
 a keyword: what the 3.x header said, less `instance` and less the type. A foreign class
@@ -1445,8 +1447,10 @@ the parameter list and is otherwise the same.
 
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
-| `instance std::fmt::Display Square` (below `data Square`) | a `std.fmt.Display` block under `data Square` | `migrate4/headers`, after `migrate4/dotted` |
-| `instance Scale f64 Meters` | a `Scale f64` block under `data Meters`; `times it k =` becomes `times k =` when `Scale` is this file's class | `migrate4/headers` |
+| `instance std::fmt::Display Square` (below `data Square`, or anywhere in its file) | `std.fmt.Display Square` where the header stood | `migrate4/headers`, after `migrate4/dotted` |
+| `instance Scale f64 Meters` | `Scale f64 Meters` where the header stood | `migrate4/headers` |
+| `@cfg test instance Drop Dir`, an attribute on an instance | `@cfg test` then `Drop Dir` where the header stood | `migrate4/headers` |
+| an instance with no members, `instance Error Diagnostic` | `Error Diagnostic` alone, an empty `impl` | `migrate4/headers` |
 | `instance given <A: Display> Display (Shouted A)` | `Display a => Display` under `data Shouted a` | `migrate4/headers` |
 | `@cfg test instance Dir` | `@cfg test` then a `Self` block under `data Dir` | `migrate4/headers` |
 | `given <T: Into<String>> T -> String` | `Into String t => t -> String` | `migrate4/given` |
@@ -1454,20 +1458,29 @@ the parameter list and is otherwise the same.
 | `given <'a, 'b: 'a> &'a str -> &'b str -> usize` | `&'a str -> &'b str -> usize where 'b: 'a` | `migrate4/given` |
 | `given <const N: usize> [u8; N] -> u8` | `[u8; N] -> u8` | `migrate4/given` |
 | `given <I: IntoIterator<Item = u64>> I -> u64 where I::IntoIter: Clone` | `IntoIterator (Item = u64) i => i -> u64 where i.IntoIter: Clone` | `migrate4/given`, after `migrate4/dotted` |
-| an instance for a type declared in another file, a foreign type or a type constructor (`Monad Option`), or of a `* -> *` class of this file over a type it declares (`Monad Parser`) | a top-level class block: the header with `instance` deleted (#530, #779) | `migrate4/headers` (#789, #793) |
-| a blanket instance over a type variable, a `given` header, a top-level block with no class | `Display t => Describe t` at the top level (#782); a clause in place of `given` | **manual**, refused by name |
-| an instance of a class this file declares below the type, or of a class carrying an attribute | move the class above the type, or keep the header | **manual**, refused by name |
+| an instance for a type declared in another file, a foreign type or a type constructor (`Monad Option`) | a top-level class block: the header with `instance` deleted (#530, #779) | `migrate4/headers` (#789, #793) |
+| a blanket instance over a type variable, a `given` header on a type this file does not declare, a top-level block with no class | `Display t => Describe t` at the top level (#782); a clause in place of `given` | **manual**, refused by name |
+| a `given` header that would move under its type, for a class this file declares below the type or carrying an attribute | write the bounds as a `=>` clause on the top-level header by hand | **manual**, refused by name |
+| a `given` header or attributed inherent block in a later code block than its type, with prose between | keep the header, or move the block and its prose by hand | **manual**, refused by the page layer |
 | a body that names a type parameter, `U::from t` | rename it in the body by hand, then rerun | **manual** |
 
+Deleting the word leaves the Rust byte for byte as it was, because the parser reads a
+top-level block as the `instance` it was. A `given` header or an attributed inherent block
+moves under its type, which writes its `impl` after the type; a move that would reorder the
+Rust's items is refused as manual, `keeps the impl order` (#698).
+
 `instance` is still accepted after batch 10: #527 retires it last, by doc 138's batch row,
-once the manual shapes above have a rewrite. A top-level class block for a type this file
-declares is `VLT0148`, reserved for that retirement and not raised yet.
+once the manual shapes above have a rewrite. Until the owner's ruling of 2027-01-01 a
+top-level class block for a type this file declares was `VLT0148`; the code now names an
+attributed block of a class this file declares written under its type, whose attribute the
+`impl` would not carry.
 
 Fixtures: `crates/voltaic-cli/tests/migrate4/headers/instances.vlt.md` and
 `crates/voltaic-cli/tests/migrate4/given/signatures.vlt.md`, each with its
-`.migrated.vlt.md`, as are `headers/elsewhere.vlt.md` and `headers/constructors.vlt.md`;
-`headers/attributed.vlt.md` and `given/body_named.vlt.md` are the
-manual cases.
+`.migrated.vlt.md`, as are `headers/elsewhere.vlt.md`, `headers/constructors.vlt.md`,
+`headers/reordered.vlt.md`, `headers/nested.vlt.md`, `headers/class_below.vlt.md`,
+`headers/attributed_foreign.vlt.md` and `headers/applied.vlt.md`;
+`headers/attributed.vlt.md` and `given/body_named.vlt.md` are the manual cases.
 
 #### Function types are arrows (#525)
 

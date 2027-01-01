@@ -3,8 +3,8 @@ edition 4.0
 headers_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut end + mut i + mut j + mut named + mut start + diverge @ _path shared, text owned
 nested : &[&str] -> usize -> bool @ lines shared, at shared
 worded : &[&str] -> usize -> bool @ lines shared, at shared
-top_level : &[Item] -> &InstanceDecl -> bool @ items shared, decl shared
-kinded_named : &Item -> &str -> bool @ __vlt_a0 shared, name shared
+empty_inherent : &InstanceDecl -> bool @ decl shared
+in_place : &[Item] -> &InstanceDecl -> bool @ items shared, decl shared
 foreign_refusal : &InstanceDecl -> usize -> Option<Refusal> ! none @ decl shared, at owned
 manual : usize -> &str -> Refusal @ at shared, reason shared
 header_line : &str -> usize -> usize @ text shared, offset shared
@@ -21,4 +21,4 @@ given_clause : &str -> usize -> Result<Vec<String>, Refusal> ! fail Refusal @ li
 member_line_of : &str -> bool -> usize -> Result<String, Refusal> ! fail Refusal @ line shared, local shared, _at shared
 rebuilt : &[&str] -> &[(usize, usize)] -> &[(usize, Vec<String>)] -> &[usize] -> String ! mut i + diverge @ lines shared, removed shared, placed shared, respelled shared
 HEADERS : Rewrite
-hash vh1:92e35a1c96f2677a01179d2a0606491df49bd06d3ab6534f5a167a20a3d6d7af HEADERS
+hash vh1:dc1f04769e73702605aeadb56c7f513fa75ead3034d4414677cfae207aac0bb9 HEADERS

@@ -462,6 +462,19 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   and refuses an instance for a type declared elsewhere as manual until #530; the
   `migrate4/given` rewrite (gate `BoundsHoisted`) retires `given` in signatures and refuses a
   body that names a type parameter. `VLT0120`'s help names the clause's shapes.
+- **A top-level class block may stand anywhere in the file that declares its type**
+  (#523, the owner's ruling of 2027-01-01, doc 141 §4.6), as #530 let it stand in any file:
+  `std.fmt.Display Square` below `data Square` is `instance std.fmt.Display Square` with the
+  word deleted, no longer `VLT0148`. A header with no members is the instance alone, at the
+  top level (`Error Diagnostic`) or under a `data` (`Error`), an empty `impl`.
+  `migrate4/headers` therefore deletes `instance` where the header stands, attribute,
+  `=>` clause and all, and the Rust is byte for byte what it was, so an instance in a
+  later code block than its type, one whose move would have reordered the `impl`s, and one
+  of a class declared below its type all lose the word now. Only a `given` header and an
+  attributed inherent block still move under the type. **`VLT0148` is narrowed** to the
+  one class block the parser still refuses: an attributed block of a class this file
+  declares, written under its type, whose attribute was silently dropped from the `impl`;
+  the help names the top-level block that keeps it.
 - **A function type is a parenthesised arrow** (#525, doc 141 §6). A parameter's or a result's
   `(a -> b)` is `impl Fn(a) -> b`, curried arrows uncurried; a field's, a variant's, a type
   argument's and an arrow nested in another arrow are `fn` pointers. `fn (…)`, `dyn (…)`,

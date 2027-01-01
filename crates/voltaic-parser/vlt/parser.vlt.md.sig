@@ -42,7 +42,6 @@ peek : Parser -> &Token ! diverge @ it shared
 peek_at : Parser -> usize -> Option<&Token> ! none @ it shared, n shared
 peek_span : Parser -> Span ! diverge @ it shared
 starts_a_line : Parser -> bool @ it shared
-declares_data : Parser -> &str -> bool @ it shared, name shared
 mentions_within : Parser -> &str -> Span -> usize @ it shared, name shared, within shared
 tokens : Parser -> &[Token] @ it shared
 rebound_first : Parser -> &str -> Span -> bool @ it shared, name shared, within shared
@@ -121,7 +120,6 @@ Parser.peek method
 Parser.peek_at method
 Parser.peek_span method
 Parser.starts_a_line method
-Parser.declares_data method
 Parser.mentions_within method
 Parser.tokens method
 Parser.rebound_first method
@@ -145,36 +143,36 @@ Parser.skip_layout method
 Parser.eof_trivia method
 Parser.new method
 hash vh1:b011bcf08243fc1bd2fe29095c2eea0a246e6649bcb3e9c340b3c7de45c1cd24 Parser
-hash vh1:199962686c5ffab362bbcf817d7ba915776add873d705cc92d0e76b5f2ae32c5 Parser::run
+hash vh1:b6bf6a9247e2c2a71764adaeabc0237e1ddc2f3130dcad76f5d663c024bbab70 Parser::run
 hash vh1:75c4f2ef7e072b0be067880e97f94304bebf6cdea676dc2e0e977d54d71c28fc Parser::rest
-hash vh1:62cb3371b26868bdaae8c534b84b45ad254d1cd765a2c5222c5403ca0ceafba4 Parser::items_until_dedent
-hash vh1:86c3be5650fdaf44c0ac1a014493bd9e219dcc0ea093a1b7b82849cc1a5a2df0 Parser::item
-hash vh1:e61d157083b73a8c17f4d8ee203f85a8efa7bf080ca427a48a1999e9fd8b8355 Parser::function
-hash vh1:defa36841a912250d5c0e3c26a44fc63dde4c5275783906e61047e7332fc78b6 Parser::where_function
+hash vh1:d1dd8810140581c67e40b967cc0cb94b376cbebb8c0de2fda38bcfdd624209e7 Parser::items_until_dedent
+hash vh1:70454ebdefe99bec4158666f4714e15140b07851b529d3f4ccd2659bddcea36c Parser::item
+hash vh1:d1dd047d1844396be3f4c341058c1490b84d224a361e15c6de3f7ab987f945b4 Parser::function
+hash vh1:7c5a75ca4716a68ddcefb599f6be787ee59501bea0700b8e77fa24a5107113b6 Parser::where_function
 hash vh1:b4ffaabc57a96f882c2617f9d749fbbccbb108d227413696ae074d6f61ed98b2 Parser::owner_path
 hash vh1:6e343bfc77fd45f25a78b959f4058ec9b35258ba7a6002dbf74cd41fef032be7 Parser::skip_owner
 hash vh1:340db36b72ef2fda265484e4449187594c10a8e53bf2e69ead5c5871bdbef044 Parser::check_type_name
 hash vh1:54e481a0b7dae68d52f764abe8a05faf91b2ffaeb012763480e8433190839056 Parser::signed
 hash vh1:5f20ea76a84eb976ce2be58b35c570862401360dfef7983b019cc915b4e5d1f6 Parser::peeked_name
-hash vh1:45d7a673533a46ff7f18255e95844c7544baf7f07b92917550169e473f0272cb Parser::signature_head
+hash vh1:82b34c03d40547f08516bc1ce842e487de5ee614f00b95144e4d6d66546b9e6b Parser::signature_head
 hash vh1:0a910cbf6b09a003ba900d90d049912ed1f7a8aa2bec1509ba70e4f5c0ff32a3 Parser::signature_abi
-hash vh1:c0dddfd385b4c827c85df757de33a706f35e3252eca4e9340732a9cc76fde55d Parser::equations
-hash vh1:6611f2e47d8093ebe29dcc16788723d427b4a80527a6a5f8de44bc0f1229c36e Parser::unsigned_equations
-hash vh1:c6fcf33c7a5ba80a20a6b14c7aeb38d0aa61f72aad180788b877d9c90f50612f Parser::statements
-hash vh1:e934b8da600dc790ebab369cd4e5d9cbd92b03c4b4193257cce2127edffa6e36 Parser::indented_block
-hash vh1:a548f2a64e55083e49b67179a2cbfc3da8c2818aa454533cc43dba6a73a0816f Parser::statement_block
+hash vh1:4cd7ae1db498cddfe36417bd0538216bfa8cfb0cdfb82279a3474dcd6e699145 Parser::equations
+hash vh1:8a511b21b8383f8225f1cd71e0d2d2672f3bca68dcc1b14167380161da044e64 Parser::unsigned_equations
+hash vh1:84d9449d11c1470690ce790b1663a857a03a48ee62fd698b08751e4156ffe629 Parser::statements
+hash vh1:3f4121c617cccf057412f650a70856eacabf91f5045115abc2a65df964fea54f Parser::indented_block
+hash vh1:aac706b1fea7cac2089c0b38b093cad737d974525d1345fdd0b708ae63b204d2 Parser::statement_block
 hash vh1:3f5acddc0627d1faab934a474a344e8970966983f4b6a2afc86acd2cbde4d0d0 Parser::at_statement_end
-hash vh1:c967b55e94cf327ffd1b43c1eec1236c68a6afc2ac3fa83f8d97d7bc95073bfc Parser::inline_body
+hash vh1:bf29f834c60f275023aaecc121f99776e9e47f3a378c146ef8e0a6b00d0cf132 Parser::inline_body
 hash vh1:96805305af463740aad1cf2c31063049dc9ee9512bcc7952bbcb6109def3644f Parser::opens_a_guard_list
-hash vh1:38b10836b48ac59f1e802b9586270f396681f1e4f8d204a78625fd8b6da1a8a4 Parser::guards
+hash vh1:ebebca0e728ecc5256c6fa7674d90502b7fcaf04ffb8fedae8d801a87f79896f Parser::guards
 hash vh1:364f03de84db14bf3db282109ab1b878a8cefbca6a68d4b971ec40d5216a2120 Parser::is_wildcard
 hash vh1:83d4ef4ae64a92162ca34d891dc62c3a273189dc74f865592f82646972836524 Parser::names_the_retired_catch_all
-hash vh1:b0d6444ff18ce5512f114ed1a399d33b3109b72516cd374258b4b0fecd512029 Parser::try_draw
-hash vh1:6977f4fd6f51477e33ee8183c2e2cf6b1d93f23d7aec0cdd47202ecfc9051ec4 Parser::try_binding
-hash vh1:9dbb812b6f21ad26911e307476ea1fc72cfd7a21f1bc396884747991def97e5a Parser::else_tail
+hash vh1:790872f9481b40aae553e050c029c5bb9e75bb4647a4032fe8f901f35a882d1d Parser::try_draw
+hash vh1:6255894834bb70dacc665d89892aca918e9a44e5e1e057609b2273909a4cdafa Parser::try_binding
+hash vh1:d1330c49dc561e89043a292468e3342d3af27977b5d38023fffccdbe23fa0017 Parser::else_tail
 hash vh1:a43ceee504952761922a3c1f18b627128a08ae89ef51fe5f72ca6f8adf995fa2 Parser::one_statement
-hash vh1:e1ee2a0f81c4d07d4d8ffa498f57f1bd4f3cad9d9fb39e09068f63bb348aaac5 Parser::value_or_ladder
-hash vh1:f06095845ed8e9e416b93d4588b4d7cd395986414e799642fee71676b78f58fa Parser::ladder
+hash vh1:dfdeb041dc567332c5a0a97c92f167c898da01d6d2c5b0b4c9f4ef5b93e7562a Parser::value_or_ladder
+hash vh1:4429a629584a6f225409a43bda3f559e098169f899efcc24a2da5c15bd81589e Parser::ladder
 hash vh1:a68bb652b6ceca3320b8aed90484307c1f0f83011da68a63bb036bf51a4c2757 Parser::reaches_an_else_tail
 hash vh1:06d59c2dbf9c967edf42ef5544ca4c3017cc07330b71e7ea8115d85e0ea3bef7 Parser::reaches_a_binding_eq
 hash vh1:c892e5848ca65c59bcf1d6a0b9d44a12e55286e165bb9afc3b30aede6d0daa8d Parser::type_expr
@@ -182,7 +180,6 @@ hash vh1:e11a4d762d45a8d724b83628b4a6ea6a8e4fc7e86d4f4da7e8dda538ad95b4df Parser
 hash vh1:4f264401ac07632ea4a34f7c19b5d6869ad69a29428ae82bf940d6b168b14f77 Parser::peek_at
 hash vh1:a36083ef3d91690d7051403cd50e2fb69b527ecc9d353a592b3581ed4fc786bd Parser::peek_span
 hash vh1:4e379ee2090238171c2079fc8dc6509bc112c6d0f76f4b53e1eda1b9eace9fb9 Parser::starts_a_line
-hash vh1:53ef64bd6625dfa1303ba601fd50279f49e9d0e9aab2c8c49f7672a1750b99cf Parser::declares_data
 hash vh1:62a947062ee268c113a120a3f028c805ce51874c0e3475e7b50850f467049c6b Parser::mentions_within
 hash vh1:eb6b061f21b58341371a8b45652f65bff0e8d08cf194d4b71e7a1050919336b6 Parser::tokens
 hash vh1:4378f9d7fee22adb1ef4569744d0f8a86781af91678fed8f24e73ae9f69ae96c Parser::rebound_first

@@ -1,52 +1,48 @@
-# Instance headers become blocks under their type
+# Instance headers lose the word
 
 [#523](<../../../../docs/141 - Names, Records and Declarations.md#45-the-migrator-rewrite>)
-retires `instance` for a type the file declares: the block moves under `data T`, headed by
-what the 3.x header said without the word and without the type, so
-`instance std::fmt::Display Square` becomes a `std::fmt::Display` block and
-`instance Scale f64 Meters` a `Scale f64` block. A constrained header keeps its bound
-clause, `instance given <A: Display> Display (Shouted A)` becoming `Display a => Display`
-under `data Shouted a`; an attributed inherent block becomes a `Self` block carrying the
-attribute. The `impl` is the one `instance` emitted, written after its type instead of
-where the header stood, so the gate is `ItemSet`
-([doc 142 §2.3](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#23-gate-shapes>)):
-the Rust byte for byte, with a file whose blocks would emit their impls in another order
-refused as manual, `keeps the impl order` (#698). No 4.0 arrangement restores such an
-order, so those `instance` headers stay.
+retires `instance`. A top-level class block is `instance` with the word deleted, and by
+the owner's ruling of 2027-01-01 it may stand anywhere in the file that declares its type
+([doc 141 §4.6](<../../../../docs/141 - Names, Records and Declarations.md#46-diagnostics>)),
+as [#530](<../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)
+let it stand in any file. So the rewrite deletes the word where the header stands:
+`instance std::fmt::Display Square` becomes `std::fmt::Display Square`, whether `Square`
+is declared above it, in another file, or not in Voltaic at all, a constrained header keeps
+its `=>` clause, an attribute above it stays above it, and an instance with no members is
+its header alone, `Error Diagnostic`. The parser reads the block as the `instance` it was,
+so the Rust is byte for byte what it was, and the gate is `ItemSet`
+([doc 142 §2.3](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#23-gate-shapes>)),
+which is `Identical`. A header that no longer starts with the word is such a block already,
+and is passed over.
 
-An instance for a type this file does not declare (another file's type, a foreign type, or
-a type constructor such as `Monad Option`) has its home at the top level since
-[#530](<../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>), as
-`instance` with the word deleted, and so does an instance of a `* -> *` class of this file
-over a type it declares, `Monad Parser`, whose type fills the class's constructor parameter
-where a block under `data Parser` could not say it (#779): the rewrite deletes the word and
-leaves the block where it stands (#789, #793). A header that no longer starts with the word
-is such a block already, and is passed over.
+Two headers cannot stand at the top level without the word, and for a type this file
+declares they move under its `data`: a `given` header, whose bounds become a `=>` clause,
+`instance given <A: Display> Display (Shouted A)` becoming `Display a => Display` under
+`data Shouted a`, and an attributed inherent block, which becomes a `Self` block carrying
+the attribute. The `impl` is written after its type there instead of where the header
+stood, so such a file passes the gate only when that reorders nothing; otherwise it is
+refused as manual, `keeps the impl order` (#698).
 
-**Manual**, refused by name: a top-level block with no class, a blanket instance over a
-type variable, or a `given` header; an instance of a class this file declares below the
-type, since a block under the type reads only the classes above it and its members would
-read as the type's methods; a header whose type arguments are not the type's own
-parameters; a `given` bound with type arguments; a bound on an inherent block,
-`instance given <T: Clone, U> (Pair T U)`, since 4.0 has no constrained `Self` block and the
-header writing `Self` dropped the bound; and an instance of a class that carries an
-attribute (`@cfg test instance CacheReporter Collect` in `driver/cache`), whose attribute a
-block under the type does not pass to its `impl` (doc 142 §6.4, found by the dry run). A
-member of a class this file declares
-that binds its receiver by another name than `it` is left as it is, and the gate refuses
-the file if that changes the Rust. `unsafe instance` is #524's, and an instance with no
-members has no block to write under the type, so both are left as they are. A block already
-under its type, whose header line is indented (`nested`), is 4.0 already and stays where it
-is: moving it again put it after the next top-level item and reordered the impls (#700).
+**Manual**, refused by name: a top-level block with no class for a type this file does not
+declare, a blanket instance over a type variable, or a `given` header on one; for a block
+that moves, an instance of a class this file declares below the type, since a block under
+the type reads only the classes above it; a header whose type arguments are not the type's
+own parameters; a `given` bound with type arguments; a bound on an inherent block,
+`instance given <T: Clone, U> (Pair T U)`, since 4.0 has no constrained `Self` block; and
+an attributed instance of a class this file declares, whose block under the type the parser
+refuses (`VLT0148`). `unsafe instance` is #524's, and an inherent instance with no members
+says nothing, so both are left as they are. A block already under its type, whose header
+line is indented (`nested`), is 4.0 already and stays where it is (#700).
 
 `HEADERS` is the registry's entry and `headers_rewrite` its run. It reads the syntax tree
 for what each instance implements and for the types the file declares, and lines for where
-they sit: `block_end` is the last line indented under a header. `moved_block` writes one
-instance as its block, `header_of` its header, and `member_line_of` one member line,
+they sit: `block_end` is the last line indented under a header. `in_place` asks whether a
+header loses its word where it stands, `worded` whether it still starts with `instance`,
+`empty_inherent` whether it is an inherent block with nothing in it, and `foreign_refusal`
+names the top-level shapes it leaves for a hand edit. `moved_block` writes one instance as
+its block under its type, `header_of` its header, and `member_line_of` one member line,
 which loses its `it` binder when the class is this file's, because a class block's members
-take the receiver implicitly. `worded` asks whether a header still starts with `instance`,
-`top_level` whether its block's home is the top level, and `foreign_refusal` names the
-top-level shapes it leaves for a hand edit.
+take the receiver implicitly.
 
 ```voltaic
 import voltaic_ast.{InstanceDecl, Item}
@@ -75,12 +71,12 @@ headers_rewrite _path text = 'done
       Some item = it.next! else break
       | item is Item.Instance decl =
         at = header_line text decl.span.0
-        | decl.is_unsafe or decl.members.is_empty! or nested lines.as_slice! at or not worded lines.as_slice! at = ()
-        | top_level program.items.as_slice! decl                                                                 =
+        | decl.is_unsafe or nested lines.as_slice! at or not worded lines.as_slice! at or empty_inherent decl = ()
+        | in_place program.items.as_slice! decl                                                               =
           | foreign_refusal decl at is Some refusal =
             break 'done Err refusal
           respelled.push at
-        | _                                                                                                      =
+        | _                                                                                                   =
           Some owner = owning_data program.items.as_slice! decl else break 'done Err $ manual at "this instance's type is not declared in this file"
           later = decl.r#class.as_ref!.is_some_and (c -> declared.iter!.any (d -> d.0 == c.head.text and d.1 > owner.span.0))
           | later =
@@ -104,14 +100,11 @@ nested lines at = at < lines.len! and indent_of lines[at] > 0
 worded : &[&str] -> usize -> bool
 worded lines at = at < lines.len! and lines[at].starts_with "instance "
 
-top_level : &[Item] -> &InstanceDecl -> bool
-top_level items decl =
-  | owning_data items decl is None = true
-  | _                              = decl.r#class.as_ref!.is_some_and (c -> items.iter!.any (item -> kinded_named item $ &c.head.text))
+empty_inherent : &InstanceDecl -> bool
+empty_inherent decl = decl.members.is_empty! and decl.r#class.is_none!
 
-kinded_named : &Item -> &str -> bool
-kinded_named (Item.Class c) name = c.name.text == name and voltaic_lattice.is_higher_kinded c
-kinded_named _ _ = false
+in_place : &[Item] -> &InstanceDecl -> bool
+in_place items decl = decl.r#class.is_some! and decl.r#given.is_none! or (owning_data items decl).is_none!
 
 foreign_refusal : &InstanceDecl -> usize -> Option Refusal
 foreign_refusal decl at =
@@ -192,11 +185,11 @@ after the last line of its type, behind a blank line.
 moved_block : &[&str] -> &InstanceDecl -> &voltaic_ast.DataDecl -> &[String] -> usize -> usize -> usize -> Result (Vec String) Refusal
 moved_block lines decl owner classes start at end =
   written : Vec String = (decl.target.args.iter!.map (a -> a.text.to_uppercase!)).collect!
-  | written != owner.generics                                                                 = Err $ manual at "this header's type arguments are not the type's own parameters, so a block under the type cannot say them"
-  | decl.r#class.is_some! and lines[start..at].iter!.any (l -> l.trim_start!.starts_with '@') = Err $ manual at "this instance of a class carries an attribute, which a block under the type does not pass to its `impl` (doc 142 §6.4)"
-  | _                                                                                         =
+  local = decl.r#class.as_ref!.is_some_and (c -> classes.contains (&c.head.text))
+  | written != owner.generics                                                 = Err $ manual at "this header's type arguments are not the type's own parameters, so a block under the type cannot say them"
+  | local and lines[start..at].iter!.any (l -> l.trim_start!.starts_with '@') = Err $ manual at "this instance of a class this file declares carries an attribute, which a block under the type lowers as the class's members and does not pass to its `impl`"
+  | _                                                                         =
     header = header_of decl at
-    local = decl.r#class.as_ref!.is_some_and (c -> classes.contains (&c.head.text))
     out : Vec String = Vec.new!
     i = start
     loop

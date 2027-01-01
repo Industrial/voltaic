@@ -12,7 +12,6 @@
 //! expectation is reviewed rather than absorbed.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use voltaic_driver::{migrate_text, prose_of, selected};
 
@@ -96,8 +95,10 @@ fn rust_function_types_become_arrows_with_the_rust_unchanged() {
   migrates("arrow_type", "arrow_type", "types");
 }
 
+/// #523: the plain headers lose the word where they stand, and a `given`
+/// header and an attributed inherent block move under their types.
 #[test]
-fn same_file_instances_move_under_their_types() {
+fn same_file_instances_lose_the_word_or_move_under_their_types() {
   migrates("headers", "headers", "instances");
 }
 
@@ -116,29 +117,43 @@ fn instances_for_foreign_constructors_lose_the_word_and_a_top_level_block_stays(
   migrates("headers", "headers", "constructors");
 }
 
+/// #523: a `given` header moves under its type, and the attribute is why this
+/// one stays: `Describe` is this file's class, and the parser refuses an
+/// attributed block of such a class under its type (`VLT0148`).
 #[test]
-fn an_attributed_instance_of_a_class_for_a_type_declared_here_is_manual() {
+fn an_attributed_given_instance_of_a_class_this_file_declares_is_manual() {
   refuses("headers", "headers", "attributed", "attribute");
 }
 
-/// #698: `headers/reordered.vlt.md` would put the `Display` impl above
-/// `Labelled::new`'s, so the Rust would hold the same items in another order.
-/// A crossing needs its Rust byte for byte (doc 142 §4.2), so the binary's run
-/// refuses the file as manual, `keeps the impl order`, and writes nothing.
+/// #523: an attributed instance loses the word where it stands, and the
+/// parser passes the attribute to the `impl`.
 #[test]
-fn an_instance_whose_move_would_reorder_the_impls_is_manual() {
-  let path = fixture("headers", "reordered.vlt.md");
-  let out = Command::new(env!("CARGO_BIN_EXE_voltaic"))
-    .args(["migrate", "--only", "headers", "--dry-run", "--json"])
-    .arg(&path)
-    .output()
-    .expect("should run the voltaic binary");
-  let report: serde_json::Value =
-    serde_json::from_slice(&out.stdout).expect("the report should be JSON");
-  let entry = &report["files"][0];
-  let refused = entry["refused"].to_string();
-  assert!(refused.contains("manual: keeps the impl order"), "{entry}");
-  assert_eq!(entry["rewrites"], serde_json::json!([]), "{entry}");
+fn an_attributed_instance_loses_the_word_with_its_attribute() {
+  migrates("headers", "headers", "attributed_foreign");
+}
+
+/// #523, the owner's ruling of 2027-01-01: `headers/reordered.vlt.md` would
+/// have put the `Display` impl above `Labelled::new`'s under its type, which
+/// #698 refused. The block may stand where the header stood, so the word goes
+/// there and the impls keep their order.
+#[test]
+fn an_instance_after_a_member_of_its_type_loses_the_word_where_it_stands() {
+  migrates("headers", "headers", "reordered");
+}
+
+/// #523, the owner's ruling of 2027-01-01: the class is below the type, which a
+/// block under the type could not read, so the word goes where the header stands.
+#[test]
+fn an_instance_of_a_class_declared_below_its_type_loses_the_word() {
+  migrates("headers", "headers", "class_below");
+}
+
+/// #523: `Bifunctor (Tagged t)` fills a kinded class of this file with a type
+/// this file declares, partly applied, so the word goes and the block stays
+/// at the top level, which the parser reads as the instance it was.
+#[test]
+fn an_instance_of_a_kinded_class_over_a_partly_applied_type_loses_the_word() {
+  migrates("headers", "headers", "applied");
 }
 
 #[test]
@@ -166,15 +181,10 @@ fn a_bound_on_an_inherent_block_is_manual() {
   refuses("headers", "headers", "bounded_inherent", "inherent block");
 }
 
-/// #700: a block already under its type is left where it is. `headers` run over
-/// its own output must be a fixed point; moving the block again put the
-/// `Display` impl after the memberless `Error` instance.
+/// #700: a block already under its type is left where it is; moving it again
+/// put the `Display` impl after the memberless `Error` instance. #523: the
+/// `Error` instance loses the word where it stands, as its header alone.
 #[test]
-fn a_block_already_under_its_type_stays() {
-  let path = fixture("headers", "nested.vlt.md");
-  let page = read(&path);
-  let rewrites = selected(Some("headers"), None).expect("the rewrite is registered");
-  let outcome = migrate_text(&path, &page, &rewrites, no_sidecar);
-  assert_eq!(outcome.stopped, None, "nothing to refuse");
-  assert_eq!(outcome.text, page, "nothing to move");
+fn a_block_already_under_its_type_stays_and_a_memberless_instance_loses_the_word() {
+  migrates("headers", "headers", "nested");
 }
