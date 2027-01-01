@@ -45,29 +45,26 @@ lexer's idea of an identifier character.
 
 ```voltaic
 word_start : &str -> usize -> &str -> Option usize
-word_start source offset word =
-  low  = offset.saturating_sub word.len!
-  high = (offset + 1).min source.len!
-  at   = low
-  loop
-    | at > high =
-      break None
+word_start source offset word = word_from source word (offset.saturating_sub word.len!) $ (offset + 1).min source.len!
 
-    | source.get (at..at + word.len!) == Some word and not before_is_word source at =
-      break Some at
-    at += 1
+word_from : &str -> &str -> usize -> usize -> Option usize
+word_from source word at high =
+  | at > high                                                                     = None
+  | source.get (at..at + word.len!) == Some word and not before_is_word source at = Some at
+  | _                                                                             = word_from source word (at + 1) high
 
 before_is_word : &str -> usize -> bool
 before_is_word source at = (source.get (0..at)).is_some_and (head -> head.chars!.next_back!.is_some_and is_word)
 
 step_back : &str -> usize -> Option (String, (usize, usize))
-step_back source start = 'done
+step_back source start =
   head = source.get (0..start)
-  rest =
-    | head.ends_with "::"                            = &head[0..head.len! - 2]
-    | head.ends_with '.' and not head.ends_with ".." = &head[0..head.len! - 1]
-    | _                                              =
-      break 'done None
+  | head.ends_with "::"                            = segment_before $ &head[0..head.len! - 2]
+  | head.ends_with '.' and not head.ends_with ".." = segment_before $ &head[0..head.len! - 1]
+  | _                                              = None
+
+segment_before : &str -> Option (String, (usize, usize))
+segment_before rest =
   taken : String = (rest.chars!.rev!.take_while (c -> is_word $ *c)).collect!
   | taken.is_empty! = None
   | _               =
@@ -75,13 +72,14 @@ step_back source start = 'done
     Some (name.clone!, (rest.len! - name.len!, rest.len!))
 
 step_on : &str -> usize -> Option (String, (usize, usize))
-step_on source end = 'done
+step_on source end =
   tail = source.get (end..source.len!)
-  skip =
-    | tail.starts_with "::"                              = 2
-    | tail.starts_with '.' and not tail.starts_with ".." = 1
-    | _                                                  =
-      break 'done None
+  | tail.starts_with "::"                              = segment_after tail end 2
+  | tail.starts_with '.' and not tail.starts_with ".." = segment_after tail end 1
+  | _                                                  = None
+
+segment_after : &str -> usize -> usize -> Option (String, (usize, usize))
+segment_after tail end skip =
   name : String = (tail[skip..tail.len!].chars!.take_while (c -> is_word $ *c)).collect!
   | name.is_empty! or name.chars!.next!.is_some_and (c -> c.is_ascii_digit!) = None
   | _                                                                        = Some (name.clone!, (end + skip, end + skip + name.len!))
@@ -98,27 +96,21 @@ nothing.
 
 ```voltaic
 pub(crate) item_at : &'a [Item] -> &[(String, (usize, usize))] -> usize -> Option (&'a Item)
-item_at items chain index =
-  list = items
-  owner : Option String = None
-  at = 0
-  loop
-    segment = &chain[at].0
-    found =
-      | &owner is Some held = ~list.iter!.find (item -> owned_by item held segment)
-      | _                   = ~list.iter!.find (item -> (declared item).is_some_and (pair -> &pair.1 == segment))
-    item = found?
-    | at == index =
-      break Some item
-    owner = None
-    | item is Item.Module decl                                            =
-      nested = decl.items.as_ref!?
-      list   = nested.as_slice!
-    | item is Item.Data _ or Item.Type _ or Item.Class _ or Item.Errors _ =
-      owner = Some $ segment.clone!
-    | _                                                                   =
-      break None
-    at += 1
+item_at items chain index = item_from items None chain index 0
+
+item_from : &'a [Item] -> Option String -> &[(String, (usize, usize))] -> usize -> usize -> Option (&'a Item)
+item_from list owner chain index at =
+  segment = &chain[at].0
+  found =
+    | &owner is Some held = ~list.iter!.find (item -> owned_by item held segment)
+    | _                   = ~list.iter!.find (item -> (declared item).is_some_and (pair -> &pair.1 == segment))
+  item = found?
+  | at == index                                                         = Some item
+  | item is Item.Module decl                                            =
+    nested = decl.items.as_ref!?
+    item_from nested.as_slice! None chain index $ at + 1
+  | item is Item.Data _ or Item.Type _ or Item.Class _ or Item.Errors _ = item_from list (Some $ segment.clone!) chain index $ at + 1
+  | _                                                                   = None
 
 owned_by : &Item -> &str -> &str -> bool
 owned_by (Item.Fn decl) owner name = decl.name.text == name and decl.owner.as_ref!.is_some_and (o -> o.text == owner)
@@ -140,7 +132,7 @@ dotted_definition items source offset =
   Some $ item.span!
 
 pub(crate) dotted_hover : &[Item] -> &str -> usize -> Option Hover
-dotted_hover items source offset = 'done
+dotted_hover items source offset =
   found = segments_at source offset
   chain = found.0
   index = found.1
@@ -148,18 +140,18 @@ dotted_hover items source offset = 'done
   written : Vec String = (chain[0..index + 1].iter!.map (s -> s.0.clone!)).collect!
   dotted = written.join "."
   rusty = written.join "::"
-  body =
-    | item_at items chain.as_slice! index is Some item =
-      pair  = declared item
-      span  = item.span!
-      first = (((source.get (span.0..source.len!)).unwrap_or "").lines!.next!.unwrap_or "").trim!
-      format "```voltaic\n{pair.0} {dotted}\n```\n\n```voltaic\n{first}\n```"
-    | ROOTS.contains (&chain[0].0.as_str!)             = format "```voltaic\npath {dotted}\n```\n\nRust: `{rusty}`"
-    | _                                                =
-      break 'done None
-  Some (Hover
-    contents: HoverContents.Markup (MarkupContent kind: MarkupKind.Markdown value: body)
-    range: Some $ to_range source segment)
+  | item_at items chain.as_slice! index is Some item =
+    pair  = declared item
+    span  = item.span!
+    first = (((source.get (span.0..source.len!)).unwrap_or "").lines!.next!.unwrap_or "").trim!
+    Some $ hovering source segment $ format "```voltaic\n{pair.0} {dotted}\n```\n\n```voltaic\n{first}\n```"
+  | ROOTS.contains (&chain[0].0.as_str!)             = Some $ hovering source segment $ format "```voltaic\npath {dotted}\n```\n\nRust: `{rusty}`"
+  | _                                                = None
+
+hovering : &str -> (usize, usize) -> String -> Hover
+hovering source segment body = Hover
+  contents: HoverContents.Markup (MarkupContent kind: MarkupKind.Markdown value: body)
+  range: Some $ to_range source segment
 
 ROOTS : &[&str] = &["std", "core", "alloc", "crate", "super", "self"]
 ```

@@ -3,6 +3,8 @@ edition 4.0
 uses_at : &str -> &Uri -> Position -> Option<Uses> ! none + io + mut depth + mut dotted + mut i + diverge @ source shared, uri shared, at shared
 templates_of : &Program -> Vec<String> @ program shared
 used_elsewhere : &Path -> &str -> Option<String> ! none + io @ path shared, name shared
+importer_in : &Path -> &PathBuf -> &str -> Option<String> ! none + io @ dir shared, own shared, name shared
+importer : &PathBuf -> &PathBuf -> &str -> Option<String> ! none + io @ source shared, own shared, name shared
 imports : &str -> &str -> bool @ text shared, name shared
 unfollowed : &str -> &str -> &[Span] -> &[Span] -> Vec<Span> ! none + mut depth + mut dotted + mut i + diverge @ source shared, name shared, recorded shared, declared shared
 is_text : &TokenKind -> bool @ __vlt_a0 shared
@@ -41,12 +43,12 @@ Renaming.elsewhere field
 Renaming.defined field
 hash vh1:ce3a7a0c7549e3903e3d872f189d58f96333636d08aa9255dd1417dc528ba50a GENERATED
 hash vh1:8309314882c9b8f6383d803de47fd6a77d848a788aaebaf5d6720adcbbb09ee6 Uses
-hash vh1:95d82b9d47f9871bc58e232cd6aead1f00e46d0c21115b3b917406baf39c8f92 uses_at
+hash vh1:6143c1f7e4d9300a6b3631be6cabdad67734aec3e4a2af7f6266ee57bbb36af9 uses_at
 hash vh1:247a37ef33d4df6f31900b8e18383ab8d930479866954b712293d999c30e0971 binder_of
-hash vh1:e2dbdfa7cd9141d858bb14640a41391a19c7ca21eb704e5a427fe74835b745e0 references
-hash vh1:f87f007a0b70e290d9c28bdeae73f43171491b98c4a7e58e832281f6780f51c4 rename
+hash vh1:669bd7d8a4717073981e720f65d00640470e48880289ef0f484801a05db11195 references
+hash vh1:973a22490c3c75cd67e2350aaac8a1e22f15aa4577a9f37cdf5b2f01f97ed942 rename
 hash vh1:424658ca522495dbaf7c9e4d358d194c8d7107ceb03c9d1289e145718d18f791 Renaming
-hash vh1:da1df45bbc7462f848ee835349f56ffb403deb142875db05b516a84f5c09831e renaming_at
+hash vh1:c7aec2c0a848f648a43cf3801f7b41540c17e5df787790ac6e636b6c944388f9 renaming_at
 hash vh1:ef6e4204326e7481ab884f39ef94ee6fdf73f1e5c33ce75fc390d1c19aa9f700 refusal
 hash vh1:462dec1987f8b2603cf90f284b3e819c2774c8d7b1cd5b12d1db23d6b6a21d70 refused
 hash vh1:e9d16be8761d0b52e4c775749cfda8272c18a5535f0e8f93a261cef932930b0c REQUEST_FAILED

@@ -12,9 +12,10 @@ lenses : Evaluations -> &str -> &Uri -> Vec<CodeLens> @ it shared, source shared
 annotated : Evaluations -> Option<Hover> -> &str -> &Uri -> Position -> Option<Hover> ! none @ it shared, found shared, source shared, uri shared, at shared
 start : Outbox<Message> -> Settings -> Evaluations ! io @ outbox shared, settings shared
 drop : Evaluations -> () ! io @ it unique
-work : mpsc::Receiver<Job> -> Outbox<Message> -> Arc<Mutex<HashMap<u64, Outcome>>> -> Arc<AtomicU64> -> Settings -> PathBuf -> () ! io + mut expired + diverge @ queue shared, outbox shared, cache shared, current shared, settings shared, root shared
-batch : &Job -> &Settings -> &Path -> &AtomicU64 -> Vec<(u64, Outcome)> ! io + mut expired + diverge @ job shared, settings shared, root shared, current shared
+work : mpsc::Receiver<Job> -> Outbox<Message> -> Arc<Mutex<HashMap<u64, Outcome>>> -> Arc<AtomicU64> -> Settings -> PathBuf -> () ! io + mut cancelled + mut expired + diverge @ queue shared, outbox shared, cache shared, current shared, settings shared, root shared
+batch : &Job -> &Settings -> &Path -> &AtomicU64 -> Vec<(u64, Outcome)> ! io + mut cancelled + mut expired + diverge @ job shared, settings shared, root shared, current shared
 run : &Job -> &Settings -> &Path -> &Path -> &str -> Instant -> &AtomicU64 -> Ran ! io + diverge @ job shared, settings shared, root shared, loaded shared, name shared, deadline shared, current shared
+polled : &mut Child -> &Job -> Instant -> &AtomicU64 -> &Path -> &Path -> Option<Ran> ! none + io @ child shared, job shared, deadline shared, current shared, out_path owned, err_path owned
 concluded : bool -> &Path -> &Path -> Outcome ! io @ succeeded shared, out_path shared, err_path shared
 COMMAND : &str
 TIMEOUT_MS : u64
@@ -56,9 +57,9 @@ hash vh1:ef4000b85de86707d25dc1c81c25261ae63555d4302fcd653b8672a3ddf9aad6 Settin
 hash vh1:5de4d273e87cd567dc150165d9019e828b233b485a329560b37efa69ff9a2153 Job
 hash vh1:6bebf82a023e6a39ef84f08d468bf25d29b1fe1ca1749b82fc698f0f45652042 Ran
 hash vh1:c292173e640cf2663652631c90c0e4a59c994bfdd61a8b8f7c3f6963e18a764c Evaluations
-hash vh1:1c6d6100efa296147e7caa81dc1288a6b31bbf64712856a5e2cdfea50894b6be Evaluations::saved
-hash vh1:f7828c9fdb26f1d6f9583339733d140104f4f146f6243c57b73969c2a9f30578 Evaluations::commanded
-hash vh1:96cec27a82d28762c3345f54f0dffefd76642d68aef4c9da1daeb742ca5c9925 Evaluations::hints
-hash vh1:87cb6189c3a1889f3be14b8e7db63ebad914e0afca80dfe35abef71e4f858c0e Evaluations::lenses
-hash vh1:7816a53abe4a54a47abda6c8e03338b65ab772fb4da400a0d7cf3d26f4328e95 Evaluations::annotated
-hash vh1:bedfc97a9a3258b02da9c05ff24df4737eeae80d37526ee38c718ff72f581d0c Evaluations::start
+hash vh1:5efe99067d1df159132d52bad16c06bc5c837fc26a9dc2e9bb2850bfa11ad486 Evaluations::saved
+hash vh1:1c9e0897d9f4cfab3e052f354d3e4181ec63f331341d4b6465a4607c5b3b1dc2 Evaluations::commanded
+hash vh1:ad4fe81303296d12944c1205011a14f05b83e1de1aea109ed9e5e3fbffeabc14 Evaluations::hints
+hash vh1:cba5ea381e150a640852330f4ba1abc16cd6d17329e1dc411c5c4a315de65ea7 Evaluations::lenses
+hash vh1:177f08f0e45bc934bc05cb54c0761dc369bb61c297f44724bb0ffd811f60a1d3 Evaluations::annotated
+hash vh1:57bd1a722b5be438237abb75eb89d5f70724a36c906771e21b963a2cae7864e3 Evaluations::start

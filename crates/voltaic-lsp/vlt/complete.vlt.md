@@ -44,26 +44,28 @@ completion source uri at =
 `analyse` parses the document and builds a `Query` over it. A document being typed in
 often does not parse, so it tries three texts in turn: the document as it is, the
 document with the partial word removed, and the document with `()` in its place. The
-first that parses is settled against its sidecars and queried.
+first that parses is settled against its sidecars and queried, which `settled` does for
+one text.
 
 ```voltaic
 pub(crate) analyse : &str -> usize -> usize -> &Uri -> Option (Program, Query)
-analyse source cut offset uri = 'done
+analyse source cut offset uri =
   path = path_of uri
   before = (source.get (0..cut)).unwrap_or ""
   after = (source.get (offset..source.len!)).unwrap_or ""
   removed = format "{before}{after}"
   filled = format "{before}(){after}"
   attempts : Vec String = vec source.to_string! removed filled
-  each = attempts.into_iter!
-  loop
-    Some text = each.next! else break
-    | (voltaic_parser.parse_source $ &text) is Ok parsed =
-      mut program = parsed
-      voltaic_driver.settle_members_at (&mut program) (&path)
-      query = Query.of $ &program
-      break 'done Some (program, query)
-  None
+  attempts.into_iter!.find_map (text -> settled (&text) $ &path)
+
+settled : &str -> &std.path.Path -> Option (Program, Query)
+settled text path =
+  | voltaic_parser.parse_source text is Ok parsed =
+    mut program = parsed
+    voltaic_driver.settle_members_at (&mut program) path
+    query = Query.of $ &program
+    Some (program, query)
+  | _                                             = None
 ```
 
 `word_start` walks back from an offset over identifier bytes.

@@ -10,7 +10,7 @@ limits are [doc 113 §4](<../../../docs/113 - 115 - Inline Evaluation.md#4-mecha
 
 ```voltaic
 import std.fs.File
-import std.process.{Command, Stdio}
+import std.process.{Child, Command, Stdio}
 import std.sync.atomic.{AtomicU64, AtomicUsize, Ordering}
 import std.sync.mpsc
 import std.thread.JoinHandle
@@ -318,7 +318,7 @@ out without running, and a cancelled run ends the batch.
 
 ```voltaic
 batch : &Job -> &Settings -> &Path -> &AtomicU64 -> Vec (u64, Outcome)
-batch job settings root current = 'done
+batch job settings root current =
   deadline = Instant.now! + settings.timeout
   loaded   = root.join "document.vlt"
   found    = Vec.new!
@@ -330,31 +330,34 @@ batch job settings root current = 'done
       found.push (one.key, Outcome.Failed $ format "cannot write the document for evaluation: {e}")
     found
   | _                =
-    expired = false
+    expired   = false
+    cancelled = false
     each = job.wanted.iter!
     loop
       Some one = each.next! else break
-      | expired =
+      | cancelled = ()
+      | expired   =
         found.push (one.key, Outcome.TimedOut)
         ()
-      | _       =
+      | _         =
         ran = run job settings root (&loaded) (&one.name) deadline current
         | ran is Ran.Finished outcome = found.push (one.key, outcome)
         | ran is Ran.Expired          =
           found.push (one.key, Outcome.TimedOut)
           expired = true
         | ran is Ran.Cancelled        =
-          break 'done found
+          cancelled = true
     found
 ```
 
 `run` starts `voltaic eval --session <dir> --load <document> <name>` in the document's
 directory, with its output captured to files, and polls it every ten milliseconds until
-it exits, the round changes, or the limit passes.
+it exits, the round changes, or the limit passes. `polled` is one poll: how the run
+ended, or nothing while it is still running.
 
 ```voltaic
 run : &Job -> &Settings -> &Path -> &Path -> &str -> Instant -> &AtomicU64 -> Ran
-run job settings root loaded name deadline current = 'done
+run job settings root loaded name deadline current =
   | settings.command.first! is Some program =
     out_path = root.join "stdout"
     err_path = root.join "stderr"
@@ -372,28 +375,33 @@ run job settings root loaded name deadline current = 'done
         command.stdout (Stdio.from out)
         command.stderr (Stdio.from err)
         spawned = command.spawn!
-        mut child =
-          | spawned is Ok started = started
-          | spawned is Err e      =
-            break 'done Ran.Finished $ Outcome.Failed $ format "cannot run `{program}`: {e}"
-        loop
-          | current.load Ordering.SeqCst != job.round =
-            _ = child.kill!
-            _ = child.wait!
-            break 'done Ran.Cancelled
-          | Instant.now! >= deadline                  =
-            _ = child.kill!
-            _ = child.wait!
-            break 'done Ran.Expired
-          waited = child.try_wait!
-          | waited is Ok None          = std.thread.sleep $ Duration.from_millis 10
-          | waited is Ok (Some status) =
-            break 'done Ran.Finished $ concluded status.success! (&out_path) $ &err_path
-          | waited is Err e            =
-            break 'done Ran.Finished $ Outcome.Failed $ format "cannot wait for the evaluation: {e}"
+        | spawned is Ok started =
+          mut child = started
+          loop
+            | polled (&mut child) job deadline current (&out_path) (&err_path) is Some ran =
+              break ran
+        | spawned is Err e      = Ran.Finished $ Outcome.Failed $ format "cannot run `{program}`: {e}"
       | _                                   = Ran.Finished $ Outcome.Failed $ "cannot capture the evaluation's errors".to_string!
     | _                                   = Ran.Finished $ Outcome.Failed $ "cannot capture the evaluation's output".to_string!
   | _                                       = Ran.Finished $ Outcome.Failed $ "no command to evaluate with".to_string!
+
+polled : &mut Child -> &Job -> Instant -> &AtomicU64 -> &Path -> &Path -> Option Ran
+polled child job deadline current out_path err_path =
+  | current.load Ordering.SeqCst != job.round =
+    _ = child.kill!
+    _ = child.wait!
+    Some Ran.Cancelled
+  | Instant.now! >= deadline                  =
+    _ = child.kill!
+    _ = child.wait!
+    Some Ran.Expired
+  | _                                         =
+    waited = child.try_wait!
+    | waited is Ok None          =
+      std.thread.sleep $ Duration.from_millis 10
+      None
+    | waited is Ok (Some status) = Some $ Ran.Finished $ concluded status.success! out_path err_path
+    | waited is Err e            = Some $ Ran.Finished $ Outcome.Failed $ format "cannot wait for the evaluation: {e}"
 ```
 
 `concluded` reads the captured output of a run that succeeded, and the captured errors

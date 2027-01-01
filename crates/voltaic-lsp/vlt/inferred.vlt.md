@@ -73,21 +73,18 @@ a span.
 
 ```voltaic
 pub(crate) declaration : &Program -> Span -> Option Span
-declaration program at = 'done
-  it = program.items.iter!
-  loop
-    Some item = it.next! else break
-    | item is Item.Fn decl        =
-      | decl.span == at =
-        break 'done Some decl.name.span
-    | item is Item.Instance block =
-      it1 = block.members.iter!
-      loop
-        Some member = it1.next! else break
-        | member is ClassMember.Method decl and decl.span == at =
-          break 'done Some decl.name.span
-    | _                           = ()
-  None
+declaration program at = program.items.iter!.find_map (item -> declared_at item at)
+
+declared_at : &Item -> Span -> Option Span
+declared_at item at =
+  | item is Item.Fn decl and decl.span == at = Some decl.name.span
+  | item is Item.Instance block              = block.members.iter!.find_map (member -> method_at member at)
+  | _                                        = None
+
+method_at : &ClassMember -> Span -> Option Span
+method_at member at =
+  | member is ClassMember.Method decl and decl.span == at = Some decl.name.span
+  | _                                                     = None
 ```
 
 `indentation` is the whitespace at the start of the line holding an offset, so a

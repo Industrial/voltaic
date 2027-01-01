@@ -380,24 +380,20 @@ opaque e =
 
 ```voltaic
 returned_type : &FnDecl -> &Query -> Option Ty
-returned_type decl query = 'done
+returned_type decl query =
   | decl.sig.params.is_empty! = None
   | _                         =
     inferred = query.report.definitions.iter!.find (d -> d.span == decl.span and d.owner.is_none!)
     ty       = inferred.judged $ &query.outcome
-    peeled   = 0
-    loop
-      | peeled == decl.sig.params.len! =
-        break
-      Ty.Con {
-        args,
-        ..
-      } = ty.clone! else break 'done None
-      | not ty.is_arrow! =
-        break 'done None
-      ty = args[1].clone!
-      peeled += 1
-    Some ty
+    peeled ty decl.sig.params.len!
+
+peeled : Ty -> usize -> Option Ty
+peeled ty arrows =
+  | arrows == 0                = Some ty
+  | &ty is Ty.Con { args, .. } =
+    | ty.is_arrow! = peeled args[1].clone! $ arrows - 1
+    | _            = None
+  | _                          = None
 ```
 
 `hoistable` accepts a binding of exactly one name, not `mut` and with no `else`, whose
@@ -526,17 +522,14 @@ after a `.`. `line_end` is the end of the line an offset is on.
 
 ```voltaic
 names_any : &[Token] -> Span -> &[String] -> bool
-names_any toks span names = 'done
-  dotted = false
-  each = toks.iter!
-  loop
-    Some tok = each.next! else break
-    after_dot = dotted
-    dotted    = tok.kind == TokenKind.Dot
-    | not inside span tok or after_dot                    = ()
-    | word_of tok is Some word and names.contains (&word) =
-      break 'done true
-  false
+names_any toks span names = (0..toks.len!).any (i -> named_at toks span names i)
+
+named_at : &[Token] -> Span -> &[String] -> usize -> bool
+named_at toks span names i =
+  tok       = &toks[i]
+  after_dot = i > 0 and toks[i - 1].kind == TokenKind.Dot
+  | not inside span tok or after_dot = false
+  | _                                = (word_of tok).is_some_and (word -> names.contains (&word))
 
 line_end : &str -> usize -> usize
 line_end source from =
@@ -669,23 +662,18 @@ escaping tok =
   | _                                  = false
 
 reaches_out : &[Token] -> Span -> &[String] -> bool
-reaches_out toks span foreign = 'done
+reaches_out toks span foreign =
   within : Vec (&Token) = (toks.iter!.filter (t -> inside span t)).collect!
-  i = 0
-  loop
-    | i >= within.len! =
-      break
-    tok = within[i]
-    i += 1
-    | word_of tok is Some word =
-      | foreign.contains (&word) =
-        break 'done true
-      qualifies = (within.get i).is_some_and (next -> next.kind == TokenKind.ColonColon)
-      qualified = i >= 2 and within[i - 2].kind == TokenKind.ColonColon
-      lower     = word.chars!.next!.is_some_and char.is_lowercase
-      | qualifies and not qualified and lower and not PRIMITIVES.contains (&word.as_str!) =
-        break 'done true
-  false
+  (0..within.len!).any (i -> reaches_at within.as_slice! foreign i)
+
+reaches_at : &[&Token] -> &[String] -> usize -> bool
+reaches_at within foreign i =
+  | word_of within[i] is Some word =
+    qualifies = (within.get (i + 1)).is_some_and (next -> next.kind == TokenKind.ColonColon)
+    qualified = i >= 1 and within[i - 1].kind == TokenKind.ColonColon
+    lower     = word.chars!.next!.is_some_and char.is_lowercase
+    foreign.contains (&word) or qualifies and not qualified and lower and not PRIMITIVES.contains (&word.as_str!)
+  | _                              = false
 ```
 
 `closure` follows a span through the top-level names it mentions, to every item it
@@ -716,22 +704,15 @@ hint goes.
 
 ```voltaic
 equation_end : &str -> &str -> Span -> usize
-equation_end source name span = 'done
+equation_end source name span =
   text = (source.get (span.0..span.1)).unwrap_or ""
-  offset = span.0
   lines : Vec (&str) = (text.split_inclusive '\n').collect!
-  i = 0
-  loop
-    | i >= lines.len! =
-      break
-    line = lines[i]
-    i += 1
-    rest = line.trim_start!
-    | (rest.strip_prefix name).is_some_and (after -> after.trim_start!.starts_with '=') =
-      break 'done offset + line.trim_end!.len!
-    offset += line.len!
-  first = text.lines!.next!.unwrap_or ""
-  span.0 + first.trim_end!.len!
+  | lines.iter!.position (line -> (line.trim_start!.strip_prefix name).is_some_and (after -> after.trim_start!.starts_with '=')) is Some at =
+    before : usize = (lines[0..at].iter!.map (line -> line.len!)).sum!
+    span.0 + before + lines[at].trim_end!.len!
+  | _                                                                                                                                       =
+    first = text.lines!.next!.unwrap_or ""
+    span.0 + first.trim_end!.len!
 ```
 
 `without_main` removes `main` from the document before it is loaded for evaluation,
@@ -756,11 +737,13 @@ without_main source =
   | _                                                = source.to_string!
 
 pub(crate) lock_of : &Path -> String
-lock_of document = 'done
-  it = document.ancestors!.skip 1
-  loop
-    Some dir = it.next! else break
-    | (std.fs.read_to_string $ dir.join "Cargo.lock") is Ok text =
-      break 'done text
-  String.new!
+lock_of document =
+  | document.parent! is Some dir = lock_in dir
+  | _                            = String.new!
+
+lock_in : &Path -> String
+lock_in dir =
+  | (std.fs.read_to_string $ dir.join "Cargo.lock") is Ok text = text
+  | dir.parent! is Some above                                  = lock_in above
+  | _                                                          = String.new!
 ```

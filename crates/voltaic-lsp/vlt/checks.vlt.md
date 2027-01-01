@@ -132,6 +132,8 @@ work queue outbox debounce =
   running : Vec Running = Vec.new!
   loop
     received = queue.recv_timeout $ Duration.from_millis 10
+    | received is Err (RecvTimeoutError.Disconnected) =
+      break
     | received is Ok job                              =
       waiting.retain (w -> w.uri != job.uri)
       each = running.iter_mut!
@@ -141,12 +143,6 @@ work queue outbox debounce =
       running.retain (r -> r.uri != job.uri)
       | job.source is Some source = waiting.push (Waiting uri: job.uri source: source due: (Instant.now! + debounce))
     | received is Err (RecvTimeoutError.Timeout)      = ()
-    | received is Err (RecvTimeoutError.Disconnected) =
-      each = running.iter_mut!
-      loop
-        Some one = each.next! else break
-        one.pass.cancel!
-      break
     now = Instant.now!
     mut ready : Vec Waiting = Vec.new!
     mut held : Vec Waiting = Vec.new!
@@ -182,6 +178,10 @@ work queue outbox debounce =
     loop
       Some at = gone.next! else break
       running.remove at
+  left = running.iter_mut!
+  loop
+    Some one = left.next! else break
+    one.pass.cancel!
 ```
 
 `verdict_of` builds the published list. When rustc could not run, it is the
