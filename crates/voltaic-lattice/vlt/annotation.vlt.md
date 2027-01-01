@@ -174,7 +174,7 @@ from_text_under text constructors = 'done
 
 The rest are the scanner's helpers. `associated` reads a single `Name = T` binding and
 `impl_bound` splits `impl Trait<Assoc>` back into its two halves for printing.
-`closure_arguments` finds the argument list of an `impl Fn`, `FnMut` or `FnOnce`.
+`closure_arguments` finds the argument list of an `impl Fn`, `FnMut` or `FnOnce`, or of a `fn` pointer.
 `balanced`, `split_arrow`, `split_arguments` and `has_top_comma` scan by bracket depth, so
 a comma or arrow inside brackets is not taken as a top-level one, and `closes` says
 whether a byte closes a bracket, a `>` counting only when it is not part of `->`.
@@ -200,7 +200,7 @@ impl_bound name =
 
 closure_arguments : &str -> Option (&str)
 closure_arguments text = 'done
-  it = ["impl Fn(", "impl FnMut(", "impl FnOnce("].into_iter!
+  it = ["impl Fn(", "impl FnMut(", "impl FnOnce(", "fn("].into_iter!
   loop
     Some head = it.next! else break
     | text.starts_with head and text.ends_with ')' =
@@ -410,6 +410,10 @@ test "an impl Fn with arguments reads as the arrow it is called as"
   assert_eq (from_text "impl FnOnce(A) -> Option<B>").to_string! "A -> Option<B>"
   assert_eq (from_text "impl FnMut(u8, &str) -> bool").to_string! "u8 -> &str -> bool"
   assert_eq (from_text "impl Fn((u8, u8)) -> bool").to_string! "(u8, u8) -> bool"
+
+test "a fn pointer reads as the arrow it is called as"
+  assert_eq (from_text "fn(u8) -> bool") (from_text "(u8 -> bool)")
+  assert_eq (from_text "fn(u8, char) -> bool").to_string! "u8 -> char -> bool"
 
 test "a parenthesised arrow reads as the arrow, so a printed type reads back"
   printed = (from_text "(impl Fn(char) -> bool) -> Span").to_string!

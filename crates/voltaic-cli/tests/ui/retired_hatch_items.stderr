@@ -1,0 +1,21 @@
+error[VLT0118]: `extern` is retired: Voltaic 4 writes it in a `rust` block
+  --> retired_hatch_items.vlt.md:11:1
+   |
+11 | extern "C"
+   | ^^^^^^
+  = help: write the construct as Rust in a `rust` block: an item in `rust """ … """`, and `n = rust` then `unsafe { *p }` indented below for an expression. `voltaic migrate` moves it
+
+error[VLT0118]: `unsafe` is retired: Voltaic 4 writes it in a `rust` block
+  --> retired_hatch_items.vlt.md:14:1
+   |
+14 | unsafe class Plain
+   | ^^^^^^
+  = help: write the construct as Rust in a `rust` block: an item in `rust """ … """`, and `n = rust` then `unsafe { *p }` indented below for an expression. `voltaic migrate` moves it
+
+error[VLT0118]: `unsafe` is retired: Voltaic 4 writes it in a `rust` block
+  --> retired_hatch_items.vlt.md:17:11
+   |
+17 | doubled : unsafe u32 -> u32
+   |           ^^^^^^
+  = help: write the construct as Rust in a `rust` block: an item in `rust """ … """`, and `n = rust` then `unsafe { *p }` indented below for an expression. `voltaic migrate` moves it
+

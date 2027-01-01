@@ -12637,6 +12637,30 @@ fn main() {
     let twelve = triple(4);
     println!("{every} {some} {order} {twelve}");
 }
+=== crates/voltaic-cli/tests/run/arrow_ascription.vlt.md
+//! # arrow_ascription
+//!
+//! The last column of [doc 141 §6.1](<../../../../docs/141 - Names, Records and Declarations.md#61-the-40-spelling>)'s
+//! table, beside `run/arrow_positions.vlt.md`'s: a parenthesised arrow in a local binding's
+//! ascription, a module-scope value's type or a type alias is the `fn` pointer, as it is in a
+//! field. `fn (…)` says the same thing explicitly, and `dyn (…)` inside a `Box` is still
+//! `dyn Fn`. Until #525 finished, the ascription was `VLT0136`.
+
+type Step = fn(u8) -> u8;
+
+const fn bump(n: u8) -> u8 {
+    n + 1
+}
+
+const STEPS: [fn(u8) -> u8; 2] = [bump, bump];
+
+fn main() {
+    let f: fn(u8) -> u8 = bump;
+    let g: fn(u8) -> u8 = bump;
+    let h: Box<dyn Fn(u8) -> u8> = Box::new(bump);
+    let s: Step = bump;
+    println!("{} {} {} {} {}", f(1), g(2), h(3), s(4), STEPS[1](5));
+}
 === crates/voltaic-cli/tests/run/arrow_parameter.vlt.md
 //! # arrow_parameter
 //!
@@ -15695,10 +15719,19 @@ fn main() {
 //! [doc 141 §5.4](<../../../../docs/141 - Names, Records and Declarations.md#54-both-spellings>)
 //! and §6.1 say. A binding or a parameter may be called `union`, `static`, `extern`, `unsafe`,
 //! `fn`, `impl`, `dyn`, `continue`, `with` or `return`, and each reaches rustc as `r#name` where
-//! Rust reserves it; `with` is not Rust's, and stays bare. A word is a name wherever a name is
-//! meant: before `=`, inside a string hole, and as an operand that a closing bracket or an
-//! operator follows. Before a name it is still its 3.x construct, so a field called `union` is
-//! not one of these.
+//! Rust reserves it; `with` and `union` are not Rust's, and stay bare. A word is a name wherever a
+//! name is meant: before `=`, inside a string hole, and as an operand that a closing bracket or an
+//! operator follows. The words #524 and #525 retired are names in more places still, because
+//! their construct can stand in so few: `extern` is a marker only before its ABI string,
+//! `unsafe` only where a 3.x `unsafe` began, `impl` and `dyn` only where a type begins, and
+//! `union` and `static` only at the left margin. So `scaled extern unsafe` and `scaled dyn impl`
+//! are calls, and a field may be called `union` or `static`.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Cell {
+    union: u32,
+    r#static: u32,
+}
 
 const fn scaled(r#fn: u32, r#impl: u32) -> u32 {
     r#fn * r#impl
@@ -15722,6 +15755,13 @@ fn main() {
         r#dyn
     );
     println!("{} {with} {}", r#continue, r#return);
+    let r#impl = scaled(r#extern, r#unsafe);
+    let r#fn = scaled(r#dyn, r#impl);
+    let cell = Cell {
+        union: r#impl,
+        r#static: r#dyn,
+    };
+    println!("{} {} {} {}", r#impl, r#fn, cell.union, cell.r#static);
 }
 === crates/voltaic-cli/tests/run/keyword_members.vlt.md
 //! # keyword_members
@@ -22315,7 +22355,7 @@ pub fn empty() -> Inventory {
 !! rejected VLT0137
 === crates/voltaic-cli/tests/ui/arity_mismatch.vlt.md
 !! rejected VLT0103
-=== crates/voltaic-cli/tests/ui/arrow_in_ascription.vlt.md
+=== crates/voltaic-cli/tests/ui/arrow_in_class_const.vlt.md
 !! rejected VLT0136
 === crates/voltaic-cli/tests/ui/assign_mixed_pattern.vlt.md
 !! rejected VLT0303
@@ -22929,6 +22969,28 @@ fn applied(f: impl Fn(i32) -> i32) -> i32 {
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_hash_attribute.vlt.md
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/retired_hatch_items.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The retired `extern` block, `unsafe class` and `unsafe` function
+//!
+//! The other half of `retired_hatch_words.vlt.md`: the three 3.x items whose word #524 retired
+//! ([doc 141 §5.1](<../../../../docs/141 - Names, Records and Declarations.md#51-the-40-spelling>)).
+//! An `extern "C"` block of imports, an `unsafe class` and a function whose signature says
+//! `unsafe` are each `VLT0118` on the word, and `voltaic migrate` moves each into a `rust` block
+//! item. `extern "C"` in an exported function's signature is not refused: it is the export
+//! marker, read only before its ABI string.
+
+unsafe extern "C" {
+    fn abs(__vlt_a0: i32) -> i32;
+}
+
+unsafe trait Plain {
+    fn width(&self) -> usize;
+}
+
+unsafe fn doubled(n: u32) -> u32 {
+    n * 2
+}
 === crates/voltaic-cli/tests/ui/retired_hatch_words.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # The retired `unsafe`, `union`, `static` and `extern`

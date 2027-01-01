@@ -1,0 +1,7 @@
+error[VLT0136]: `u8 -> u8` is an arrow type outside a parameter, and Rust has no spelling for it here: only a parameter's arrow is lowered, to `impl Fn(A) -> B`
+  --> arrow_in_class_const.vlt.md:11:16
+   |
+11 |   const HOOK : (u8 -> u8)
+   |                ^^^^^^^^^^
+  = help: a parenthesised arrow is `impl Fn(A) -> B` as a parameter or a result, and a `fn(A) -> B` pointer in a field, a variant, an ascription, an alias or inside another type; `fn (A -> B)` asks for the pointer and `dyn (A -> B)` for `dyn Fn`. Bracket the arrow where it stands, as in `Vec (A -> B)`, and give each curried parameter its own; a generic takes its bound in the signature's clause or `where`, as in `f -> B where f: A -> B`.
+

@@ -7422,6 +7422,19 @@
         {
           "type": "SYMBOL",
           "name": "arrow_type"
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "fn"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "arrow_type"
+            }
+          ]
         }
       ]
     },

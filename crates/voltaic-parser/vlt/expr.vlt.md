@@ -12,7 +12,7 @@ import crate.block.{bind_block, block_expr, modified_block, names_the_retired_ca
 import crate.label.{argument_label, labelled_record, opens_a_labelled_record, record_labels}
 import crate.operand.{bare_lambda_arrow, binary_construction, braced, bracketed, byte_literal, handler, handler_head, interpolated_string, lambda, macro_call, method_call_syntax, opens_a_par, opens_an_over, optional_chaining, parallel, record_literal, section}
 import crate.pattern.pattern_test
-import crate.signature.capture_type
+import crate.signature.{capture_type, field_arrow}
 import crate.support.{PREFIX_POWER, binary_power}
 import crate.token.{member_name, names_given, reserved_given, rust_hatch, rust_string_body, unbrace}
 
@@ -254,7 +254,7 @@ parse_expr p min =
         at = (lhs.span!.0, ty.span.1)
         | unbracketed_typed_parameter (&lhs) (&ty.text) $ &p.peek!.kind =
           break 'done Err $ ParseError.with_help Code.LambdaShape "a typed lambda parameter is bracketed" "write `((c : char) -> …)`: without the brackets, `c : char -> …` reads as `c` ascribed the arrow type `char -> …`" at
-        lhs = Expr.Ascribe inner: (Box.new lhs) ty: ty span: at
+        lhs = Expr.Ascribe inner: (Box.new lhs) ty: (field_arrow ty) span: at
         ()
       | min <= CAST_POWER and p.check (&TokenKind.Kw Keyword.As) =
         p.advance!

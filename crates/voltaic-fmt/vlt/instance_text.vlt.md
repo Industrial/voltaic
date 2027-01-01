@@ -13,7 +13,7 @@ import crate.expr_text.expr_text
 import crate.format.{ArityScope, dotted, import_group}
 import crate.item_text.{fn_text, item_text_led}
 import crate.stmt_text.{indent_text, trivia_text}
-import crate.type_text.{signature_spacing, signature_types, tree_text, type_words}
+import crate.type_text.{signature_spacing, signature_types, tree_text, type_text, type_words}
 
 pub(crate) owned_signature : &FnDecl -> String -> String
 owned_signature decl signature =
@@ -488,7 +488,7 @@ member_text_led member lead indent source =
     assigned =
       | value is Some v = format " = {(expr_text v 0 indent source)}"
       | value is None   = String.new!
-    format "{out}{pad}{(visibility_text visibility)}const {name.text} : {(type_words (&tree_text ty))}{assigned}"
+    format "{out}{pad}{(visibility_text visibility)}const {name.text} : {(type_text ty source)}{assigned}"
   | member is ClassMember.Method decl                                    = format "{out}{pad}{(fn_text decl indent source)}"
 
 pub(crate) same_line : &str -> usize -> usize -> bool
