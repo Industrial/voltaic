@@ -231,7 +231,7 @@ loops in a block, which a const may run; Voltaic evaluates nothing itself.
 A comprehension fills an array `[T; N]` of a primitive `T`, from integer ranges
 and arrays, with no guard. A fold's step is a lambda written in place. The value
 may call `const` functions and use pattern rows and ladders. Anything a `const fn`
-cannot run is `VLT0145` before rustc starts: `io`, `async` or `fail` in a
+cannot run is `VLT0150` before rustc starts: `io`, `async` or `fail` in a
 callee's row, `?`, `mut` on anything but the const's own locals, a heap type, a
 trait method, a closure, or a call to a function not marked `const`.
 

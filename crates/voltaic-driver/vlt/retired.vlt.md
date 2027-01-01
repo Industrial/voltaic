@@ -17,7 +17,8 @@ in source order. Two kinds of spelling are found two ways:
   and nowhere inside a `rust` block or a macro's verbatim body, which are one token each:
   `::`, `:=`, `name! \->`, and the culled words `newtype`, `errors`,
   `with`, `continue`, `union`, `static`, `unsafe`, `extern` outside a
-  signature's export marker, a written `move` on a closure, a
+  signature's export marker, a written `move` on a closure, a written `async` or `const`
+  marker after a signature's `:`, a
   Rust-style `fn(…)` function type or `impl Fn(…)` and `dyn Fn(…)` closure type
   ([doc 139](<../../../docs/139 - Voltaic 4 Tokens.md>),
   [doc 141](<../../../docs/141 - Names, Records and Declarations.md>),
@@ -33,10 +34,10 @@ The culled words are lexed as names since #524–#527, so the scan reads them th
 exactly where the parser takes it for the 3.x construct, and `union = 1`, `x.with` or
 `fn = 2` are ordinary names.
 
-Six retired spellings are not refused here yet, because the compiler's own source and its
+Four retired spellings are not refused here yet, because the compiler's own source and its
 corpora still write them where the migrator cannot rewrite them alone: `instance` (#523,
-kept until #527 by doc 138's batch row), `return` (#526), a `mut` binding (#518), a
-written `const` (#521), `async` on a signature (#520) and `given` (#523), with a closure type written Rust's way in a
+kept until #527 by doc 138's batch row), `return` (#526), a `mut` binding (#518) and
+`given` (#523), with a closure type written Rust's way in a
 bound, `F: FnOnce(A) -> B`, which `given`'s rewrite cannot yet respell. The retired `@!voltaic::propagate`, and a
 written `?` the compiler supplies itself, are refused after analysis, by
 [`lint`](lint.vlt.md)'s `propagation_refusals` (#513).
@@ -44,7 +45,7 @@ written `?` the compiler supplies itself, are refused after analysis, by
 ```voltaic
 import std.cell.RefCell
 
-import voltaic_ast.{BinaryOp, Expr, Program, Span, UnaryOp}
+import voltaic_ast.{BinaryOp, Expr, Item, Program, Span, UnaryOp}
 import voltaic_diag.Code
 import voltaic_lexer.{Keyword, StrPart, Token, TokenKind}
 import voltaic_parser.ParseError
@@ -57,6 +58,7 @@ retired program text =
   | voltaic_lexer.lex text is Ok tokens =
     worded = voltaic_parser.contextual_keywords $ &tokens
     token_refusals worded.as_slice! $ &mut found
+  written_constants program.items.as_slice! text $ &mut found
   copy = program.clone!
   sites : RefCell (Vec Expr) = RefCell.new $ Vec.new!
   rewrite_program (&mut copy) (Pass.Retired $ &sites)
@@ -83,6 +85,26 @@ refusal message help span = ParseError
   message: message.to_string!
   span: span
   help: Some help.to_string!
+```
+
+`written_constants` refuses a written `const` on a module-scope value, at its keyword: the
+value is a `const` without it, by the owner's ruling of 2027-01-02
+([doc 140 §10.9](<../../../docs/140 - 141 - What Is Implicit.md#109-ruling-owner-2027-01-02>)).
+An associated constant, `const CORNERS Square : u32 = 4`, names its type and keeps the
+keyword, and a local `const` is a statement, not an item.
+
+```voltaic
+written_constants : &[Item] -> &str -> &mut Vec ParseError -> ()
+written_constants items text found =
+  it = items.iter!
+  loop
+    Some item = it.next! else break
+    | item is Item.Const c and c.owner.is_none! and not c.inferred and not c.is_static =
+      | text.get (c.span.0..c.span.1) is Some written and written.find "const" is Some at =
+        from = c.span.0 + at
+        found.push (refusal "a written `const` on a module-scope value is retired: the value is a `const` without it" "delete it: `NAME : T = v` is a `const`, computed while rustc compiles, and `@lazy` over `NAME : T` and `NAME = v` computes it at its first use instead. `voltaic migrate` deletes it" (from, from + 5))
+    | item is Item.Module m and &m.items is Some inner                                 = written_constants inner.as_slice! text found
+    | _                                                                                = ()
 ```
 
 `tree_refusal` reads the source of a node the walk kept. An operator's spelling is the
@@ -209,17 +231,19 @@ export marker `pub f : extern "C" i32 -> i32`
 `move` is refused on a closure, where inference writes it
 ([doc 140 §8](<../../../docs/140 - 141 - What Is Implicit.md#8-519--move-is-inferred>)),
 but not after `async`, where `async move` is a block; and `fn` only glued to its bracket,
-since `fn (a -> b)` is Voltaic 4's pointer. `async` on a signature is not refused yet.
-[`awaited`](awaited.vlt.md) now infers it for a member of a class block and reads `@async`
-above one, but the committed seed does neither, and `voltaic-mcp`'s tools, whose awaits
-are `tokio` futures the compiler cannot see, are bootstrapped by that seed, so they still
-write it until the seed is refreshed
-([§9](<../../../docs/140 - 141 - What Is Implicit.md#9-520--async-is-inferred-from-the-effect-row>)).
+since `fn (a -> b)` is Voltaic 4's pointer. `async` and `const` are refused after a
+signature's spaced `:`, where they are the written markers #520 and #521 infer
+([§9](<../../../docs/140 - 141 - What Is Implicit.md#9-520--async-is-inferred-from-the-effect-row>),
+[§10](<../../../docs/140 - 141 - What Is Implicit.md#10-521--const-is-inferred-for-pure-total-bindings>)).
+An `async` that opens a block is the block modifier, which the owner kept on 2027-01-01,
+and a `const` anywhere else is a constant item, local or associated, whose keyword is its
+4.0 spelling.
 
 ```voltaic
 keyword_refusal : Keyword -> &Token -> Option (&Token) -> bool -> Option ParseError
 keyword_refusal word token before glued =
   signature = before.is_some_and (b -> b.kind == TokenKind.Colon)
+  marker    = before.is_some_and (b -> b.kind == TokenKind.Colon and b.ws_before)
   hatch     = "write the construct as Rust in a `rust` block: an item in `rust \"\"\" … \"\"\"`, and `n = rust` then `unsafe {{ *p }}` indented below for an expression. `voltaic migrate` moves it"
   | word == Keyword.Newtype                                                                       = Some $ refusal "`newtype` is retired: a one-field type is a `data`" "write `@repr transparent` then `data Meters f64` for `newtype Meters = Meters f64`. `voltaic migrate` respells it" token.span
   | word == Keyword.Errors                                                                        = Some $ refusal "`errors` is retired: an error type is a `data`" "write `data ConfigError = Missing String \"missing key: {{0}}\"`, each variant ending in its message, and a conversion as `| Parse from std.num.ParseIntError \"…\"`. `voltaic migrate` respells it" token.span
@@ -231,5 +255,7 @@ keyword_refusal word token before glued =
   | word == Keyword.Extern and not signature                                                      = Some $ refusal "`extern` is retired: Voltaic 4 writes it in a `rust` block" hatch token.span
   | word == Keyword.Move and not (before.is_some_and (b -> b.kind == TokenKind.Kw Keyword.Async)) = Some $ refusal "`move` is inferred where a closure escapes; delete it" "a closure that must own its captures is emitted `move`; write `x@owned` at a capture Voltaic cannot see. `voltaic migrate` deletes it" token.span
   | word == Keyword.Fn and glued                                                                  = Some $ refusal "`fn(…)` is retired: a function type is an arrow" "write `(i32 -> i32)`, or `fn (i32 -> i32)` for a pointer where the default is `impl Fn`. `voltaic migrate` respells it" token.span
+  | word == Keyword.Async and marker                                                              = Some $ refusal "a written `async` is retired: it is inferred from what the function awaits" "delete it, or write `@async` above the signature when the function awaits nothing. `voltaic migrate` rewrites it" token.span
+  | word == Keyword.Const and marker                                                              = Some $ refusal "a written `const` on a function is retired: `const fn` is inferred" "delete it: a private function that is pure, total and over primitives is emitted `const fn`, and a published one never is, so write one that must be in a `rust` block. `voltaic migrate` deletes it where inference agrees" token.span
   | _                                                                                             = None
 ```

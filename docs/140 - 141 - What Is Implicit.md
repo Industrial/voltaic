@@ -925,6 +925,22 @@ byte-identical. **Manual:** none in the corpus; the compiler has no async functi
 - **#524 / #527**: `async` leaves the keyword list only when Q-B is ruled. If the owner
   prefers a contextual `async` block modifier, it stays as a contextual word like `raw`.
 
+### 9.8 Ruling (owner, 2027-01-01)
+
+- **`async move` stays a block modifier**, a contextual word like `raw`. Q-B's alternative
+  is taken for blocks: the type-directed block of §9.1 under a written `impl Future` is not
+  built, and `owned_len s = async move …` is 4.0 spelling. #520's AC 1 covers signatures
+  only: no written `async` marker after a signature's `:`.
+- **The written marker is refused.** `name : async T` is `VLT0118`, with help naming
+  `@async` (`crates/voltaic-cli/tests/ui/retired_async_marker.vlt.md`). `voltaic lift`
+  writes `@async` above a lifted `async fn` instead of the marker, so the refusal does not
+  turn lifted functions into `rust` blocks.
+- **A row holds `async` exactly when the function is emitted `async fn`** (AC 2): a
+  function under `@async` or inferred async, and one whose `do` over `Future` is lowered
+  to an `async fn`, print it; a function that only calls async functions, or returns an
+  `async move` block, does not. `crates/voltaic-cli/tests/async_row.rs` asserts both
+  directions.
+
 ---
 
 ## 10. #521 — `const` is inferred for pure, total bindings
@@ -1014,6 +1030,37 @@ moves to a `rust` block, or Q-F's opt-in if the owner wants one.
   benefit.
 - **#524**: `static` and `@lazy`'s `LazyLock` statics are #524's and #137's; this ticket
   only removes `const`.
+
+### 10.8 Ruling (owner, 2027-01-01)
+
+- **Pattern rows are const-safe.** A body of pattern rows, a `case` or an `is` over
+  primitives, with literal, `_`, name, range, tuple, alternative and `@` patterns, joins the
+  §10.1 list, so `examples/const_eval.vlt.md`'s `parity` is inferred `const fn` and writes
+  no marker (`crates/voltaic-cli/tests/run/const_fn_pattern_rows.vlt.md`).
+- **A local `const` item and an associated `const` keep the keyword.** Both are the 4.0
+  spelling: unmarked, a local would be a `let`, a class's requirement a method and an
+  inherent constant would have no type. #521's AC 1 covers module-scope values and
+  function markers only. A constant that fills a class's constant is still written
+  `SIDES Square = 4`, and two types filling the same constant in one file are two members,
+  not one function of two equations.
+- **The written function marker is refused.** `name : const T` is `VLT0118`
+  (`crates/voltaic-cli/tests/ui/retired_const_marker.vlt.md`). A published `const fn` has
+  no Voltaic spelling (Q15, Q-F without the opt-in), so `voltaic lift` lifts a `const fn`
+  bare and keeps it as Rust wherever inference does not write the `const` back.
+
+### 10.9 Ruling (owner, 2027-01-02)
+
+- **`VLT0150` replaces `VLT0145` at module scope, and `VLT0145` is retired**, its number
+  never reused (doc 138's code table; `crates/voltaic-cli/tests/code_coverage.rs` lists it
+  as retired). A module-scope value whose value rustc cannot compute is `VLT0150`, with the
+  `@lazy` help; the eleven `ui/const_eval_*` and `ui/const_comprehension_pattern` fixtures
+  write the keyword-less value and expect it. A refusal in an associated constant's value
+  is left to rustc.
+- **A written module-scope `const` is refused.** `const LIMIT : u32 = 10` is `VLT0118`,
+  with help naming `LIMIT : u32 = 10` and `@lazy`
+  (`crates/voltaic-cli/tests/ui/retired_module_const.vlt.md`). Local and associated
+  `const` items stay legal, as §10.8 ruled. `voltaic lift` writes a Rust `const` as the
+  keyword-less value.
 
 ---
 

@@ -225,6 +225,42 @@ awaits_future value known =
   | _                                                                       = false
 ```
 
+`colours` says, for each function and instance member of a program `infer_async` has
+marked, whether it is emitted `async fn`: it is marked `async`, or it returns a written
+`impl Future<Output = T>` and its body ends in a `do` block, which `await_tail` makes an
+`async fn` returning `T`. `voltaic sig` prints `async` in a row exactly when this says so
+(owner's ruling of 2027-01-01, #520), because a call that is not awaited is a future and
+suspends nothing, and an `async move` block is a value.
+
+```voltaic
+pub(crate) colours : &Program -> Vec (Span, bool)
+colours program =
+  found : Vec (Span, bool) = Vec.new!
+  it = program.items.iter!
+  loop
+    Some item = it.next! else break
+    | item is Item.Fn f           = found.push (f.span, coloured f)
+    | item is Item.Instance block =
+      members = block.members.iter!
+      loop
+        Some member = members.next! else break
+        | member is ClassMember.Method f = found.push (f.span, coloured f)
+    | _                           = ()
+  found
+
+coloured : &FnDecl -> bool
+coloured f = f.sig.is_async or future_tail f
+
+future_tail : &FnDecl -> bool
+future_tail f =
+  written = f.sig.ret.as_ref!.is_some_and (ret -> (output_of $ &ret.text).is_some!)
+  | not written or f.clauses.len! != 1           = false
+  | &f.clauses[0].body is ClauseBody.Plain block =
+    | block.stmts.last! is Some last and &last.expr is Expr.Do { .. } = true
+    | _                                                               = false
+  | _                                            = false
+```
+
 `output_of` reads `T` out of `impl Future<Output = T>`.
 
 ```voltaic

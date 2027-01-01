@@ -90,6 +90,14 @@ pub const fn twice(x: u32) -> u32 {
   x * 2
 }
 
+const fn halve(x: u32) -> u32 {
+  x / 2
+}
+
+pub async fn ready(n: u32) -> u32 {
+  halve(n)
+}
+
 pub unsafe fn first_byte(bytes: &[u8]) -> u8 {
   bytes[0]
 }

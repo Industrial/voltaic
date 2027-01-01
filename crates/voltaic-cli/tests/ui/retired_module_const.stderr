@@ -1,0 +1,14 @@
+error[VLT0118]: a written `const` on a module-scope value is retired: the value is a `const` without it
+  --> retired_module_const.vlt.md:8:1
+  |
+8 | const LIMIT : u32 = 10
+  | ^^^^^
+  = help: delete it: `NAME : T = v` is a `const`, computed while rustc compiles, and `@lazy` over `NAME : T` and `NAME = v` computes it at its first use instead. `voltaic migrate` deletes it
+
+error[VLT0118]: a written `const` on a module-scope value is retired: the value is a `const` without it
+  --> retired_module_const.vlt.md:10:5
+   |
+10 | pub const OPEN : u32 = 1
+   |     ^^^^^
+  = help: delete it: `NAME : T = v` is a `const`, computed while rustc compiles, and `@lazy` over `NAME : T` and `NAME = v` computes it at its first use instead. `voltaic migrate` deletes it
+

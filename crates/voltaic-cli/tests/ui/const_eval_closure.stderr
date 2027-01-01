@@ -1,7 +1,7 @@
-error[VLT0145]: a fold in a const takes its step as a lambda of two parameters, written in place, as in `xs.fold 0 (\a x -> a + x)`
-  --> const_eval_closure.vlt.md:10:19
+error[VLT0150]: a fold in a const takes its step as a lambda of two parameters, written in place, as in `xs.fold 0 (\a x -> a + x)`
+  --> const_eval_closure.vlt.md:10:13
    |
-10 | const SUM : u32 = (0..4).fold 0 add
-   |                   ^^^^^^^^^^^^^^^^^
-  = help: a `const` is evaluated by rustc while it compiles, so its value may use only what a `const fn` allows: arithmetic, arrays, `case` and ladders, calls to `const` functions, and comprehensions and folds over ranges and arrays, which Voltaic writes as index loops. No heap types, closures, trait methods, `io`, `async` or `fail`, and `mut` only on the const's own locals (#150).
+10 | SUM : u32 = (0..4).fold 0 add
+   |             ^^^^^^^^^^^^^^^^^
+  = help: a module-scope value `NAME : T = v` is a `const`, computed while rustc compiles (#521); to compute it at its first use instead, write it as a signature `NAME : T` over an equation `NAME = v` and mark it `@lazy` (doc 116)
 

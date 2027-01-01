@@ -4,7 +4,7 @@
 refuses it before rustc's const evaluator would.
 
 ```voltaic
-const LARGER : u32 = 3.max 4
+LARGER : u32 = 3.max 4
 
 main : ()
 main =

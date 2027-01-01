@@ -327,7 +327,10 @@ does, with nothing from upstream added, since a sidecar lists only the file's ow
 untyped, and a function whose body is `Some x` would publish no type for it, which #585 fixed
 ([doc 140 §7.2](<../../../docs/140 - 141 - What Is Implicit.md#72-the-lowering>)).
 The walk reads a copy that `infer_async` has marked, as the build's does, so a function or
-member under `@async` publishes `async` in its row (#520, #688).
+member under `@async` publishes `async` in its row (#520, #688). `coloured_rows` then makes
+each function's `async` its emitted colour ([`colours`](awaited.vlt.md)): a function the
+build writes `async fn` publishes `async`, and one it writes `fn` does not, though it calls
+an async function or returns an `async move` block, since neither suspends it.
 
 ```voltaic
 pub sidecar_report : &Program -> &Path -> voltaic_lattice.Report
@@ -335,11 +338,26 @@ sidecar_report program from =
   marked = program.clone!
   crate.awaited.infer_async $ &mut marked
   found = voltaic_lattice.walk_with (&marked) (&crate.dependency.dependency_signatures (&marked) from)
-  | not (crate.discharge.opted_in (&marked) and crate.discharge.unsigned_free (&marked)) = found
-  | _                                                                                    =
-    copy = marked.clone!
-    _    = crate.discharge.propagate (&mut copy) $ &found.known
-    (rewalked (&copy) from $ &voltaic_lattice.Declarations.default!).0
+  report =
+    | not (crate.discharge.opted_in (&marked) and crate.discharge.unsigned_free (&marked)) = found
+    | _                                                                                    =
+      copy = marked.clone!
+      _    = crate.discharge.propagate (&mut copy) $ &found.known
+      (rewalked (&copy) from $ &voltaic_lattice.Declarations.default!).0
+  coloured_rows (&marked) report
+
+pub(crate) coloured_rows : &Program -> voltaic_lattice.Report -> voltaic_lattice.Report
+coloured_rows program report =
+  colours  = crate.awaited.colours program
+  mut kept = report
+  it = kept.definitions.iter_mut!
+  loop
+    Some d = it.next! else break
+    | colours.iter!.find (c -> c.0 == d.span) is Some found =
+      d.row =
+        | found.1 = d.row.join (&voltaic_lattice.Row.single voltaic_lattice.Effect.Suspends)
+        | _       = d.row.clone!.without (&voltaic_lattice.Effect.Suspends)
+  kept
 ```
 
 `pinned_below` reports each mode conflict Lattice found: a parameter or receiver whose

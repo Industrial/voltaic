@@ -8,7 +8,7 @@ loud n =
   print "{n}"
   n
 
-const LOUD : u32 = loud 3
+LOUD : u32 = loud 3
 
 main : ()
 main =

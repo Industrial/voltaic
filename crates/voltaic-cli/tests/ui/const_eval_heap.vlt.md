@@ -3,7 +3,7 @@
 A `String` lives on the heap, and a const cannot allocate one.
 
 ```voltaic
-const EMPTY : usize = (String.new!).len!
+EMPTY : usize = (String.new!).len!
 
 main : ()
 main =

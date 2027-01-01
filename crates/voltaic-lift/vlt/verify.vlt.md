@@ -127,7 +127,8 @@ still reads, and then runs `voltaic migrate`'s rewrites for those over the resul
 bare function the file defines, `unit_tail` deletes `main : ()` and a closing `()`,
 `headers` moves an `instance` under its type, `propagate` deletes a `?` the compiler
 supplies (marking the file `@!voltaic::propagate`, which `propagate_default` then deletes),
-and `mut`, `async` and `const` delete the markers inference writes. Each is gated by the
+and `mut` deletes the `mut` inference writes. `async` and `const` need no pass: lift writes
+`@async` and no `const` to begin with ([`item`](item.vlt.md)). Each is gated by the
 migrator, and lift keeps its result only when the text still builds to the same Rust as the
 round trip verified. A rewrite that refuses leaves the text as it was, still a spelling the
 window reads.
@@ -143,7 +144,7 @@ canonical text generated path =
     | _                             = None
   | _                                              = None
 
-pub POST_PASS : &[&str] = &["bang_call", "unit_tail", "headers", "propagate", "propagate_default", "mut", "async", "const"]
+pub POST_PASS : &[&str] = &["bang_call", "unit_tail", "headers", "propagate", "propagate_default", "mut"]
 
 pub respelled : &str -> &str -> &Path -> String
 respelled text generated path =

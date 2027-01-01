@@ -1,7 +1,7 @@
 # Written async markers
 
-`double` awaits nothing, and keeps its marker: neither the bare signature nor `@async` keeps
-the `! async` its sidecar publishes (#688). `quadruple` awaits `double`, so
+`double` awaits nothing, so its marker becomes `@async` above the signature, which keeps
+the `! async` its sidecar publishes (#688, #520). `quadruple` awaits `double`, so
 its marker goes. `work = async` becomes `@async` above `work =`.
 
 ```voltaic

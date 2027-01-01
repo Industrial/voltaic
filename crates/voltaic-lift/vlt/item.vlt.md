@@ -69,10 +69,15 @@ lift_attrs source attrs indent =
 ```
 
 The helpers below read a function's signature: `no_generics` refuses what the fragment
-cannot write, `signature_markers` reads `const` and `async`, and refuses `unsafe`, which
-Voltaic 4 writes only in a `rust` block
+cannot write, `signature_markers` refuses `unsafe`, which Voltaic 4 writes only in a
+`rust` block
 ([#524](<../../../docs/MIGRATION.md#union-extern-static-and-unsafe-move-to-rust-blocks-524>)),
-`returned` the result type, and `params` the parameters with their patterns and types.
+and writes no `const` and no `async`, which Voltaic 4 infers: `lift_fn` puts `@async` above
+an `async fn`'s signature, and a `const fn` is lifted bare, so the round trip keeps it only
+where inference writes the `const` back, a private, pure, total function over primitives,
+and keeps any other one, a published `const fn` among them, as Rust
+([doc 140 §10](<../../../docs/140 - 141 - What Is Implicit.md#10-521--const-is-inferred-for-pure-total-bindings>)).
+`returned` reads the result type, and `params` the parameters with their patterns and types.
 
 ```voltaic
 pub has_derive : &[syn.Attribute] -> bool
@@ -91,17 +96,9 @@ no_generics generics =
 signature_markers : &syn.Signature -> Result String String
 signature_markers sig =
   | sig.abi.is_some! or sig.variadic.is_some! = Err $ String.from "an `extern` or variadic function has no lifted form yet"
-  | _                                         =
-    out = String.new!
-    | sig.constness.is_some! = out.push_str "const "
-
-    | sig.asyncness.is_some! = out.push_str "async "
-
-    | &sig.safety is Safety.Unsafe _   =
-      return Err $ String.from "an `unsafe` function is written in a `rust` block in Voltaic 4"
-    | not default_safety (&sig.safety) =
-      return Err $ String.from "a `safe` function has no lifted form yet"
-    Ok out
+  | &sig.safety is Safety.Unsafe _            = Err $ String.from "an `unsafe` function is written in a `rust` block in Voltaic 4"
+  | not default_safety (&sig.safety)          = Err $ String.from "a `safe` function has no lifted form yet"
+  | _                                         = Ok String.new!
 
 pub returned : &syn.ReturnType -> Result (String, bool) String
 returned output =
@@ -193,6 +190,8 @@ lift_fn source forced f name indent member hatches =
         arrows.extend (found.types.iter!.map (t -> crate.ty.spine t))
         arrows.push (crate.ty.spine $ &result.0)
         spelled = arrows.join " -> "
+        | sig.asyncness.is_some! = out.push (format "{pad}@async")
+
         out.push (format "{pad}{shown_vis}{name} : {bound}{markers}{spelled}{wheres}")
         mut heading = name.clone!
         | not found.types.is_empty! =
@@ -417,8 +416,9 @@ receiver_form lines ty =
 ```
 
 `lift_use` lifts a `use` to an `import`, its path dotted, a group `.{a, b}` and a glob `.*`;
-a `use` from the crate root, `use ::a`, has no 4.0 spelling. `lift_const` lifts a `const` or
-`static`, and `lift_alias` a `type`. `as_item` treats a method as a free function for lifting.
+a `use` from the crate root, `use ::a`, has no 4.0 spelling. `lift_const` lifts a `const` to
+the module-scope value `NAME : T = v`, which is a `const` without the keyword (doc 140
+§10.9), and `lift_alias` a `type`. `as_item` treats a method as a free function for lifting.
 
 ```voltaic
 pub lift_use : &syn.ItemUse -> Result (Vec String) String
@@ -457,7 +457,7 @@ lift_const source c =
     shown_vis = visibility $ &c.vis
     shown_ty  = lift_type $ &c.ty
     value     = lift_expr $ &c.expr
-    out.push (format "{shown_vis}const {c.ident} : {shown_ty} = {value}")
+    out.push (format "{shown_vis}{c.ident} : {shown_ty} = {value}")
     Ok out
 
 pub lift_alias : &str -> &syn.ItemType -> Result (Vec String) String
