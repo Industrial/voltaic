@@ -51,7 +51,7 @@ pub data Pass
   | Wrapped &'a crate.wrapped.Plan
   | LocalReceivers
   | Locals &'a crate.attach.Locals
-  | Arrays (&'a RefCell (Vec voltaic_ast.Span))
+  | Lets (&'a RefCell (Vec (voltaic_ast.Span, Expr)))
   | Macros &'a crate.macro_names.MacroScope
   | Calls (&'a RefCell (Vec Expr))
   | Cursors (&'a RefCell (Vec Expr))
@@ -356,7 +356,7 @@ apply_pass e pass =
   | pass is Pass.Dotted scope        = crate.dotted.dotted_site e scope
   | pass is Pass.Culled found        = crate.culled.culled_site e found
   | pass is Pass.Locals _            = ()
-  | pass is Pass.Arrays found        = crate.mutable.array_site e found
+  | pass is Pass.Lets found          = crate.mutable.let_site e found
   | pass is Pass.Retired found       = crate.retired.retired_site e found
   | pass is Pass.Opaque found        = crate.certificate.opaque_site e found
 ```

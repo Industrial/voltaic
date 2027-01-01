@@ -1234,6 +1234,7 @@ a method taking `&mut self` (`push`, `Iterator::next`), including inside a closu
 |---|---|---|
 | `mut n = 0` then `n += 1` | `n = 0` | `migrate4/mut` |
 | `mut xs = Vec::new ()` then `xs.push 3` | `xs = Vec::new ()` | `migrate4/mut` |
+| `mut found = …` passed bare to a `&mut Vec u8` parameter, `walk block found` | `found = …` | `migrate4/mut`: #514 lends it `&mut` and records the binder, which the inference reads |
 | `mut spare = 1`, never mutated | kept: the inference would not write it | **manual** (delete it; rustc warned it unused) |
 | `mut it = text.split_whitespace ()` then a `loop` stepping `it.next ()` | `it = text.split_whitespace ()` | `migrate4/mut`: the cursor loop is one `for` with or without the `mut` |
 | a cursor whose name is bound in an enclosing block | kept: without `mut` it could be an assignment to that name, so the loop is not folded | **manual** (rename the cursor, or delete the `mut` by hand) |
@@ -1243,6 +1244,12 @@ a method taking `&mut self` (`push`, `Iterator::next`), including inside a closu
 
 Where Voltaic cannot see a method's receiver mode, rustc's `E0596` is mapped back with
 *"write `it@unique.next!`, or import the method's signature"*.
+
+**Ruling, 2027-01-01 (#518).** A binding that only #514's inferred borrow mutates, as in
+`walk_block block found tail` with a `&mut Vec` parameter, is `mut` by a record #514 keeps:
+the borrow pass returns the binders it lends `&mut`, and the inference reads them. The owner
+chose this over having #518 repeat #514's reasoning, and over leaving the `mut` written
+([doc 141 §4.2](<140 - 141 - What Is Implicit.md#42-the-lowering>)).
 
 A written `mut` on a binding is still accepted after batch 10 (#518): the compiler's own
 crates keep about 890 lines with `mut`, where inference without the std signatures misses one.

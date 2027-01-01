@@ -190,23 +190,22 @@ fn reassign_before_mut() {
   );
 }
 
-/// Run after `borrow`, `mut` sees no written `&mut` and keeps `mut ys`, which is
-/// the conservative reading the row asks for. Run first, it deletes `mut` while
-/// the `&mut` is still written, and `borrow` then deletes that too: the result
-/// still builds to the same Rust, because the inferred `&mut` makes `ys` mutable
-/// again, but it is a different text, so the order matters.
+/// Run after `borrow`, `mut` reads the binders #514 records as lent `&mut`
+/// (the owner's ruling of 2027-01-01 on #518), so it deletes `mut ys` as it
+/// does when it runs first and `borrow` deletes the written `&mut` after it.
+/// The two orders write the same text; until the ruling, `mut` kept `mut ys`
+/// after `borrow` and the order mattered.
 #[test]
 fn borrow_before_mut() {
-  let (stated, reversed) = both_orders("commute/borrow_mut.vlt.md", "borrow", "mut");
-  assert_eq!(stated.applied, ["borrow"]);
-  assert!(
-    stated.text.contains("  mut ys : Vec i64"),
-    "the binding keeps its `mut`"
+  commutes(
+    "commute/borrow_mut.vlt.md",
+    "borrow",
+    "mut",
+    &["borrow", "mut"],
   );
-  assert!(stated.text.contains("  grow $ ys"));
-  assert_eq!(reversed.stopped, None);
-  assert!(reversed.text.contains("  ys : Vec i64"));
-  assert!(!reversed.text.contains("  mut ys"));
+  let (stated, _) = both_orders("commute/borrow_mut.vlt.md", "borrow", "mut");
+  assert!(stated.text.contains("  ys : Vec i64"), "{}", stated.text);
+  assert!(stated.text.contains("  grow $ ys"), "{}", stated.text);
 }
 
 #[test]

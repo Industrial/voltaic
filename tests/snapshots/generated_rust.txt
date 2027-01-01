@@ -2133,6 +2133,74 @@ pub fn withdraw(balance: u64, amount: u64) -> u64 {
 !! rejected VLT0803
 === crates/voltaic-cli/tests/cross_file_features/refused/accel.vlt.md
 !! rejected VLT0101
+=== crates/voltaic-cli/tests/cross_file_mut/store.vlt.md
+//! # A store another file fills
+//!
+//! The type `user.vlt.md` makes and mutates: `Store.new` returns the type itself, `push` takes
+//! its receiver `&mut`, and `tag` returns a reference to a `Tag`, all of which the sidecar
+//! publishes.
+
+#[derive(Clone)]
+pub struct Tag {
+    pub n: u8,
+}
+
+pub struct Store {
+    pub items: Vec<u8>,
+    pub label: Tag,
+}
+
+impl Store {
+    pub fn push(&mut self, x: u8) {
+        self.items.push(x);
+    }
+    pub fn len(&self) -> usize {
+        self.items.len()
+    }
+    pub fn tag(&self) -> &Tag {
+        &self.label
+    }
+
+    pub fn new() -> Self {
+        Store {
+            items: Vec::new(),
+            label: Tag { n: 0 },
+        }
+    }
+}
+=== crates/voltaic-cli/tests/cross_file_mut/user.vlt.md
+//! # A store filled in another file
+//!
+//! `s` is bound to a sibling file's constructor and stepped by its `&mut self` member, in a
+//! function and in a test, so it is `let mut` in both. `t` is a clone of the `Tag` a sibling's
+//! method returns by reference, and a write to its field makes it `let mut`.
+
+use crate::store::Store;
+
+pub fn filled(k: u8) -> usize {
+    let s = Store::new();
+    s.push(k);
+    s.len()
+}
+
+pub fn relabelled(k: u8) -> u8 {
+    let s = Store::new();
+    let t = s.tag().clone();
+    t.n = k;
+    t.n
+}
+
+#[cfg(test)]
+mod __vlt_tests {
+    use super::*;
+
+    #[test]
+    fn a_store_fills() {
+        let s = Store::new();
+        s.push(3);
+        assert_eq!(s.len(), 1);
+    }
+}
 === crates/voltaic-cli/tests/cross_file_requirements/aliased.vlt
 !! rejected VLT0168
 === crates/voltaic-cli/tests/cross_file_requirements/caps.vlt
@@ -6645,11 +6713,12 @@ fn main() {
 }
 === crates/voltaic-cli/tests/migrate4/commute/borrow_mut.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
-//! # A written `&mut` whose binding stays `mut`
+//! # A written `&mut` and the `mut` of its binding
 //!
 //! `borrow` before `mut` ([doc 142 §3.3](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#33-commutation-table>)):
 //! `grow $ &mut ys` is the use that keeps `ys` mutable. Run after `borrow`, `mut` reads the
-//! inferred `&mut` as the mutating use it is, and the binding keeps its `mut`.
+//! binders #514 records as lent `&mut`, by the owner's ruling of 2027-01-01 on #518, and deletes
+//! the `mut` as it does when it runs first, so the two orders write the same text.
 
 fn grow(ys: &mut Vec<i64>) {
     ys.push(1);
@@ -9725,9 +9794,10 @@ fn main() {
 //! [Doc 141 §4.4](<../../../../../docs/140 - 141 - What Is Implicit.md#44-the-migrator>): the
 //! `mut` on a count raised by `+=` goes, because #518 infers it from its use. `mut spare`
 //! stays: nothing mutates it, so the inference would not write it, and deleting it would change
-//! the Rust. `mut xs` stays as well: `Vec::push` makes it mutable only through the standard
-//! library's signatures, which a clean clone's bootstrap does not have
-//! ([#697](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)). Both cursors' `mut it` go: the parser folds a
+//! the Rust. `mut xs` goes too: `Vec::new` shows its type without the standard library's
+//! signatures, which a clean clone's bootstrap does not have
+//! ([#697](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)),
+//! so its `push` makes it mutable on that bootstrap too. Both cursors' `mut it` go: the parser folds a
 //! cursor and its `loop` into one `for` with or without the `mut`, so the Rust has no binding for
 //! it to change, and a second cursor of the same name at the same depth binds it anew. The cursor `words` in `longest` keeps its `mut`: its name is bound outside the
 //! loop's block, where `words = e` without `mut` could be an assignment to it, so the parser does
@@ -9774,9 +9844,10 @@ fn main() {
 //! [Doc 141 §4.4](<../../../../../docs/140 - 141 - What Is Implicit.md#44-the-migrator>): the
 //! `mut` on a count raised by `+=` goes, because #518 infers it from its use. `mut spare`
 //! stays: nothing mutates it, so the inference would not write it, and deleting it would change
-//! the Rust. `mut xs` stays as well: `Vec::push` makes it mutable only through the standard
-//! library's signatures, which a clean clone's bootstrap does not have
-//! ([#697](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)). Both cursors' `mut it` go: the parser folds a
+//! the Rust. `mut xs` goes too: `Vec::new` shows its type without the standard library's
+//! signatures, which a clean clone's bootstrap does not have
+//! ([#697](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)),
+//! so its `push` makes it mutable on that bootstrap too. Both cursors' `mut it` go: the parser folds a
 //! cursor and its `loop` into one `for` with or without the `mut`, so the Rust has no binding for
 //! it to change, and a second cursor of the same name at the same depth binds it anew. The cursor `words` in `longest` keeps its `mut`: its name is bound outside the
 //! loop's block, where `words = e` without `mut` could be an assignment to it, so the parser does
@@ -9822,31 +9893,26 @@ fn main() {
 //!
 //! [#697](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>):
 //! the test runs this page beside `std-sig.txt`, a standard-library sidecar cut down to
-//! `str.chars` and `Chars.next`, laid out as `target/voltaic/sigs` beside a `Cargo.lock`. With
-//! that sidecar the inference makes `chars` mutable from `chars.next ()`; without it, as on a
-//! clean clone's bootstrap, it does not, so `mut chars` stays written. `mut out` goes: its
-//! `push` makes it mutable with or without the sidecar.
+//! `std::env::args` and `Args.next`, laid out as `target/voltaic/sigs` beside a `Cargo.lock`.
+//! With that sidecar the inference makes `args` mutable from `args.next ()`; without it, as on
+//! a clean clone's bootstrap, it does not, so `mut args` stays written. The cursor is stepped once before its loop, so
+//! the parser does not fold the loop into a `for`, which has no binding to be `mut`. `mut out` goes: its
+//! `push_str` makes it mutable with or without the sidecar, since a `String::with_capacity`
+//! shows its type
+//! ([#518](<../../../../../docs/140 - 141 - What Is Implicit.md#44-the-migrator>)).
 
-fn unescaped(written: &str) -> Option<String> {
-    let mut out = String::with_capacity(written.len());
-    let mut chars = written.chars();
-    while let Some(ch) = chars.next() {
-        if ch != '\\' {
-            out.push(ch);
-        } else {
-            match chars.next() {
-                Some('n') => out.push('\n'),
-                _ => {
-                    return None;
-                }
-            };
-        }
+fn joined(n: usize) -> String {
+    let mut out = String::with_capacity(n);
+    let mut args = std::env::args();
+    let _ = args.next();
+    while let Some(arg) = args.next() {
+        out.push_str(&arg);
     }
-    Some(out)
+    out
 }
 
 fn main() {
-    println!("{}", unescaped("ab").is_some());
+    println!("{}", joined(8).len() > 0);
 }
 === crates/voltaic-cli/tests/migrate4/mut_std/unescaped.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -9854,31 +9920,26 @@ fn main() {
 //!
 //! [#697](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>):
 //! the test runs this page beside `std-sig.txt`, a standard-library sidecar cut down to
-//! `str.chars` and `Chars.next`, laid out as `target/voltaic/sigs` beside a `Cargo.lock`. With
-//! that sidecar the inference makes `chars` mutable from `chars.next ()`; without it, as on a
-//! clean clone's bootstrap, it does not, so `mut chars` stays written. `mut out` goes: its
-//! `push` makes it mutable with or without the sidecar.
+//! `std::env::args` and `Args.next`, laid out as `target/voltaic/sigs` beside a `Cargo.lock`.
+//! With that sidecar the inference makes `args` mutable from `args.next ()`; without it, as on
+//! a clean clone's bootstrap, it does not, so `mut args` stays written. The cursor is stepped once before its loop, so
+//! the parser does not fold the loop into a `for`, which has no binding to be `mut`. `mut out` goes: its
+//! `push_str` makes it mutable with or without the sidecar, since a `String::with_capacity`
+//! shows its type
+//! ([#518](<../../../../../docs/140 - 141 - What Is Implicit.md#44-the-migrator>)).
 
-fn unescaped(written: &str) -> Option<String> {
-    let mut out = String::with_capacity(written.len());
-    let mut chars = written.chars();
-    while let Some(ch) = chars.next() {
-        if ch != '\\' {
-            out.push(ch);
-        } else {
-            match chars.next() {
-                Some('n') => out.push('\n'),
-                _ => {
-                    return None;
-                }
-            };
-        }
+fn joined(n: usize) -> String {
+    let mut out = String::with_capacity(n);
+    let mut args = std::env::args();
+    let _ = args.next();
+    while let Some(arg) = args.next() {
+        out.push_str(&arg);
     }
-    Some(out)
+    out
 }
 
 fn main() {
-    println!("{}", unescaped("ab").is_some());
+    println!("{}", joined(8).len() > 0);
 }
 === crates/voltaic-cli/tests/migrate4/newtype/declarations.migrated.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -18019,6 +18080,100 @@ fn main() {
     }
     println!("{n}");
 }
+=== crates/voltaic-cli/tests/run/mut_inferred_evident.vlt.md
+//! # mut_inferred_evident
+//!
+//! #518, run (doc 141 §4.2 source 5). A binding whose value shows its type is judged without
+//! the standard library's sidecar, which a clean clone's `bootstrap.sh` does not have (#697):
+//! a std collection's constructor (`Vec.new`, `HashMap.new`, `String.with_capacity`), a
+//! `to_vec`, a `to_string`, a `clone` of a value, and this file's own constructor, here of a
+//! type that borrows. The `Stack` is mutated only through `push`, a `&mut self` member
+//! written in this file. `names` is mutated by `writeln`, which calls its first argument's
+//! `write_fmt`.
+
+use std::collections::HashMap;
+
+use std::fmt::Write;
+
+struct Stack<'a> {
+    src: &'a str,
+    seen: Vec<char>,
+}
+
+impl<'a> Stack<'a> {
+    fn push(&mut self, c: char) {
+        self.seen.push(c);
+    }
+
+    fn new(src: &'a str) -> Self {
+        Stack {
+            src,
+            seen: Vec::new(),
+        }
+    }
+}
+
+fn main() {
+    let mut xs = Vec::new();
+    xs.push(1);
+    let mut counts = HashMap::new();
+    counts.insert("a", 1);
+    let mut out = String::with_capacity(4);
+    out.push('x');
+    let mut copied = [1, 2].to_vec();
+    copied.push(3);
+    let mut word = "ab".to_string();
+    word.push('c');
+    let mut again = word.clone();
+    again.push('d');
+    let mut stack = Stack::new("xy");
+    stack.push('z');
+    let mut names = String::new();
+    let _ = writeln!(names, "{word}");
+    println!(
+        "{} {} {out} {} {word} {again} {}{} {}",
+        xs.len(),
+        counts.len(),
+        copied.len(),
+        stack.src,
+        stack.seen.len(),
+        names.trim()
+    );
+}
+=== crates/voltaic-cli/tests/run/mut_inferred_lent.vlt.md
+//! # mut_inferred_lent
+//!
+//! #518, run, by the owner's ruling of 2027-01-01. A binding passed bare to a `&mut` parameter is
+//! lent `&mut` by #514's inference (doc 141 §6), and taking `&mut` of it needs it `mut`: the
+//! borrow pass records the binders it lends `&mut`, and the mutability inference reads that
+//! record. `found` is only ever handed to `walk`, and `count` to `bump`, a parameter of
+//! `tally`. `found` is written with its type, since #514 lends only an argument whose type
+//! Lattice settled.
+
+fn walk(block: &[u8], found: &mut Vec<u8>, tail: bool) {
+    if tail {
+        found.extend(block);
+    } else {
+        found.push(0);
+    }
+}
+
+fn bump(n: &mut usize) {
+    *n += 1;
+}
+
+fn tally(mut count: usize) -> usize {
+    bump(&mut count);
+    count
+}
+
+fn main() {
+    let block = [1, 2];
+    let mut found: Vec<u8> = Vec::new();
+    walk(&block, &mut found, true);
+    walk(&block, &mut found, false);
+    println!("{} {}", found.len(), tally(4));
+}
 === crates/voltaic-cli/tests/run/mut_inferred_method.vlt.md
 //! # mut_inferred_method
 //!
@@ -18043,6 +18198,54 @@ fn main() {
     xs.push(3);
     xs.push(4);
     println!("{} {}", count_words("a b c"), xs.len());
+}
+=== crates/voltaic-cli/tests/run/mut_inferred_nested.vlt.md
+//! # mut_inferred_nested
+//!
+//! #518, run (doc 141 §4.2 source 1). A binding inside a loop, inside a guard row or inside a
+//! cursor loop the parser folds into a `for` is mutated like any other, though the ordinary
+//! walk outside the deep scope records no such binding; the driver asks a deep walk for it. A
+//! cursor drawn from a `str` by `chars` steps by `next`, and one made `peekable` by `peek`, with
+//! or without the standard library's sidecar.
+
+fn nested(xs: &[usize]) -> usize {
+    let mut total = 0;
+    for x in xs.iter() {
+        if *x > 1 {
+            let mut k = 0;
+            loop {
+                if k == *x {
+                    break;
+                }
+                k += 1;
+            }
+            total += k;
+        } else {
+            let mut k = 0;
+            k += 1;
+            total += k;
+        }
+    }
+    total
+}
+
+fn digits(text: &str) -> usize {
+    let mut chars = text.chars();
+    let _ = chars.next();
+    let mut ahead = chars.peekable();
+    let mut n = 0;
+    loop {
+        if ahead.peek().is_none() {
+            break;
+        }
+        let _ = ahead.next();
+        n += 1;
+    }
+    n
+}
+
+fn main() {
+    println!("{} {}", nested(&[1, 2, 3]), digits("abcd"));
 }
 === crates/voltaic-cli/tests/run/mut_inferred_parameter.vlt.md
 //! # mut_inferred_parameter
@@ -18106,6 +18309,50 @@ fn main() {
     let q = &mut p;
     q.x += 1;
     println!("{} {}", p.x, p.y);
+}
+=== crates/voltaic-cli/tests/run/mut_inferred_test.vlt.md
+//! # mut_inferred_test
+//!
+//! #518, run. A binding inside a `test` is inferred `mut` as one inside a function is, though
+//! Lattice does not walk a test's body in its ordinary query: the driver walks each test as a
+//! function of the same body for this question alone. The program's run is `main`; the test
+//! module's Rust is in `tests/snapshots/generated_rust.txt`.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Tally {
+    n: usize,
+}
+
+impl Tally {
+    fn bump(&mut self) {
+        self.n += 1;
+    }
+
+    fn new() -> Self {
+        Tally { n: 0 }
+    }
+}
+
+fn main() {
+    let mut t = Tally::new();
+    t.bump();
+    println!("{}", t.n);
+}
+
+#[cfg(test)]
+mod __vlt_tests {
+    use super::*;
+
+    #[test]
+    fn a_tally_counts() {
+        let mut t = Tally::new();
+        t.bump();
+        let mut xs = Vec::new();
+        xs.push(1);
+        let mut k = 0;
+        k += 1;
+        assert_eq!(t.n, k);
+    }
 }
 === crates/voltaic-cli/tests/run/mut_inferred_through.vlt.md
 //! # mut_inferred_through

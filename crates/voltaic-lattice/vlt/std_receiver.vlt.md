@@ -13,14 +13,15 @@ import crate.ty.Ty
 
 `STD_ROOTS` are the crate prefixes that mark a path as the standard library, `PRELUDED` the
 std types in scope without an import, and `SEQUENCES` the types whose index reaches an
-element. `STD_UNIQUE` lists, for each std collection and for `Pin` (#788), the methods it declares with
-`&mut self`.
+element. `STD_UNIQUE` lists, for each std collection, for `Pin` (#788) and for `Peekable`, the
+methods it declares with `&mut self`; `String`'s row also holds `fmt::Write`'s and `Vec`'s
+`io::Write`'s, which `write` and `writeln` call (#518).
 
 ```voltaic
 pub STD_ROOTS : &[&str] = &["std::", "alloc::", "core::"]
 pub PRELUDED : &[&str] = &["Vec", "String", "Option"]
 pub SEQUENCES : &[&str] = &["Vec", "VecDeque"]
-pub STD_UNIQUE : &[(&str, &[&str])] = &[("Vec", &["push", "pop", "clear", "insert", "remove", "swap_remove", "truncate", "retain", "retain_mut", "dedup", "dedup_by", "dedup_by_key", "append", "extend", "extend_from_slice", "extend_from_within", "drain", "splice", "split_off", "resize", "resize_with", "reserve", "reserve_exact", "shrink_to_fit", "shrink_to", "sort", "sort_by", "sort_by_key", "sort_by_cached_key", "sort_unstable", "sort_unstable_by", "sort_unstable_by_key", "reverse", "swap", "fill", "fill_with", "rotate_left", "rotate_right", "iter_mut", "first_mut", "last_mut", "get_mut", "as_mut_slice", "chunks_mut", "split_at_mut", "split_first_mut", "split_last_mut", "copy_from_slice", "clone_from_slice", "swap_with_slice", "clone_from"]), ("String", &["push", "push_str", "pop", "clear", "insert", "insert_str", "remove", "truncate", "retain", "drain", "extend", "replace_range", "split_off", "reserve", "reserve_exact", "shrink_to_fit", "shrink_to", "make_ascii_uppercase", "make_ascii_lowercase", "as_mut_str", "clone_from"]), ("VecDeque", &["push_back", "push_front", "pop_back", "pop_front", "clear", "insert", "remove", "swap_remove_back", "swap_remove_front", "truncate", "retain", "retain_mut", "drain", "extend", "append", "split_off", "resize", "resize_with", "reserve", "reserve_exact", "shrink_to_fit", "shrink_to", "swap", "rotate_left", "rotate_right", "make_contiguous", "iter_mut", "range_mut", "front_mut", "back_mut", "get_mut", "as_mut_slices", "clone_from"]), ("HashMap", &["insert", "remove", "remove_entry", "clear", "entry", "get_mut", "retain", "drain", "extend", "iter_mut", "values_mut", "reserve", "shrink_to_fit", "shrink_to", "clone_from"]), ("BTreeMap", &["insert", "remove", "remove_entry", "clear", "entry", "get_mut", "retain", "extend", "append", "split_off", "iter_mut", "values_mut", "range_mut", "pop_first", "pop_last", "first_entry", "last_entry", "clone_from"]), ("HashSet", &["insert", "remove", "take", "replace", "clear", "retain", "drain", "extend", "reserve", "shrink_to_fit", "shrink_to", "clone_from"]), ("BTreeSet", &["insert", "remove", "take", "replace", "clear", "retain", "extend", "append", "split_off", "pop_first", "pop_last", "clone_from"]), ("BinaryHeap", &["push", "pop", "clear", "peek_mut", "drain", "extend", "append", "retain", "reserve", "reserve_exact", "shrink_to_fit", "shrink_to", "clone_from"]), ("Option", &["take", "take_if", "replace", "insert", "get_or_insert", "get_or_insert_with", "get_or_insert_default", "as_mut", "as_deref_mut", "iter_mut", "clone_from"]), ("Pin", &["as_mut", "set"])]
+pub STD_UNIQUE : &[(&str, &[&str])] = &[("Vec", &["push", "pop", "clear", "insert", "remove", "swap_remove", "truncate", "retain", "retain_mut", "dedup", "dedup_by", "dedup_by_key", "append", "extend", "extend_from_slice", "extend_from_within", "drain", "splice", "split_off", "resize", "resize_with", "reserve", "reserve_exact", "shrink_to_fit", "shrink_to", "sort", "sort_by", "sort_by_key", "sort_by_cached_key", "sort_unstable", "sort_unstable_by", "sort_unstable_by_key", "reverse", "swap", "fill", "fill_with", "rotate_left", "rotate_right", "iter_mut", "first_mut", "last_mut", "get_mut", "as_mut_slice", "chunks_mut", "split_at_mut", "split_first_mut", "split_last_mut", "copy_from_slice", "clone_from_slice", "swap_with_slice", "clone_from", "write", "write_all", "write_fmt", "flush"]), ("String", &["push", "push_str", "write_str", "write_char", "write_fmt", "pop", "clear", "insert", "insert_str", "remove", "truncate", "retain", "drain", "extend", "replace_range", "split_off", "reserve", "reserve_exact", "shrink_to_fit", "shrink_to", "make_ascii_uppercase", "make_ascii_lowercase", "as_mut_str", "clone_from"]), ("VecDeque", &["push_back", "push_front", "pop_back", "pop_front", "clear", "insert", "remove", "swap_remove_back", "swap_remove_front", "truncate", "retain", "retain_mut", "drain", "extend", "append", "split_off", "resize", "resize_with", "reserve", "reserve_exact", "shrink_to_fit", "shrink_to", "swap", "rotate_left", "rotate_right", "make_contiguous", "iter_mut", "range_mut", "front_mut", "back_mut", "get_mut", "as_mut_slices", "clone_from"]), ("HashMap", &["insert", "remove", "remove_entry", "clear", "entry", "get_mut", "retain", "drain", "extend", "iter_mut", "values_mut", "reserve", "shrink_to_fit", "shrink_to", "clone_from"]), ("BTreeMap", &["insert", "remove", "remove_entry", "clear", "entry", "get_mut", "retain", "extend", "append", "split_off", "iter_mut", "values_mut", "range_mut", "pop_first", "pop_last", "first_entry", "last_entry", "clone_from"]), ("HashSet", &["insert", "remove", "take", "replace", "clear", "retain", "drain", "extend", "reserve", "shrink_to_fit", "shrink_to", "clone_from"]), ("BTreeSet", &["insert", "remove", "take", "replace", "clear", "retain", "extend", "append", "split_off", "pop_first", "pop_last", "clone_from"]), ("BinaryHeap", &["push", "pop", "clear", "peek_mut", "drain", "extend", "append", "retain", "reserve", "reserve_exact", "shrink_to_fit", "shrink_to", "clone_from"]), ("Option", &["take", "take_if", "replace", "insert", "get_or_insert", "get_or_insert_with", "get_or_insert_default", "as_mut", "as_deref_mut", "iter_mut", "clone_from"]), ("Pin", &["as_mut", "set"]), ("Peekable", &["peek", "peek_mut", "next_if", "next_if_eq"])]
 ```
 
 `STD_TRAIT_UNIQUE` is the same for std's traits: each row is a trait's path and the methods it
@@ -39,7 +40,10 @@ compared by their last segment as well as whole, so `SplitWhitespace` finds
 `std::str::SplitWhitespace implements std::iter::Iterator`. The std import keeps only the
 `implements` rows whose trait a program names, so an iterator is also recognised by a std
 method `next` of its own (`ITERATOR_WITNESS`), which no std type has unless it iterates;
-no other trait has a method that distinctive, so no other trait has a witness.
+no other trait has a method that distinctive, so no other trait has a witness. A head that is
+a trait's own path stands for some type implementing it, and `std::iter::Peekable` for the
+adaptor that is an iterator besides its own row: both are what the driver reads a binding of
+`.chars!` or `.peekable!` as when Lattice had no signature to type it with (#518).
 
 ```voltaic
 pub takes_unique : &str -> &str -> bool
@@ -47,13 +51,15 @@ takes_unique head method = STD_UNIQUE.iter!.any (row -> row.0 == head and row.1.
 
 pub takes_unique_by : &str -> &str -> &Declarations -> bool
 takes_unique_by head method known =
-  | takes_unique (last_segment head) method = true
-  | known.knows head                        = false
-  | _                                       =
+  | takes_unique (last_segment head) method or STD_TRAIT_UNIQUE.iter!.any (row -> row.0 == head and row.1.contains (&method)) = true
+  | head == PEEKABLE                                                                                                          = STD_TRAIT_UNIQUE.iter!.any (row -> row.0 == ITERATOR_WITNESS.0 and row.1.contains (&method))
+  | known.knows head                                                                                                          = false
+  | _                                                                                                                         =
     short = last_segment head
     STD_TRAIT_UNIQUE.iter!.any (row -> row.1.contains (&method) and (known.implements.iter!.any (pair -> last_segment (&pair.0) == short and pair.1 == row.0) or row.0 == ITERATOR_WITNESS.0 and known.foreign.iter!.any (m -> m.name == ITERATOR_WITNESS.1 and m.kind == crate.declarations.MemberKind.Method and last_segment (&m.owner) == short and STD_ROOTS.iter!.any (root -> m.owner.starts_with root))))
 
 pub ITERATOR_WITNESS : (&str, &str) = ("std::iter::Iterator", "next")
+pub PEEKABLE : &str = "std::iter::Peekable"
 
 last_segment : &str -> &str
 last_segment path = (path.rsplit "::").next!.unwrap_or path

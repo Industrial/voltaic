@@ -1,7 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 # imported from rustdoc JSON: core, alloc and std 1.99.0-nightly-1a98b1e13, format 61
-std::str::Chars implements std::iter::Iterator
-std::str::Chars.next : Option<char>
-std::str::Chars.next method
-str.chars : std::str::Chars
-str.chars method
+std::env::Args implements std::iter::Iterator
+std::env::Args.next : Option<String>
+std::env::Args.next method
+std::env::args : () -> std::env::Args

@@ -54,7 +54,7 @@ mut_rewrite path text = 'done
     reason: "the file does not parse, so no `mut` can be held to an inference".to_string!)
   program = inferred.0
   everywhere = without_std path text
-  spans : Vec voltaic_ast.Span = ((crate.borrow.written_muts (&mut program) $ &inferred.1).into_iter!.filter (s -> everywhere.contains s)).collect!
+  spans : Vec voltaic_ast.Span = ((crate.borrow.written_muts (&mut program) path $ &inferred.1).into_iter!.filter (s -> everywhere.contains s)).collect!
   spans.extend (cursor_muts text)
   | spans.is_empty! = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
   | _               = Ok (Rewritten
@@ -95,7 +95,7 @@ without_std path text =
   _hidden = crate.dependency.StdHidden.enter!
   | crate.borrow.inferring path text is Some inferred =
     program = inferred.0
-    crate.borrow.written_muts (&mut program) $ &inferred.1
+    crate.borrow.written_muts (&mut program) path $ &inferred.1
   | _                                                 = Vec.new!
 
 without_muts : &str -> &[voltaic_ast.Span] -> String

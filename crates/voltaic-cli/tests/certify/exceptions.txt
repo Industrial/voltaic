@@ -241,6 +241,7 @@ voltaic-driver/vlt/borrow.vlt.md	same_or_coerced	diverge
 voltaic-driver/vlt/borrow.vlt.md	sibling_parameters	diverge
 voltaic-driver/vlt/borrow.vlt.md	written_borrows	diverge
 voltaic-driver/vlt/borrow.vlt.md	written_in	diverge
+voltaic-driver/vlt/borrow.vlt.md	written_muts	diverge
 voltaic-driver/vlt/cache.vlt.md	decode_warnings	diverge
 voltaic-driver/vlt/cache.vlt.md	new	panic
 voltaic-driver/vlt/cache.vlt.md	new	panic
@@ -690,6 +691,11 @@ voltaic-driver/vlt/migrate4/words.vlt.md	collect	diverge
 voltaic-driver/vlt/migrate4/words.vlt.md	interpolated_word	diverge
 voltaic-driver/vlt/migrate4/words.vlt.md	named_word	diverge
 voltaic-driver/vlt/migrate4/words.vlt.md	rewrite	diverge
+voltaic-driver/vlt/mutable.vlt.md	drawn	diverge
+voltaic-driver/vlt/mutable.vlt.md	evident	diverge
+voltaic-driver/vlt/mutable.vlt.md	evident_of	diverge
+voltaic-driver/vlt/mutable.vlt.md	iterator	diverge
+voltaic-driver/vlt/mutable.vlt.md	of	diverge
 voltaic-driver/vlt/names.vlt.md	declared_dependencies	diverge
 voltaic-driver/vlt/names.vlt.md	dependency_names	diverge
 voltaic-driver/vlt/names.vlt.md	manifest_above	diverge
@@ -1177,6 +1183,8 @@ voltaic-lattice/vlt/generate.vlt.md	shown_modes	diverge
 voltaic-lattice/vlt/generate.vlt.md	tail_type	diverge
 voltaic-lattice/vlt/generate.vlt.md	unsized	diverge
 voltaic-lattice/vlt/generate.vlt.md	walk	diverge
+voltaic-lattice/vlt/generate.vlt.md	walk_deep	diverge
+voltaic-lattice/vlt/generate.vlt.md	walk_in	diverge
 voltaic-lattice/vlt/generate.vlt.md	walk_with	diverge
 voltaic-lattice/vlt/generate.vlt.md	where_scope	diverge
 voltaic-lattice/vlt/generate.vlt.md	written_modes_of	diverge

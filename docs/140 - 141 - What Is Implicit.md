@@ -25,7 +25,7 @@ program Lattice accepts and rustc rejects is a Lattice bug. Nothing here inserts
 | Ticket | 4.0 spelling | Emitter writes | Both spellings | Migrator | Retired spelling |
 |---|---|---|---|---|---|
 | #516 | a binder in a member may not reuse a field's name or `it` | unchanged | not a respelling: a new error, batch 2 | rename, alpha-identity gate | none; new `VLT0302` |
-| #518 | `x = e`; `mut` never written on a binding | `let mut` from the uses | additive: inference fills a missing `mut` | delete `mut` where inferred | `mut x = e` → `VLT0118` |
+| #518 | `x = e`; `mut` never written on a binding | `let mut` from the uses, and from the binders #514 lends `&mut` (ruling 2027-01-01, §4.2) | additive: inference fills a missing `mut` | delete `mut` where inferred | `mut x = e` → `VLT0118` |
 | #511 | `x = v`: same depth binds, inner scope assigns | `let x = v;` or `x = v;` by scope | meaning-changing: shadows renamed, then the flip, in the window (§5.3) | rename inner shadows; `:=` → `=` | `:=` → `VLT0118` |
 | #514 | `head ys`; `&` stays legal and stays in types | `head(&ys)` from the callee's parameter | additive | delete a `&` inference supplies | none |
 | #513 | a fallible call propagates; `~e` keeps the value | `e?` | the 3.x switch: `@!voltaic::propagate` on every file | `--propagate` on every file | `?`, the attribute → `VLT0118` |
@@ -259,6 +259,14 @@ least one **mutating use** of it, and only then:
    (`x.items.push v`), as doc 94 §10.12 (#647) already resolves for a field;
 6. a capture mutated inside a closure, which is (1)–(5) from the closure's body.
 
+**Source 4 when #514 infers the `&mut` (the owner's ruling, 2027-01-01).** A bare argument
+that #514 lends `&mut` is not in the program Lattice listed the uses of, so its binding
+could not be found from its uses. The owner chose, of three options (#518 follows #514's
+inferred borrows itself; the `mut` stays written; #514 records what it lends), the third:
+`borrow_arguments` returns the binders of the names it lends `&mut`, and the `mut` inference
+reads that record as it reads its own uses. The record is exact, since taking `&mut` of a
+binding needs it `mut`, and it keeps #514 the only place that decides a borrow
+(`crates/voltaic-driver/vlt/borrow.vlt.md`, `crates/voltaic-cli/tests/run/mut_inferred_lent.vlt.md`).
 A **parameter** with a mutating use is emitted `mut name: T`. That is new Rust only for new
 programs: 3.x could not write it, and wrote `x = x` then `mut x`, which #511 keeps meaning
 the same (a same-depth rebinding) and therefore keeps emitting the same `let mut x = x;`.

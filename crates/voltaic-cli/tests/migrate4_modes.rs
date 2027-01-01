@@ -90,19 +90,19 @@ fn a_mut_only_the_std_signatures_prove_is_kept() {
   let page = read(&fixture("mut_std", "unescaped.vlt.md"));
   std::fs::write(&path, &page).expect("should copy the page");
 
-  let bare = page.replace("  mut chars = ", "  chars = ");
+  let bare = page.replace("  mut args = ", "  args = ");
   let code = voltaic_driver::voltaic_text(&path, bare);
   let with_std = voltaic_driver::transpile(&path, &code).expect("the page should build");
   assert!(
-    with_std.contains("let mut chars"),
-    "the sidecar is what proves `chars` mutable:\n{with_std}"
+    with_std.contains("let mut args"),
+    "the sidecar is what proves `args` mutable:\n{with_std}"
   );
 
   let outcome = migrate_text(&path, &page, &[MUT], no_sidecar);
   std::fs::remove_dir_all(&dir).ok();
   assert_eq!(outcome.stopped, None, "the rewrite should pass its gate");
   assert!(
-    outcome.text.contains("  mut chars = written.chars ()"),
+    outcome.text.contains("  mut args = std::env::args ()"),
     "a `mut` only std proves is kept:\n{}",
     outcome.text
   );

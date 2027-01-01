@@ -268,7 +268,7 @@ differs.
 | `shadow_rename` | `reassign` | an unrenamed inner shadow would become an assignment | doc 140 §11.1 |
 | `shadow_rename` | `continue` (and `return`) | moving a body one scope deeper turns an inner `x = v` over an outer `x` into a mutation under Q11 | doc 141 §7.1, §10 |
 | `reassign` | `mut` | an inner `=` is the use that keeps `mut` | doc 140 §11.1 |
-| `borrow` | `mut` | an inferred `&mut` is a mutating use; deleting the written one must not lose the `mut` | doc 140 §11.1 |
+| `borrow` | `mut` | an inferred `&mut` is a mutating use; deleting the written one must not lose the `mut` | doc 140 §11.1; since the ruling of 2027-01-01 the two commute, as `mut` reads the binders #514 records as lent `&mut` (doc 141 §4.2) |
 | `macro_call` | `bang_call` | `name! \->` is a macro call until rewritten; only then does a glued `name!` mean one thing | doc 139 §2.2 |
 | `macro_call` | `lambda` | macro arguments are spelled `\->`; dropping backslashes first leaves `name! -> a` | doc 139 §2.2 |
 | `words` | `bang_call` | one meaning of `!` per diff (review, not parse) | doc 139 §2.2 |

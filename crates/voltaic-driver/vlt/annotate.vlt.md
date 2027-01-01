@@ -158,10 +158,10 @@ analyse_in program from refining =
         reached.extend (crate.open_record.close_imported program from (&found.store) (&outcome) (&found.known))
         crate.unite.fallible_unions found.unions.as_slice! (&mut found.known)
         crate.unite.unite program found.unions.as_slice!
-        methods = method_spans (&found.store) (&outcome) (&found.known) $ found.definitions.as_slice!
-        asked   = voltaic_lattice.Query report: found.clone! outcome: outcome.clone!
-        crate.borrow.borrow_arguments program from (&asked)
-        mut mutable = crate.borrow.mutable_bindings program (&asked)
+        methods     = method_spans (&found.store) (&outcome) (&found.known) $ found.definitions.as_slice!
+        asked       = voltaic_lattice.Query report: found.clone! outcome: outcome.clone!
+        lent        = crate.borrow.borrow_arguments program from (&asked)
+        mut mutable = crate.borrow.mutable_bindings program from (&asked) lent.as_slice!
         mutable.extend (crate.mutable.lent_handlers (&capabilities) (&asked))
         crate.borrow.make_mutable program mutable
         crate.borrow.make_moving program $ crate.capture.moving_closures program (&asked)
@@ -277,7 +277,7 @@ refinable program from =
     | crate.discharge.opted_in program = propagated_walk program from (&found.known) $ &published
     | _                                = (found, first)
   asked = voltaic_lattice.Query report: walked.0 outcome: walked.1
-  crate.borrow.borrow_arguments program from (&asked)
+  _     = crate.borrow.borrow_arguments program from (&asked)
 ```
 
 `rewalked` walks and solves a program a second time, in every file that propagates errors,

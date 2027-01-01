@@ -259,28 +259,40 @@ the bindings with no written `mut` that a use mutates, by their binder's span: a
 parameter or a pattern binder, and a `let` holding a closure that is called (`called_closures`). Each
 use Lattice lists ([`mutations_of`](../../voltaic-lattice/vlt/infer_mode.vlt.md)) is
 resolved through the query layer to the binding it reaches, and kept when the binding
-needs `mut` for it. Rebinding the name, taking `&mut` or `@unique` of it, and naming it in
-a `rust` block always do. A write through a place rooted at it, or a call of a method that
-takes `&mut self` on such a place, do only when the binding holds a value rather than a
-reference. A use whose binding's type Lattice did not settle is left as it is, and
-rustc's error names it, because a `mut` the binding does not need would be rustc's
-`unused_mut`. A parameter or a pattern binder named only in a `rust` block is not made `mut`,
-since a block that only reads it would leave that warning. `make_mutable` writes the result
-into the program.
+needs `mut` for it ([`needs_mut`](mutable.vlt.md#the-test-a-use-is-put-to)). Rebinding the
+name, taking `&mut` or `@unique` of it, and naming it in a `rust` block always do. A write
+through a place rooted at it, or a call of a method that takes `&mut self` on such a place,
+do only when the binding holds a value rather than a reference. A use whose binding's type
+neither Lattice settled nor its value shows ([`Evidence`](mutable.vlt.md#what-a-use-is-judged-against))
+is left as it is, and rustc's error names it, because a `mut` the binding does not need
+would be rustc's `unused_mut`. A parameter or a pattern binder named only in a `rust` block
+is not made `mut`, since a block that only reads it would leave that warning. A binding
+#514's inference lends `&mut` is `mut` too: `borrow_arguments` returns their binders, and
+`mutable_bindings` takes that record as `lent` rather than repeating the borrow's reasoning,
+by the owner's ruling of 2027-01-01 on #518. `make_mutable` writes the result into the
+program.
 
 ```voltaic
-pub(crate) mutable_bindings : &Program -> &voltaic_lattice.Query -> Vec Span
-mutable_bindings program query =
-  found  = Vec.new!
-  arrays = crate.mutable.arrays_of program
+pub(crate) mutable_bindings : &Program -> &Path -> &voltaic_lattice.Query -> &[Span] -> Vec Span
+mutable_bindings program from query lent =
+  found    = lent.to_vec!
+  tests    = crate.mutable.tested program query
+  evidence = crate.mutable.Evidence.of program from query tests.as_ref!
   it = program.items.iter!
   loop
     Some item = it.next! else break
+    reading =
+      | item is Item.Test _ and &tests is Some other = other
+      | _                                            = query
     each = (uses_in item).into_iter!
     loop
       Some used = each.next! else break
-      | binding_reached (&used) query arrays.as_slice! is Some at and not found.contains (&at) = found.push at
-  called = (crate.mutable.called_closures program query).into_iter!
+      reached =
+        | binding_reached (&used) reading (&evidence) is Some at = Some at
+        | &tests is Some deep                                    = binding_reached (&used) deep (&evidence)
+        | _                                                      = None
+      | reached is Some at and not found.contains (&at) = found.push at
+  called = (crate.mutable.called_closures program query $ &evidence).into_iter!
   loop
     Some at = called.next! else break
     | not found.contains (&at) = found.push at
@@ -431,18 +443,16 @@ uses_in item =
   | _                           = ()
   found
 
-binding_reached : &voltaic_lattice.Mutation -> &voltaic_lattice.Query -> &[Span] -> Option Span
-binding_reached used query arrays =
+binding_reached : &voltaic_lattice.Mutation -> &voltaic_lattice.Query -> &crate.mutable.Evidence -> Option Span
+binding_reached used query evidence =
   binder = reached_binder used query
   site   = binder.1
   | used.name == "self" or site != voltaic_lattice.Site.Let and site != voltaic_lattice.Site.Parameter and site != voltaic_lattice.Site.Matched or site != voltaic_lattice.Site.Let and used.touch == voltaic_lattice.Touch.Named = None
   | _                                                                                                                                                                                                                             =
     typing = query.type_at binder.0.0
-    held =
-      | not holds_value (&typing.ty) and arrays.contains (&binder.0) = Ty.applied "Vec" (vec $ Ty.named "_")
-      | _                                                            = typing.ty
-    | needs_mut used (&held) query = Some binder.0
-    | _                            = None
+    held   = evidence.held binder.0 typing.ty
+    | crate.mutable.needs_mut used (&held) query evidence = Some binder.0
+    | _                                                   = None
 
 reached_binder : &voltaic_lattice.Mutation -> &voltaic_lattice.Query -> Option (Span, voltaic_lattice.Site)
 reached_binder used query =
@@ -450,37 +460,13 @@ reached_binder used query =
   found.map (l -> (l.span, l.site))
 ```
 
-`needs_mut` decides one use against the type its binding holds. `holds_value` is a type
-that is neither a reference nor unsettled. `takes_unique_self` asks whether a method on a
-receiver of that type takes `&mut self`: a method of this file whose receiver Lattice
-inferred or the source wrote unique, or a std method by
-[`std_receiver`](../../voltaic-lattice/vlt/std_receiver.vlt.md)'s rows. The receiver's
-type is the place's own when Lattice recorded one, and the binding's otherwise.
+`holds_value` is a type that is neither a reference nor unsettled.
 
 ```voltaic
-pub(crate) needs_mut : &voltaic_lattice.Mutation -> &Ty -> &voltaic_lattice.Query -> bool
-needs_mut used held query =
-  | &used.touch is voltaic_lattice.Touch.Calls method =
-    receiver =
-      | used.place == used.at = held.clone!
-      | _                     = (query.type_of used.place).unwrap_or Ty.Nil
-    holds_value held and holds_value (&receiver) and takes_unique_self (&receiver) method.as_str! query
-  | _                                                 =
-    | used.touch == voltaic_lattice.Touch.Through = holds_value held
-    | _                                           = true
-
-holds_value : &Ty -> bool
+pub(crate) holds_value : &Ty -> bool
 holds_value t =
   | t is Ty.Con { name, .. } = name != "&" and name != "&mut"
   | _                        = false
-
-takes_unique_self : &Ty -> &str -> &voltaic_lattice.Query -> bool
-takes_unique_self receiver method query =
-  | receiver is Ty.Con { name, .. } =
-    short = (name.rsplit "::").next!.unwrap_or name
-    own   = query.report.definitions.iter!.any (d -> d.name == method and d.owner.as_deref!.is_some_and (o -> (o.rsplit "::").next!.unwrap_or o == short) and d.receiver! == Some Mode.Unique)
-    own or voltaic_lattice.takes_unique_by name method (&query.report.known)
-  | _                               = false
 ```
 
 ## Arguments a callee borrows
@@ -496,12 +482,34 @@ variable, an `impl` or a `dyn`; an argument whose type Lattice did not settle; a
 argument whose binder is not a `let` or a parameter with a written type, since a parameter
 inference may yet turn into a borrow already holds one. Each call is listed once by
 `macro_names`' collecting pass, and the arguments it borrows are rewritten by `borrow_site`.
+It returns the record #518 reads: the binders of the bare names it lends `&mut`
+(`lent_mutably`), each a `let`, a parameter or a pattern binder, found as the local the name
+reaches (`lent_binder`). Taking `&mut` of a binding needs it `mut`, so the record is exact.
 
 ```voltaic
-pub(crate) borrow_arguments : &mut Program -> &Path -> &voltaic_lattice.Query -> ()
+pub(crate) borrow_arguments : &mut Program -> &Path -> &voltaic_lattice.Query -> Vec Span
 borrow_arguments program from query =
-  lent = lent_spans program from query
+  lent  = lent_spans program from query
+  taken = lent_mutably program lent.as_slice! query
   lend program lent
+  taken
+
+pub(crate) lent_mutably : &mut Program -> &[(Span, bool)] -> &voltaic_lattice.Query -> Vec Span
+lent_mutably program lent query =
+  named = RefCell.new $ Vec.new!
+  | lent.iter!.any (l -> l.1) = crate.visit.rewrite_program program (Pass.Mentions $ &named)
+  found = Vec.new!
+  it = named.into_inner!.into_iter!
+  loop
+    Some held = it.next! else break
+    | lent.iter!.any (l -> l.1 and l.0 == held.1) and lent_binder (&held.0) held.1.0 query is Some at and not found.contains (&at) = found.push at
+  found
+
+lent_binder : &str -> usize -> &voltaic_lattice.Query -> Option Span
+lent_binder name at query =
+  reached = (query.report.store.locals!.iter!.filter (l -> l.name == name and l.reaches at)).min_by_key (l -> (l.visible.1 - l.visible.0, usize.MAX - l.span.0))
+  | name != "self" and reached is Some l and (l.site == voltaic_lattice.Site.Let or l.site == voltaic_lattice.Site.Parameter or l.site == voltaic_lattice.Site.Matched) = Some l.span
+  | _                                                                                                                                                                   = None
 
 pub(crate) lent_spans : &mut Program -> &Path -> &voltaic_lattice.Query -> Vec (Span, bool)
 lent_spans program from query =
@@ -867,9 +875,11 @@ written_in call program from query = 'done
       | _                                                                                                                                                                                       = ()
     found
 
-pub(crate) written_muts : &mut Program -> &voltaic_lattice.Query -> Vec Span
-written_muts program query =
-  inferred = mutable_bindings program query
+pub(crate) written_muts : &mut Program -> &Path -> &voltaic_lattice.Query -> Vec Span
+written_muts program from query =
+  lent     = lent_spans program from query
+  taken    = lent_mutably program lent.as_slice! query
+  inferred = mutable_bindings program from query taken.as_slice!
   sites = Sites
     rows: Vec.new!
     held: RefCell.new $ Vec.new!
@@ -976,9 +986,10 @@ implicit_marks path source =
         | borrow.1 = "&mut "
         | _        = "&"
       found.push (borrow.0.0, shown.to_string!, "borrowed from the callee's parameter type (#514)")
+    taken = lent_mutably program lent.as_slice! query
     lend program lent
     written : Vec Span = (((bindings_of $ program).into_iter!.filter (b -> b.3)).map (b -> b.1)).collect!
-    muts = (mutable_bindings program $ query).into_iter!
+    muts = (mutable_bindings program path query $ taken.as_slice!).into_iter!
     loop
       Some at = muts.next! else break
       | not written.contains (&at) = found.push (at.0, "mut ".to_string!, "a use mutates this binding (#518)")
