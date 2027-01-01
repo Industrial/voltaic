@@ -15,8 +15,8 @@ read_back n =
 
 through_mut : u64 -> u64
 through_mut start =
-  mut n = start
-  p     = &raw mut n
+  n = start
+  p = &raw mut n
   v = rust
     unsafe { *p }
   v + 1

@@ -14,7 +14,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering closure
-instance Monad (Result e)
+Monad (Result e)
   pure a = Ok a
 
   bind m f = m.and_then f

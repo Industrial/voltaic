@@ -17,7 +17,7 @@ class Ask
   ask : &Self -> String -> u64
 
 @voltaic::lowering resumable derives "Clone Debug PartialEq"
-instance Monad Survey
+Monad Survey
   pure a = a
 
   bind m f = f m

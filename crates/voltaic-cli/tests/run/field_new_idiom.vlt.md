@@ -20,7 +20,7 @@ Counter.new : u32 -> Counter
 Counter.new count = Counter count: count step: 2
 
 main =
-  mut c = Counter.new 3
+  c = Counter.new 3
   c.bump 5
   print "{c.count} {c.step}"
 ```

@@ -23,8 +23,8 @@ bounded n =
   | _        = Ok n
 
 pub load text =
-  present = (nonblank text)?
-  n       = (number $ &present)?
-  m       = (bounded n)?
+  present = nonblank text
+  n       = number $ &present
+  m       = bounded n
   Ok $ m * 2
 ```

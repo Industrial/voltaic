@@ -11,7 +11,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering statement
-instance Monad Option
+Monad Option
   pure a = Some a
 
   bind m f = f m?
@@ -52,7 +52,7 @@ main =
   print "{(paired (vec (Some 1) None) (Some 'x')) | ?}"
   print "{(same (vec (Some (1, 'x')) None) (Some 1) (Some 'x'))}"
   print "{(joined (Some 2) None) | ?}"
-  mut s = Slot
+  s = Slot
     held: Some 3
   refill $ s
   print "{s | ?}"
