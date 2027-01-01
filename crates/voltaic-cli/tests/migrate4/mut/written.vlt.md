@@ -3,9 +3,10 @@
 [Doc 141 §4.4](<../../../../../docs/140 - 141 - What Is Implicit.md#44-the-migrator>): the
 `mut` on a count raised by `+=` goes, because #518 infers it from its use. `mut spare`
 stays: nothing mutates it, so the inference would not write it, and deleting it would change
-the Rust. `mut xs` stays as well: `Vec::push` makes it mutable only through the standard
-library's signatures, which a clean clone's bootstrap does not have
-([#697](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)). Both cursors' `mut it` go: the parser folds a
+the Rust. `mut xs` goes too: `Vec::new` shows its type without the standard library's
+signatures, which a clean clone's bootstrap does not have
+([#697](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)),
+so its `push` makes it mutable on that bootstrap too. Both cursors' `mut it` go: the parser folds a
 cursor and its `loop` into one `for` with or without the `mut`, so the Rust has no binding for
 it to change, and a second cursor of the same name at the same depth binds it anew. The cursor `words` in `longest` keeps its `mut`: its name is bound outside the
 loop's block, where `words = e` without `mut` could be an assignment to it, so the parser does

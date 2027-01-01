@@ -130,14 +130,23 @@ inline modules. Generation and a solve then repeat while the solve settles more 
 types. A second loop raises receivers, solves, raises rows for broadcasts that can panic,
 computes and binds the error unions, and regenerates if the unions settled more globals;
 when nothing grows it attaches capability needs and returns the report.
-`published_constants` lists the public constants with their written types.
+`published_constants` lists the public constants with their written types. `walk_deep` walks
+in the deep scope whatever the file holds, so a binding inside a `loop`, a `for` or a guard
+row is typed and recorded too; the driver asks it only for the bindings the ordinary walk
+left unrecorded, to see whether one is mutated (#518).
 
 ```voltaic
 pub walk : &Program -> Report
 walk program = walk_with program $ &crate.declarations.Declarations.empty!
 
 pub walk_with : &Program -> &crate.declarations.Declarations -> Report
-walk_with program imported =
+walk_with program imported = walk_in program imported false
+
+pub walk_deep : &Program -> &crate.declarations.Declarations -> Report
+walk_deep program imported = walk_in program imported true
+
+walk_in : &Program -> &crate.declarations.Declarations -> bool -> Report
+walk_in program imported forced =
   known = crate.declarations.collect_with program imported
   schematic = templates program $ &known
   skipped : Vec String = (schematic.iter!.map (t -> t.0.clone!)).collect!
@@ -146,7 +155,7 @@ walk_with program imported =
   inner   = crate.inline.inline_modules program imported
   globals = written_globals program $ skipped.as_slice!
   globals.extend (inner.1.iter!.cloned!)
-  built  = infer_all program globals.as_slice! schematic.as_slice! generic.as_slice! $ &known
+  built  = infer_all program globals.as_slice! schematic.as_slice! generic.as_slice! (&known) forced
   rounds = 0
   loop
     | not (rounds < GLOBAL_ROUNDS) =
@@ -157,7 +166,7 @@ walk_with program imported =
     | grown.len! == globals.len! =
       break
     globals = grown
-    built   = infer_all program globals.as_slice! schematic.as_slice! generic.as_slice! $ &known
+    built   = infer_all program globals.as_slice! schematic.as_slice! generic.as_slice! (&known) forced
   united = 0
   'done
     loop
@@ -185,7 +194,7 @@ walk_with program imported =
           unions: unions
           globals: globals
       globals = grown
-      built   = infer_all program globals.as_slice! schematic.as_slice! generic.as_slice! $ &known
+      built   = infer_all program globals.as_slice! schematic.as_slice! generic.as_slice! (&known) forced
 
 published_constants : &Program -> Vec (String, Ty)
 published_constants program =
@@ -203,11 +212,11 @@ constructors and the dependencies' schemes, and then calls `one` for each functi
 instance member and each class member.
 
 ```voltaic
-infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec String)] -> &[(String, Signature)] -> &crate.declarations.Declarations -> (Store, Vec Inferred)
-infer_all program globals schematic generic known =
+infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec String)] -> &[(String, Signature)] -> &crate.declarations.Declarations -> bool -> (Store, Vec Inferred)
+infer_all program globals schematic generic known forced =
   store   = Store.measuring $ &program.units
   records = reads_records program
-  scope   = scope_of schematic globals (not known.kinded.is_empty! or records or crate.kind.wraps_data program) $ store
+  scope   = scope_of schematic globals (forced or not known.kinded.is_empty! or records or crate.kind.wraps_data program) $ store
   scope.borrows = records
   scope.schemed = std.rc.Rc.new $ ((known.foreign.iter!.filter (m -> m.ty.is_arrow!)).map (m -> m.name.clone!)).collect!
   scope.generic = generic_schemes generic store

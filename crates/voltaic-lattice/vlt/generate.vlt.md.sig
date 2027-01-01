@@ -11,9 +11,11 @@ owned : &Ty -> Option<&str> -> Ty @ t owned, __vlt_a1 shared
 find : Report -> &str -> Option<&Inferred> ! none + diverge @ it shared, name shared
 receivers : Report -> Vec<(voltaic_ast::Span, String)> @ it shared
 walk : &Program -> Report ! mut built + mut globals + mut last + mut plain + mut rounds + mut scope + mut united + mut valued + diverge @ program shared
-walk_with : &Program -> &crate::declarations::Declarations -> Report ! mut built + mut globals + mut last + mut plain + mut rounds + mut scope + mut united + mut valued + diverge @ program owned, imported shared
+walk_with : &Program -> &crate::declarations::Declarations -> Report ! mut built + mut globals + mut last + mut plain + mut rounds + mut scope + mut united + mut valued + diverge @ program owned, imported owned
+walk_deep : &Program -> &crate::declarations::Declarations -> Report ! mut built + mut globals + mut last + mut plain + mut rounds + mut scope + mut united + mut valued + diverge @ program owned, imported owned
+walk_in : &Program -> &crate::declarations::Declarations -> bool -> Report ! mut built + mut globals + mut last + mut plain + mut rounds + mut scope + mut united + mut valued + diverge @ program owned, imported shared, forced shared
 published_constants : &Program -> Vec<(String, Ty)> @ program shared
-infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec<String>)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>) ! mut last + mut plain + mut scope + mut valued + diverge @ program shared, globals shared, schematic shared, generic shared, known shared
+infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec<String>)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> bool -> (Store, Vec<Inferred>) ! mut last + mut plain + mut scope + mut valued + diverge @ program shared, globals shared, schematic shared, generic shared, known shared, forced shared
 templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, Vec<String>)> @ program shared, known shared
 scope_of : &[(String, Signature, Vec<String>)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope @ schematic shared, globals shared, deep owned, store shared
 constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec<(String, Variable)> @ sig shared, known shared, store shared
@@ -77,8 +79,9 @@ hash vh1:0811b66abc396672e26a145f0a5899476d3f7cb63b79771408634edcb539dbca Report
 hash vh1:2e43db3262d49747935cca5c57cf6328e2eca4873a1c08acb98213d6103e37db Report::find
 hash vh1:3aca6affa7eb28344fb4c5b01688409cd4a1ffdfdd0f7458a88f909db72ba081 Report::receivers
 hash vh1:112421fbae0e2639ad43dce9f7fd7b7ce02bd966cfd4577bc74b1481bcf993d1 GLOBAL_ROUNDS
-hash vh1:8fc2eb763e9ce5dcd87c878ad24dfeacf04cfb37606812383d1e72ba720a47d6 walk
-hash vh1:01959698b7f180487495beb19cf16bd3d77a846ea7bdd57934661da3acbcb98c walk_with
+hash vh1:1ef26341c7432ecf477707434dc2f10ca6ea3bd0f73eca3ffe18c5c3ae3540eb walk
+hash vh1:00f90b7331b0d74c41b7fdea1e24597c2e62bb4b20496510d770511883037295 walk_with
+hash vh1:8c520d58cf0079dd76700c5e146c7dbaa0b19fb3ff4e0c3d7bbbc43213bde328 walk_deep
 hash vh1:56d2cf5ffdd451766b9fb21f3771cf47f35e97eaa197ed70d99bf04916e53390 one
 hash vh1:f6c11450ba5edf92c6c70c196fe27eed58e879477582659af29d817edaa2c990 signature_type
 hash vh1:a7128e914cfd4dce05e1c8f15c6006473fcdde4f0814a87f1fd0dc496c91756d block_type

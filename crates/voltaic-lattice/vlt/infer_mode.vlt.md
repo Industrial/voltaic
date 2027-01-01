@@ -418,66 +418,72 @@ mutated_all items found =
 
 mutated : &Expr -> &mut Vec Mutation -> ()
 mutated e found =
-  | e is Expr.Assign { target, value, .. }                                                          =
+  | e is Expr.Assign { target, value, .. }                                                             =
     note_place target found
     mutated target found
     mutated value found
-  | e is Expr.Unary { op, operand, .. }                                                             =
+  | e is Expr.Unary { op, operand, .. }                                                                =
     | *op == voltaic_ast.UnaryOp.RefMut or *op == voltaic_ast.UnaryOp.RawMut = note_place operand found
     mutated operand found
-  | e is Expr.ModeAscribe { inner, mode, .. }                                                       =
+  | e is Expr.ModeAscribe { inner, mode, .. }                                                          =
     | mode.text == "unique" = note_place inner found
     mutated inner found
-  | e is Expr.Call { callee, args, .. }                                                             =
+  | e is Expr.Call { callee, args, .. }                                                                =
     | &**callee is Expr.MethodRef { name, .. } and args.last! is Some receiver = note_call receiver (&name.text) found
     | &**callee is Expr.Field { recv, name, .. }                               = note_call recv (&name.text) found
     | _                                                                        = ()
     mutated callee found
     mutated_all args.as_slice! found
-  | e is Expr.Dot { recv, name, args, .. }                                                          =
+  | e is Expr.Dot { recv, name, args, .. }                                                             =
     note_call recv (&name.text) found
     mutated recv found
     mutated_all args.as_slice! found
-  | e is Expr.RustHatch { code, span }                                                              = note_named code (*span) found
-  | e is Expr.Paren { inner, .. } or Expr.Is { inner, .. } or Expr.Try { inner, .. }                = mutated inner found
-  | e is Expr.Ascribe { inner, .. } or Expr.Cast { inner, .. }                                      = mutated inner found
-  | e is Expr.Binary { lhs, rhs, .. } or Expr.Index { recv = lhs, index = rhs, .. }                 =
+  | e is Expr.RustHatch { code, span }                                                                 = note_named code (*span) found
+  | e is Expr.Paren { inner, .. } or Expr.Is { inner, .. } or Expr.Try { inner, .. }                   = mutated inner found
+  | e is Expr.Ascribe { inner, .. } or Expr.Cast { inner, .. }                                         = mutated inner found
+  | e is Expr.Binary { lhs, rhs, .. } or Expr.Index { recv = lhs, index = rhs, .. }                    =
     mutated lhs found
     mutated rhs found
-  | e is Expr.Field { recv, .. }                                                                    = mutated recv found
-  | e is Expr.Await { value, .. } or Expr.Draw { value, .. } or Expr.ArrayRepeat { value, .. }      = mutated value found
-  | e is Expr.Return { value, .. } or Expr.Break { value, .. }                                      =
+  | e is Expr.Field { recv, .. }                                                                       = mutated recv found
+  | e is Expr.Await { value, .. } or Expr.Draw { value, .. } or Expr.ArrayRepeat { value, .. }         = mutated value found
+  | e is Expr.Return { value, .. } or Expr.Break { value, .. }                                         =
     | (*value).as_ref! is Some held = mutated held found
-  | e is Expr.MacroCall { args = items, .. } or Expr.Tuple { items, .. } or Expr.List { items, .. } = mutated_all items.as_slice! found
-  | e is Expr.StrInterp { parts, .. }                                                               =
+  | e is Expr.MacroCall { name, args, .. } and WRITERS.contains (&name.as_str!) and not args.is_empty! =
+    note_call (&args[0]) "write_fmt" found
+    mutated_all args.as_slice! found
+  | e is Expr.MacroCall { args = items, .. } or Expr.Tuple { items, .. } or Expr.List { items, .. }    = mutated_all items.as_slice! found
+  | e is Expr.UserBinary { lhs, rhs, .. }                                                              =
+    mutated lhs found
+    mutated rhs found
+  | e is Expr.StrInterp { parts, .. }                                                                  =
     it = parts.iter!
     loop
       Some part = it.next! else break
       | part is voltaic_ast.StrInterpPart.Interp { expr, .. } = mutated expr found
-  | e is Expr.Record { head, fields, base, .. }                                                     =
+  | e is Expr.Record { head, fields, base, .. }                                                        =
     mutated head found
     it = fields.iter!
     loop
       Some f = it.next! else break
       | f.value.as_ref! is Some held = mutated held found
     | base is Some spread = mutated spread found
-  | e is Expr.Block { body, .. } or Expr.Loop { body, .. } or Expr.UnsafeBlock { body, .. }         = mutated_block body found
-  | e is Expr.AsyncBlock { body, .. } or Expr.TryBlock { body, .. } or Expr.Do { body, .. }         = mutated_block body found
-  | e is Expr.BindBlock { body, .. }                                                                = mutated_block body found
-  | e is Expr.If { condition, then_block, r#otherwise, .. }                                         =
+  | e is Expr.Block { body, .. } or Expr.Loop { body, .. } or Expr.UnsafeBlock { body, .. }            = mutated_block body found
+  | e is Expr.AsyncBlock { body, .. } or Expr.TryBlock { body, .. } or Expr.Do { body, .. }            = mutated_block body found
+  | e is Expr.BindBlock { body, .. }                                                                   = mutated_block body found
+  | e is Expr.If { condition, then_block, r#otherwise, .. }                                            =
     mutated_condition condition found
     mutated_block then_block found
     | (*r#otherwise).as_ref! is Some other = mutated_block other found
-  | e is Expr.Ladder { rows, .. }                                                                   =
+  | e is Expr.Ladder { rows, .. }                                                                      =
     it = rows.iter!
     loop
       Some row = it.next! else break
       | row.condition.as_ref! is Some condition = mutated_condition condition found
       mutated_block (&row.body) found
-  | e is Expr.For { source, body, .. }                                                              =
+  | e is Expr.For { source, body, .. }                                                                 =
     mutated source found
     mutated_block body found
-  | e is Expr.Case { scrutinee, arms, .. }                                                          =
+  | e is Expr.Case { scrutinee, arms, .. }                                                             =
     | arms.iter!.any (a -> ref_mut_in $ &a.pattern) = note_lent scrutinee found
     mutated scrutinee found
     it = arms.iter!
@@ -485,12 +491,12 @@ mutated e found =
       Some arm = it.next! else break
       | arm.r#guard.as_ref! is Some condition = mutated_condition condition found
       mutated (&arm.body) found
-  | e is Expr.Lambda { body, .. }                                                                   = mutated body found
-  | e is Expr.Binding b                                                                             =
+  | e is Expr.Lambda { body, .. }                                                                      = mutated body found
+  | e is Expr.Binding b                                                                                =
     | ref_mut_in $ &b.pattern = note_lent (&b.value) found
     mutated (&b.value) found
     | &b.r#otherwise is Some fallback = mutated_block fallback found
-  | _                                                                                               = ()
+  | _                                                                                                  = ()
 ```
 
 `note_place` records a place written or borrowed `&mut` or `&raw mut`, each name of a tuple target
@@ -498,7 +504,8 @@ separately, since a destructuring assignment `(low, high) = …` from an inner s
 every one ([#511](<../../../docs/140 - 141 - What Is Implicit.md#52-the-lowering>)); `note_lent` a value a pattern
 holding a `ref mut` binder (`ref_mut_in`) borrows mutably, `(ref mut a, _) = t` or a `case`
 arm's, which needs `t` `mut` as a write through it does (#788); `note_call` a method call on a
-place, and `note_named` each word of a `rust` block that rustc could need to be `mut`.
+place, a `write` or `writeln` on one (`WRITERS`) among them, since the macro calls its first
+argument's `write_fmt`; and `note_named` each word of a `rust` block that rustc could need to be `mut`.
 `may_need_mut` reads that from the word's neighbours: assigned (`=` or a compound
 assignment), borrowed `&mut`, indexed, the receiver of a method call, or a macro's first
 argument (`write!(out, …)` borrows `out` mutably); `member_may_need_mut` asks the same of
@@ -542,6 +549,8 @@ note_call recv method found =
     at: id.span
     place: recv.span!
     touch: Touch.Calls $ method.to_string!)
+
+WRITERS : &[&str] = &["write", "writeln"]
 
 note_named : &str -> voltaic_ast.Span -> &mut Vec Mutation -> ()
 note_named code span found =
