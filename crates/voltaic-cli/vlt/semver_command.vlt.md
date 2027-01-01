@@ -165,9 +165,9 @@ relative to the directory as `interface_set` keys them.
 ```voltaic
 pub(crate) regenerated : &Path -> Result (Vec (String, Interface)) String
 regenerated dir =
-  files     = sources_under dir
-  hashed    = voltaic_driver.hash_files $ files.as_slice!
-  mut found = Vec.new!
+  files  = sources_under dir
+  hashed = voltaic_driver.hash_files $ files.as_slice!
+  found  = Vec.new!
   it = files.iter!
   loop
     Some file = it.next! else break

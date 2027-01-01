@@ -206,7 +206,7 @@ workspace_jobs root =
   entries = (std.fs.read_dir $ &listing).map_err (e -> format "error: cannot read {shown}: {e}")
   crates : Vec PathBuf = ((entries.flatten!.map (e -> e.path!)).filter (p -> p.is_dir!)).collect!
   crates.sort!
-  mut planned = Vec.new!
+  planned = Vec.new!
   it = crates.into_iter!
   loop
     Some dir = it.next! else break

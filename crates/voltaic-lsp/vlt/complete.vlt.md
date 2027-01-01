@@ -13,7 +13,7 @@ import voltaic_lattice.{MemberKind, Query, Site, Ty}
 
 import crate.serve.{offset_of, path_of}
 
-pub(crate) const STD_DETAIL : &str = "std method, from a partial list"
+pub(crate) STD_DETAIL : &str = "std method, from a partial list"
 ```
 
 `completion` finds the start of the word under the cursor and whether a `.` comes

@@ -5,5 +5,5 @@ members_one : &PathBuf -> &str -> bool -> Result<(usize, Vec<String>), String> !
 gated : &std::path::Path -> &str -> &voltaic_driver::Moved -> Result<String, String> ! fail String + mut current + mut header + mut inside + mut lead + mut pad @ path shared, source shared, found shared
 members_compared : &std::path::Path -> &str -> &str -> Result<Option<String>, String> ! fail String + mut current + mut header + mut inside + mut lead + mut pad @ path shared, original shared, migrated shared
 impl_set : &str -> (Vec<String>, Vec<String>) ! mut current + mut header + mut inside + mut lead + mut pad @ text shared
-hash vh1:5a731600f5caef8f8d46ec262844ade7c371c13560ddfaad85766d70b686d1b5 members_command
+hash vh1:359f15ff3d649cf1e624e70997fa865f76823fb9228ee66da17a5a5e3d748997 members_command
 hash vh1:afb05a0b46dff3f166e85a82dfe225383fcaffc270ab15183eb44c90993fff05 members_compared

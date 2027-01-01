@@ -95,9 +95,9 @@ head_path : &syn.Path -> Result (String, Vec String) String
 head_path path =
   | path.leading_colon.is_some! = Err $ String.from "an impl whose head begins `::` has no lifted form yet"
   | _                           =
-    mut name          = String.new!
+    name = String.new!
     args : Vec String = Vec.new!
-    count             = path.segments.len!
+    count = path.segments.len!
     it = path.segments.iter!.enumerate!
     loop
       Some pair = it.next! else break
@@ -168,7 +168,7 @@ lift_instance source forced i types hatches =
         word =
           | i.trait_.is_some! and bound.is_empty! and not types.contains (&found.0) = ""
           | _                                                                       = "instance "
-        mut out = lift_attrs source (&i.attrs) 0
+        out = lift_attrs source (&i.attrs) 0
         out.push (format "{word}{bound}{named}{shown_target}")
         members = instance_members source forced i true hatches
         out.extend members
@@ -197,7 +197,7 @@ lift_class source forced i vars hatches =
         | entries.is_empty! = String.new!
         | _                 = format "{(entries.join ", ")} => "
       members = instance_members source forced i i.trait_.is_some! hatches
-      mut out = lift_attrs source (&i.attrs) 2
+      out     = lift_attrs source (&i.attrs) 2
       out.push (rename_vars (&format "  {lead}{header}") vars)
       it = members.into_iter!
       loop
@@ -276,7 +276,7 @@ member_type : &str -> &syn.ImplItemType -> Result (Vec String) String
 member_type source t =
   | not t.generics.params.is_empty! or t.generics.where_clause.is_some! or t.modifiers.defaultness.is_some! = Err $ String.from "a generic or `default` associated type has no lifted form yet"
   | _                                                                                                       =
-    mut out   = lift_attrs source (&t.attrs) 2
+    out       = lift_attrs source (&t.attrs) 2
     shown_vis = visibility $ &t.vis
     shown     = lift_type $ &t.ty
     out.push (format "  {shown_vis}type {t.ident} = {shown}")
@@ -286,7 +286,7 @@ member_const : &str -> &syn.ImplItemConst -> Result (Vec String) String
 member_const source c =
   | not c.generics.params.is_empty! or c.generics.where_clause.is_some! or c.modifiers.defaultness.is_some! = Err $ String.from "a generic or `default` associated constant has no lifted form yet"
   | _                                                                                                       =
-    mut out   = lift_attrs source (&c.attrs) 2
+    out       = lift_attrs source (&c.attrs) 2
     shown_vis = visibility $ &c.vis
     shown     = lift_type $ &c.ty
     value     = lift_expr $ &c.expr

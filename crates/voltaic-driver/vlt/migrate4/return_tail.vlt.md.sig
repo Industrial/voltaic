@@ -58,5 +58,5 @@ RETURN_TAIL : Rewrite
 Arm.head field
 Arm.last field
 Arm.end field
-hash vh1:68b7e8d6b5b1aad139cc093bbc1462a4024af3aba56284b7b7675edcca7fa690 RETURN_TAIL
+hash vh1:0534396542ded0699151f1ca39187203bd9d776a91ffedaa50ac9681d708c734 RETURN_TAIL
 hash vh1:ab3e1a0b8dcad1f33ede41f5918d9bddf336d80f0d35609e2d7368cd0ec57dc4 Arm

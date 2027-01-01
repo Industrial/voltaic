@@ -38,7 +38,7 @@ import crate.sig_command.built_from
 command line.
 
 ```voltaic
-pub(crate) const REMOVED_IN : &str = "3.0.0"
+pub(crate) REMOVED_IN : &str = "3.0.0"
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data MigrateArgs
@@ -272,7 +272,7 @@ migrate_one path source verdict strict original =
       | again.is_ok! = again
       | _            = plain.map_err (reason -> relowered_note source $ both_readings reason $ again.err!)
 
-pub(crate) const RELOWERED : &str = "3.0 lowers it differently from 2.0, so the migrated file cannot generate the Rust the original did: make the change under 2.0 first, then migrate (docs/MIGRATION.md §6.7)"
+pub(crate) RELOWERED : &str = "3.0 lowers it differently from 2.0, so the migrated file cannot generate the Rust the original did: make the change under 2.0 first, then migrate (docs/MIGRATION.md §6.7)"
 
 relowered_note : &str -> String -> String
 relowered_note source reason =
@@ -323,7 +323,7 @@ fourth path source rewrites parsed entry =
   | changed and not parsed.dry_run =
     (replace path $ &outcome.text)?
     crate.diagnostics_json.put entry "written" $ Value.Bool true
-    | (crate.sig_command.sidecar_path path).exists! = (crate.sig_command.write_sidecar $ &path.to_path_buf!)?
+    | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar $ &path.to_path_buf!
 
   hashes = voltaic_driver.hash_sidecar_path path
   | hashes.is_file! and not parsed.dry_run =
@@ -333,7 +333,7 @@ fourth path source rewrites parsed entry =
     | not parsed.json = print "  removed {(.display hashes)}: its hashes are the interface file's hash section now"
   | hashes.is_file! and not parsed.json    = print "  {(.display hashes)} would be removed: its hashes are the interface file's hash section now"
 
-  | not parsed.dry_run and (changed or not history.is_empty!) and outcome.ran != history = (voltaic_driver.write_ledger path outcome.ran.as_slice!)?
+  | not parsed.dry_run and (changed or not history.is_empty!) and outcome.ran != history = voltaic_driver.write_ledger path outcome.ran.as_slice!
 
   | outcome.stopped is Some stopped =
     at = (stopped.refusal.line.map (line -> format " at line {line}")).unwrap_or_default!
@@ -778,7 +778,7 @@ sources inputs =
   it = inputs.into_iter!
   loop
     Some input = it.next! else break
-    | input.is_dir! = (walk_into input $ found)?
+    | input.is_dir! = walk_into input $ found
     | _             = found.push input.clone!
   found.sort!
   found.dedup!
@@ -794,7 +794,7 @@ walk_into dir found =
     path   = entry.path!
     hidden = path.file_name!.is_some_and (n -> n.to_string_lossy!.starts_with '.')
     | hidden            = ()
-    | path.is_dir!      = (walk_into (&path) found)?
+    | path.is_dir!      = walk_into (&path) found
     | is_source $ &path = found.push path
   Ok ()
 

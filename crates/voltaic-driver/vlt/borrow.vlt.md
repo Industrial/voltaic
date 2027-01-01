@@ -714,7 +714,7 @@ segment, with arguments that fit, where a hole fits anything, because an element
 nothing has read yet does not make a value a reference.
 
 ```voltaic
-pub(crate) const PRIMITIVES : &[&str] = &["bool", "char", "str", "i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "f32", "f64"]
+pub(crate) PRIMITIVES : &[&str] = &["bool", "char", "str", "i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "f32", "f64"]
 
 plain : &Ty -> &[String] -> bool
 plain t variables =

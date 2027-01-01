@@ -34,7 +34,7 @@ pub(crate) data SigArgs
   pub(crate) json    bool
   pub(crate) deny    (Vec String)
 
-pub(crate) const DENIABLE : &[&str] = &["fail", "none", "async", "io", "mut", "panic", "diverge"]
+pub(crate) DENIABLE : &[&str] = &["fail", "none", "async", "io", "mut", "panic", "diverge"]
 
 @derive Debug Clone Default
 pub(crate) data Agreement
@@ -425,12 +425,12 @@ verify_one input =
   source  = voltaic_text input raw
   program = (parse_source $ &source).map_err (e -> format "error: {shown} does not parse: {e | ?}")
   voltaic_driver.settle_members $ &mut program
-  first     = analysed (&program) input
-  solved    = voltaic_lattice.solve_with (&first.store) (&first.known)
-  settled   = voltaic_driver.resettled (&program) input first solved
-  found     = settled.0
-  outcome   = settled.1
-  mut tally = Agreement.new!
+  first   = analysed (&program) input
+  solved  = voltaic_lattice.solve_with (&first.store) (&first.known)
+  settled = voltaic_driver.resettled (&program) input first solved
+  found   = settled.0
+  outcome = settled.1
+  tally   = Agreement.new!
   it = found.definitions.iter!
   loop
     Some definition = it.next! else break

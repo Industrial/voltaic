@@ -12,7 +12,7 @@ row : &str -> &str -> Vec<String> -> Vec<String> @ pad shared, check shared, bod
 inline : &str -> bool @ line shared
 arms : &str -> &Forced -> &syn::ExprMatch -> usize -> &mut Vec<Hatch> -> Result<Vec<String>, String> ! fail String + mut check + mut current + mut from + diverge @ source shared, forced shared, m shared, indent shared, hatches shared
 split_guard : &syn::Pat -> (&syn::Pat, Option<&syn::Expr>) @ pat owned
-hash vh1:f34503c9f0d5fce1199867d5c98e9cd5e96da52fb841fa6454b1c6dadb58df1c lift_block
+hash vh1:bedcd365a28bc5bccd6c1e2d0b4d2dac6f4f657ca670ed96b7e15a6c0df3c458 lift_block
 hash vh1:033cec1e15de2002163b77753ef30d07e2960c6095c1c8d2070673f2df15f850 block_like
-hash vh1:b14a9a2ec9cdf2fa36be0ff6564282fe19764041a49ef4001f8ddefad10aae64 statement
-hash vh1:a9bdd72b8d57df6ac29b1710ab3827bb9f9606cb7167a1c967389081f57f2b6e control
+hash vh1:bc0b3c4d9c28dbaac96baca4b416236fbe342462c4d2fa685895c1979ada2e71 statement
+hash vh1:c933890d0442c3c3934a03d78fdd583776545f6c41d9365ee9132880543e28f9 control

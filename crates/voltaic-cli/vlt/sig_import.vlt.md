@@ -26,8 +26,8 @@ as a projection
 ([doc 112 §14](<../../../docs/112 - 114 - Dependency Signatures.md#14-member-schemes-deref-and-the-default-std-import-623-2026-12-23>)).
 
 ```voltaic
-pub(crate) const PRELUDE : &[&str] = &["core::option::Option", "core::result::Result", "alloc::string::String", "alloc::vec::Vec", "alloc::boxed::Box", "std::option::Option", "std::result::Result", "std::string::String", "std::vec::Vec", "std::boxed::Box"]
-pub(crate) const LETTERS : &str = "abcdefghijklmnopqrstuvwxyz"
+pub(crate) PRELUDE : &[&str] = &["core::option::Option", "core::result::Result", "alloc::string::String", "alloc::vec::Vec", "alloc::boxed::Box", "std::option::Option", "std::result::Result", "std::string::String", "std::vec::Vec", "std::boxed::Box"]
+pub(crate) LETTERS : &str = "abcdefghijklmnopqrstuvwxyz"
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data Converted
@@ -35,7 +35,7 @@ pub(crate) data Converted
   pub(crate) version String
   pub(crate) text    String
 
-pub(crate) const CLOSURES : &[&str] = &["Fn", "FnMut", "FnOnce"]
+pub(crate) CLOSURES : &[&str] = &["Fn", "FnMut", "FnOnce"]
 
 @derive Debug Clone Default PartialEq Eq
 pub(crate) data Own
@@ -495,7 +495,7 @@ member scheme instead, with `SELF_MARK` standing for the implementing type in bo
 pub(crate) type Method = (String, Option String, bool, bool)
 pub(crate) type Provided = (String, String, Option String, Option String)
 
-pub(crate) const SELF_MARK : &str = "@Self@"
+pub(crate) SELF_MARK : &str = "@Self@"
 ```
 
 `provided_in` collects the provided methods of each trait the crate reaches, with
@@ -784,8 +784,8 @@ whose element letter is re-lettered to the owner's, or a type with no arguments.
 member scheme is not copied: its receiver is the target, which the owner's is not.
 
 ```voltaic
-pub(crate) const DEREF_MARK : &str = " @deref@ "
-pub(crate) const DEREF : &str = "core::ops::deref::Deref"
+pub(crate) DEREF_MARK : &str = " @deref@ "
+pub(crate) DEREF : &str = "core::ops::deref::Deref"
 
 is_deref : &Crate -> &rustdoc_types.Path -> bool
 is_deref krate named = (krate.paths.get (&named.id)).is_some_and (s -> s.path.join "::" == DEREF)

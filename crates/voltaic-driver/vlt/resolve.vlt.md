@@ -213,8 +213,8 @@ declared_in : &Path -> &str -> Option (Vec voltaic_lattice.Alias)
 declared_in dir name = 'done
   mut sources : Vec PathBuf = Vec.new!
   gather_all dir $ sources
-  declared    = false
-  mut aliases = Vec.new!
+  declared = false
+  aliases  = Vec.new!
   it = sources.into_iter!
   loop
     Some path = it.next! else break
@@ -598,7 +598,7 @@ own_sidecar from =
 pub(crate) home_sidecar : &Path -> &str -> Option PathBuf
 home_sidecar from named =
   split = named.split_once "::"
-  mut file =
+  file =
     | split.0 == "crate" = vlt_above from
     | _                  = crate.packages.crate_vlt_dir from (&crate_of named)
   it = split.1.split "::"

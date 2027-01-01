@@ -24,7 +24,7 @@ always runs it, `--verify-skip` runs it on a hit too and fails if it disagrees, 
 when any is fatal.
 
 ```voltaic
-pub(crate) const SKIP_FLAGS : &[&str] = &["--watch", "--no-skip", "--verify-skip", "--explain-skip"]
+pub(crate) SKIP_FLAGS : &[&str] = &["--watch", "--no-skip", "--verify-skip", "--explain-skip"]
 
 pub(crate) check_command : &[String] -> Result () String
 check_command args =
@@ -47,7 +47,7 @@ check_command args =
       raw    = (std.fs.read_to_string $ &parsed.input).map_err (e -> format "error: cannot read {shown}: {e}")
       source = voltaic_driver.voltaic_text (&parsed.input) raw
 
-      checked = (voltaic_driver.check_skipping (&parsed.input) (&source) skip)?
+      checked = voltaic_driver.check_skipping (&parsed.input) (&source) skip
       | explain and checked.1     = eprintln "rustc: skipped, nothing it reads has changed since its last clean run"
       | explain and not checked.1 = eprintln "rustc: ran"
       mut outcome = checked.0
@@ -180,7 +180,7 @@ formatted whatever its extension.
 ```voltaic
 fmt_sources : &[PathBuf] -> Result (Vec PathBuf) String
 fmt_sources inputs =
-  mut found = Vec.new!
+  found = Vec.new!
   it = inputs.iter!
   loop
     Some input = it.next! else break
@@ -188,7 +188,7 @@ fmt_sources inputs =
       found.push input.clone!
       ()
     | _                 =
-      walked = (crate.migrate_command.sources $ std.slice.from_ref input)?
+      walked = crate.migrate_command.sources $ std.slice.from_ref input
       found.extend (walked.into_iter!.filter (p -> not p.extension!.is_some_and (e -> e == "sdx")))
       ()
   Ok found

@@ -22,7 +22,7 @@ import crate.semver_rules.{Bump, Finding, bump_word, compare_interfaces}
 `PROVES` is the header the output opens with: what equal hashes do and do not say.
 
 ```voltaic
-pub(crate) const PROVES : &str = "equal hashes mean the same normalised tree reaching the same definitions of the crate, so the program does the same thing under the same compiler and dependencies; they do not mean rustc gives the same verdict (a renamed local can trip a lint), and say nothing about a `rust` block beyond its bytes"
+pub(crate) PROVES : &str = "equal hashes mean the same normalised tree reaching the same definitions of the crate, so the program does the same thing under the same compiler and dependencies; they do not mean rustc gives the same verdict (a renamed local can trip a lint), and say nothing about a `rust` block beyond its bytes"
 ```
 
 A `Row` is one definition's classification: the file, the name, the row, the hash on each

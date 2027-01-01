@@ -94,9 +94,9 @@ pub(crate) shadow_rename : &Path -> &str -> Option (String, Vec (String, String)
 shadow_rename path text =
   code = crate.literate.voltaic_text path $ text.to_string!
   | (voltaic_parser.parse_source $ &code) is Ok parsed =
-    mut program = parsed
-    _           = crate.scope.scopes_of (&mut program) crate.scope.Reading.Flip
-    planned     = renames (&mut program.items) $ code.as_str!
+    program = parsed
+    _       = crate.scope.scopes_of (&mut program) crate.scope.Reading.Flip
+    planned = renames (&mut program.items) $ code.as_str!
     | planned.0.is_empty! = None
     | _                   = Some (placed text code.as_str! $ planned.0, planned.1)
   | _                                                  = None

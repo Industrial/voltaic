@@ -73,7 +73,7 @@ refine program solver definitions = (refine_with program solver (cache_dir!) $ S
 
 pub refine_in : &Program -> &Solver -> Option PathBuf -> (Vec Unresolved, Queries)
 refine_in program solver cache =
-  mut ready = program.clone!
+  ready = program.clone!
   crate.annotate.refinable (&mut ready) $ Path.new ""
   refine_with (&ready) solver cache None
 

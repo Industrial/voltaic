@@ -717,7 +717,7 @@ local_hover source offset =
     program = parsed
     voltaic_driver.settle_members $ &mut program
     query = voltaic_lattice.Query.of $ &program
-    local = (crate.rename.binder_of (&query) source offset)?
+    local = crate.rename.binder_of (&query) source offset
     | local.site == voltaic_lattice.Site.Defined or local.site == voltaic_lattice.Site.Reference = None
     | _                                                                                          =
       span = word_span source offset

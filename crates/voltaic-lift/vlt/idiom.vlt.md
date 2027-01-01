@@ -81,7 +81,7 @@ interpolate mac =
         | _                        =
           chars : Vec char = text.chars!.collect!
           count = chars.len!
-          mut out = String.new!
+          out = String.new!
           next = lead + 1
           i = 0
           loop

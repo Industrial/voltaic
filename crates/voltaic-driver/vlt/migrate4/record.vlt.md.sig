@@ -33,5 +33,5 @@ braced_in : &Expr -> &[Expr] -> bool @ e shared, all shared
 relabel_applied : &str -> Vec<(Span, String)> -> String @ text shared, edits shared
 relabel_line_of : &str -> usize -> usize @ text shared, at shared
 RECORD : Rewrite
-hash vh1:50785331926bc465b8498f1c011e64452a91d2ff2bd6652455b049779ed879c9 RECORD
+hash vh1:2a772723ff6c880842a0c1d8cb2d9dec8813afd558fdfc816ead2c44bf0280fe RECORD
 hash vh1:dad19b20bf682bb5030c24185040c64dcf3d90c8fff86d3349b94b98b0caa3e7 construction_site

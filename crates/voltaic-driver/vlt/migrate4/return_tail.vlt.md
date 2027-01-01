@@ -59,9 +59,9 @@ pub RETURN_TAIL : Rewrite = Rewrite
 
 return_rewrite : &Path -> &str -> Result Rewritten Refusal
 return_rewrite _path text =
-  mut lines : Vec String = ((text.split '\n').map (line -> line.to_string!)).collect!
-  held : Vec String = Vec.new!
-  cursor = lines.len!
+  lines : Vec String = ((text.split '\n').map (line -> line.to_string!)).collect!
+  held : Vec String  = Vec.new!
+  cursor             = lines.len!
   loop
     Some site = last_site lines.as_slice! cursor else break
     kept    = lines.clone!

@@ -161,7 +161,7 @@ pub(crate) data State
 `COMMANDS` is the surface: twenty-one entries, in the order the usage prints them.
 
 ```voltaic
-pub(crate) const COMMANDS : &[Command] = &[
+pub(crate) COMMANDS : &[Command] = &[
   Command name: "build" summary: "transpile a .vlt to .vrs" state: State.Ready,
   (Command
     name: "check"

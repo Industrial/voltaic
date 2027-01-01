@@ -17,7 +17,7 @@ import crate.specialise.{Argument, Pair, Rewrites, Template}
 
 pub(crate) oracles_for : &Template -> &[String] -> &'a [Oracle] -> Option (Vec (&'a Oracle))
 oracles_for template constructors oracles =
-  mut found = Vec.new!
+  found = Vec.new!
   it = template.bounds.iter!.zip constructors.iter!
   loop
     Some pair = it.next! else break

@@ -370,7 +370,7 @@ access_of form modifiers at =
 
 modifiers_of : &str -> &[&str] -> Span -> Result (Vec String) (String, Span)
 modifiers_of form words at = 'done
-  mut found = Vec.new!
+  found = Vec.new!
   it = words.into_iter!
   loop
     Some word = it.next! else break
@@ -546,7 +546,7 @@ equation f = 'done
     clause = &f.clauses[0]
     | not clause.wheres.is_empty! = None
     | _                           =
-      mut names = Vec.new!
+      names = Vec.new!
       it = clause.patterns.iter!
       loop
         Some p = it.next! else break

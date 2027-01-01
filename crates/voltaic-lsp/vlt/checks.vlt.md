@@ -29,10 +29,10 @@ source of each published diagnostic: `voltaic-lattice` for a provisional finding
 inference engine, `voltaic` for the compiler's own, and `rustc` for the build.
 
 ```voltaic
-pub(crate) const DEBOUNCE_MS : u64 = 300
-pub(crate) const LATTICE : &str = "voltaic-lattice"
-pub(crate) const RUSTC : &str = "rustc"
-pub(crate) const VOLTAIC : &str = "voltaic"
+pub(crate) DEBOUNCE_MS : u64 = 300
+pub(crate) LATTICE : &str = "voltaic-lattice"
+pub(crate) RUSTC : &str = "rustc"
+pub(crate) VOLTAIC : &str = "voltaic"
 ```
 
 A `Job` is what the server sends the worker: a document, and its saved text, or `None`

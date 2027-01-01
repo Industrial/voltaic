@@ -88,11 +88,11 @@ borrow_rewrite path text = 'done
 
 without_std : &Path -> &str -> Option (Vec (voltaic_ast.Span, voltaic_ast.Span), voltaic_lattice.Query)
 without_std path text =
-  _hidden   = crate.dependency.StdHidden.enter!
-  inferred  = crate.borrow.inferring path text
-  program   = inferred.0
-  calls     = crate.borrow.written_borrows (&mut program) path $ &inferred.1
-  mut sites = Vec.new!
+  _hidden  = crate.dependency.StdHidden.enter!
+  inferred = crate.borrow.inferring path text
+  program  = inferred.0
+  calls    = crate.borrow.written_borrows (&mut program) path $ &inferred.1
+  sites    = Vec.new!
   it = calls.into_iter!
   loop
     Some call = it.next! else break

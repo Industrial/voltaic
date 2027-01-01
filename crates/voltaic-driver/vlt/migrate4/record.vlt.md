@@ -222,7 +222,7 @@ relabel_one_line text e all = 'done
     base,
     ..
   } = e else break 'done None
-  mut out = text[head.span!.0..head.span!.1].to_string!
+  out = text[head.span!.0..head.span!.1].to_string!
   it = fields.iter!
   loop
     Some field = it.next! else break
@@ -247,9 +247,9 @@ relabel_block text e all compact indent = 'done
     base,
     ..
   } = e else break 'done None
-  inner   = indent + 2
-  pad     = " ".repeat inner
-  mut out = text[head.span!.0..head.span!.1].to_string!
+  inner = indent + 2
+  pad   = " ".repeat inner
+  out   = text[head.span!.0..head.span!.1].to_string!
   it = fields.iter!
   loop
     Some field = it.next! else break

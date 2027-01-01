@@ -12,7 +12,7 @@ site into a warning with `prefix_message` and `prefix_help`.
 import voltaic_diag.Span
 import voltaic_lexer.TokenKind
 
-pub(crate) const TAKES_ONE : &[&str] = &["push", "push_str", "max", "min", "pow", "powi", "powf", "contains", "extend", "insert", "remove", "get", "join", "starts_with", "ends_with", "split", "abs_diff", "clamp", "append", "retain", "truncate", "resize", "swap", "wrapping_add", "wrapping_sub", "wrapping_mul", "saturating_add", "saturating_sub", "checked_add", "checked_sub", "checked_mul"]
+pub(crate) TAKES_ONE : &[&str] = &["push", "push_str", "max", "min", "pow", "powi", "powf", "contains", "extend", "insert", "remove", "get", "join", "starts_with", "ends_with", "split", "abs_diff", "clamp", "append", "retain", "truncate", "resize", "swap", "wrapping_add", "wrapping_sub", "wrapping_mul", "saturating_add", "saturating_sub", "checked_add", "checked_sub", "checked_mul"]
 
 pub(crate) prefix_message : &str -> &str -> &str -> String
 prefix_message callee op operand = format "`{callee} {op}{operand}` is the binary `{callee} {op} {operand}`, and `{callee}` still wants an argument"
