@@ -95,7 +95,7 @@ and constructor names that are candidates.
 
 ```voltaic
 spelled_in_opaque_text : &str -> &str -> bool
-spelled_in_opaque_text text name =
+spelled_in_opaque_text text name = 'done
   inside = false
   it = text.lines!
   loop
@@ -107,7 +107,7 @@ spelled_in_opaque_text text name =
       inside = false
       ()
     | (inside or line.contains "!(" or line.contains "!{{" or line.contains "![") and (line.split ((c : char) -> not (c.is_alphanumeric! or c == '_'))).any (w -> w == name) =
-      return true
+      break 'done true
   false
 
 first_upper : &str -> bool

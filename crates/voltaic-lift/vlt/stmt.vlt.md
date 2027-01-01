@@ -174,7 +174,7 @@ control source forced expr indent hatches =
   | _                                           = Err $ String.from "a labelled loop has no lifted form yet"
 
 ladder : &str -> &Forced -> &syn.ExprIf -> usize -> &mut Vec Hatch -> Result (Vec String) String
-ladder source forced first indent hatches =
+ladder source forced first indent hatches = 'done
   pad = " ".repeat indent
   out : Vec String = Vec.new!
   current = first
@@ -189,7 +189,7 @@ ladder source forced first indent hatches =
         format "{shown} is {bound}"
       | _                                  = lift_expr $ &current.cond
     | has_comment $ &spanned source current.cond.span! =
-      return Err $ String.from "a comment inside a condition has nowhere to go in the lifted form"
+      break 'done Err $ String.from "a comment inside a condition has nowhere to go in the lifted form"
     body = lift_block source forced (&current.then_branch) (indent + 2) false hatches
     out.extend (row (&pad) (&check) body)
     | &current.else_branch is Some pair and pair.1.as_ref! is Expr.If next =
@@ -197,7 +197,7 @@ ladder source forced first indent hatches =
       ()
     | _                                                                    =
       | &current.else_branch is Some pair =
-        Some block = else_block $ &pair.1 else return Err $ String.from "an `else` that is not a block has no lifted form"
+        Some block = else_block $ &pair.1 else break 'done Err $ String.from "an `else` that is not a block has no lifted form"
         rest = lift_block source forced block (indent + 2) false hatches
         out.extend (row (&pad) "_" rest)
       break
@@ -217,7 +217,7 @@ inline line =
   not held.starts_with '|' and not held.starts_with "rust" and not held.starts_with "loop" and not held.contains " = "
 
 arms : &str -> &Forced -> &syn.ExprMatch -> usize -> &mut Vec Hatch -> Result (Vec String) String
-arms source forced m indent hatches =
+arms source forced m indent hatches = 'done
   pad   = " ".repeat indent
   value = lift_expr $ &m.expr
   subject =
@@ -228,9 +228,9 @@ arms source forced m indent hatches =
   loop
     Some arm = it.next! else break
     | not arm.attrs.is_empty!                     =
-      return Err $ String.from "an attributed `match` arm has no lifted form yet"
+      break 'done Err $ String.from "an attributed `match` arm has no lifted form yet"
     | has_comment $ &spanned source arm.pat.span! =
-      return Err $ String.from "a comment inside a pattern has nowhere to go in the lifted form"
+      break 'done Err $ String.from "a comment inside a pattern has nowhere to go in the lifted form"
     parts = split_guard $ &arm.pat
     bound = lift_pat parts.0
     mut check =
@@ -251,7 +251,7 @@ arms source forced m indent hatches =
       | block_like $ &arm.body               = control source forced (&arm.body) (indent + 2) hatches
       | _                                    =
         | has_comment $ &spanned source arm.body.span! =
-          return Err $ String.from "a comment inside a `match` arm has nowhere to go in the lifted form"
+          break 'done Err $ String.from "a comment inside a `match` arm has nowhere to go in the lifted form"
         shown = lift_expr $ &arm.body
         vec $ format "{pad}  {shown}"
     out.extend (row (&pad) (&check) body)

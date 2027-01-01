@@ -69,22 +69,22 @@ lift_as source path verify idiomatic =
     rendered = (~render source (&file) forced.as_slice! $ &state)?
     round += 1
     | not verify =
-      return Ok $ finish rendered count false (Some $ String.from "the round trip was not checked") ""
+      break Ok $ finish rendered count false (Some $ String.from "the round trip was not checked") ""
 
     | round > 4000 =
-      return Ok $ finish rendered count false (Some $ String.from "the round trip did not settle") ""
+      break Ok $ finish rendered count false (Some $ String.from "the round trip did not settle") ""
     built = ~build (&rendered.text) path
     | built is Err offset =
       | narrow (&rendered.marks) offset $ &mut state = ()
       | _                                            =
-        Some index = owner (&rendered.regions) offset $ forced.as_slice! else return Ok $ finish rendered count false (Some $ String.from "the lifted file does not build") ""
+        Some index = owner (&rendered.regions) offset $ forced.as_slice! else break Ok $ finish rendered count false (Some $ String.from "the lifted file does not build") ""
         range = file.items[index].span!.byte_range!
         | not plain_range (&mut state) range.start range.end and not set_apart (&file) index (&mut state) =
           forced[index] = Some $ String.from "its lifted form does not build"
           ()
     | _                   =
-      Ok generated = built else return Ok $ finish rendered count false None ""
-      Ok emitted = syn.parse_file $ &generated else return Ok $ finish rendered count false (Some $ String.from "the generated Rust does not parse") ""
+      Ok generated = built else break Ok $ finish rendered count false None ""
+      Ok emitted = syn.parse_file $ &generated else break Ok $ finish rendered count false (Some $ String.from "the generated Rust does not parse") ""
       found       = compare (&file) (&emitted)
       mut changed = false
       it = found.0.iter!
@@ -116,7 +116,7 @@ lift_as source path verify idiomatic =
         | verified =
           done.text = ~respelled (&done.text) (&generated) path
 
-        return Ok $ finish done count verified note $ &generated
+        break Ok $ finish done count verified note $ &generated
 ```
 
 `finish` sorts the hatches into source order and builds the `Lifted`. `narrow` and `owner`
@@ -139,22 +139,22 @@ finish rendered count verified note generated =
     generated: generated.to_string!
 
 narrow : &[(usize, usize, usize)] -> usize -> &mut Forced -> bool
-narrow marks offset state =
+narrow marks offset state = 'done
   it = marks.iter!
   loop
     Some held = it.next! else break
     | offset >= held.0 and offset <= held.1 and escalate state held.2 true =
-      return true
+      break 'done true
 
   false
 
 owner : &[(usize, usize, usize)] -> usize -> &[Option String] -> Option usize
-owner regions offset forced =
+owner regions offset forced = 'done
   it = regions.iter!
   loop
     Some region = it.next! else break
     | offset >= region.1 and offset < region.2 and forced[region.0].is_none! =
-      return Some region.0
+      break 'done Some region.0
 
   None
 
@@ -341,41 +341,42 @@ render source file forced stmts =
   Ok (Rendered text: text hatches: hatches marks: marks regions: regions kept: kept)
 
 first_impl : &syn.File -> &str -> Option usize
-first_impl file name =
+first_impl file name = 'done
   it = file.items.iter!.enumerate!
   loop
     Some pair = it.next! else break
     | pair.1 is Item.Impl i and impl_type i == Some name.to_string! =
-      return Some pair.0
+      break 'done Some pair.0
 
   None
 
 constructor_import : &syn.Item -> &[String] -> bool
-constructor_import item types =
+constructor_import item types = 'done
   shown = (tokens item).replace " " ""
   it = types.iter!
   loop
     Some name = it.next! else break
     | shown == format "#[allow(unused_imports)]use{name}::*;" =
-      return true
+      break 'done true
 
   false
 
 class_home : &syn.File -> &syn.ItemImpl -> Option (String, Vec (String, String))
-class_home file i =
-  Type.Path target = i.self_ty.as_ref! else return None
-  | target.qself.is_some! or target.path.segments.len! != 1 = None
-  | _                                                       =
-    name = target.path.segments[0].ident.to_string!
-    it = file.items.iter!
-    loop
-      Some item = it.next! else break
-      | item is Item.Struct s and s.ident == name =
-        return (crate.impls.type_vars (&s.generics)).ok!.map (vars -> (name.clone!, vars))
-      | item is Item.Enum e and e.ident == name   =
-        return (crate.impls.type_vars (&e.generics)).ok!.map (vars -> (name.clone!, vars))
-      | _                                         = ()
-    None
+class_home file i = 'done
+  | i.self_ty.as_ref! is Type.Path target =
+    | target.qself.is_some! or target.path.segments.len! != 1 = None
+    | _                                                       =
+      name = target.path.segments[0].ident.to_string!
+      it = file.items.iter!
+      loop
+        Some item = it.next! else break
+        | item is Item.Struct s and s.ident == name =
+          break 'done (crate.impls.type_vars (&s.generics)).ok!.map (vars -> (name.clone!, vars))
+        | item is Item.Enum e and e.ident == name   =
+          break 'done (crate.impls.type_vars (&e.generics)).ok!.map (vars -> (name.clone!, vars))
+        | _                                         = ()
+      None
+  | _                                     = None
 
 type ClassBlock = Option (String, Vec String, Vec Hatch)
 

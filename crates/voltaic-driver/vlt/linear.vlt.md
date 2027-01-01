@@ -53,7 +53,8 @@ data Taker
 `Check` is the walk's state. `types` are the linear types, `ctors` their constructors,
 `callees` the known functions, and `held` the values live at this point, or `None`
 after the path has left. `log` and `loops` record consumptions for the rules about
-branches and loops.
+branches and loops, and `blocks` is a `Frame` for each labelled block the walk is inside:
+its label, the first value it bound, and the held set at each `break` out of it.
 
 ```voltaic
 data Check
@@ -64,7 +65,13 @@ data Check
   next    usize
   log     (Vec usize)
   loops   (Vec usize)
+  blocks  (Vec Frame)
   found   (Vec Unresolved)
+
+data Frame
+  label String
+  floor usize
+  exits (Vec (Option (Vec Held), Span, String))
 
 type Ends = Vec (Option (Vec Held), Span, String)
 
@@ -88,6 +95,7 @@ check program =
     next: 0
     log: Vec.new!
     loops: Vec.new!
+    blocks: Vec.new!
     found: Vec.new!
   gather c $ program.items.as_slice!
   | not c.types.is_empty! = check_items c $ program.items.as_slice!
@@ -177,6 +185,7 @@ check_items c items =
     | item is Item.Test t         =
       c.held = Some $ Vec.new!
       c.loops = Vec.new!
+      c.blocks = Vec.new!
       mark = c.next
       walk_block_from c (&t.body) Hand.Given mark "the end of this test"
     | item is Item.Module m       =
@@ -192,6 +201,7 @@ check_fn c f =
     Some clause = it.next! else break
     c.held = Some $ Vec.new!
     c.loops = Vec.new!
+    c.blocks = Vec.new!
     mark = c.next
     patterns : Vec (&Pattern) = (clause.patterns.iter!.filter (p -> not is_receiver_pattern p)).collect!
     mut at = 0
@@ -280,6 +290,7 @@ walk_expr c e how =
     | *op == UnaryOp.Neg or *op == UnaryOp.Not = walk_expr c operand Hand.Given
     | _                                        = walk_expr c operand Hand.Lent
   | e is Expr.Lambda { .. } or Expr.AsyncBlock { .. }                                                                                                  = captured c e
+  | e is Expr.Block { label = Some name, body, .. }                                                                                                    = walk_labelled c name body how e.span!
   | e is Expr.UnsafeBlock { body, .. } or Expr.TryBlock { body, .. } or Expr.BindBlock { body, .. } or Expr.Do { body, .. } or Expr.Block { body, .. } = walk_block c body how
   | e is Expr.StrInterp { parts, .. }                                                                                                                  =
     it = parts.iter!
@@ -311,10 +322,13 @@ walk_expr c e how =
     | value is Some v = walk_expr c v Hand.Given
     exit_all c e.span! "this `return`, so the path that returns here drops it" 0
     c.held = None
-  | e is Expr.Break { value, .. }                                                                                                                      =
+  | e is Expr.Break { value, label, .. }                                                                                                               =
     | value is Some v = walk_expr c v Hand.Given
-    floor = c.loops.last!.copied!.unwrap_or c.next
-    exit_all c e.span! "this `break`, so the path that leaves the loop here drops it" floor
+    target = label.as_ref!.and_then (name -> c.blocks.iter!.rposition (f -> f.label == *name))
+    | target is Some at = leave_block c at e.span!
+    | _                 =
+      floor = c.loops.last!.copied!.unwrap_or c.next
+      exit_all c e.span! "this `break`, so the path that leaves the loop here drops it" floor
     c.held = None
   | e is Expr.Continue { .. }                                                                                                                          =
     floor = c.loops.last!.copied!.unwrap_or c.next
@@ -571,6 +585,12 @@ floor a `break` or `continue` closes its scope to, and afterwards removes from t
 set whatever the body consumed. Assigning over a held value drops the old one, which
 `overwritten` reports.
 
+`walk_labelled` walks a labelled block, the early exit Voltaic 4 keeps in place of `return`
+(#526). A `break 'label` out of it (`leave_block`) reports what the block bound and still
+holds, as a `return` reports everything, and keeps what was held before the block as one
+more way out of it; the block's end merges every way out with its own, so a value consumed
+on one path and not on another is refused as it is after a ladder.
+
 ```voltaic
 walk_loop : &mut Check -> &Block -> ()
 walk_loop c body =
@@ -581,6 +601,22 @@ walk_loop c body =
   _ = c.loops.pop!
   gone : Vec usize = (c.log.iter!.skip logged).copied!.collect!
   c.held = before.map (list -> (list.into_iter!.filter (h -> not gone.contains (&h.id))).collect!)
+
+walk_labelled : &mut Check -> &str -> &Block -> Hand -> Span -> ()
+walk_labelled c name body how at =
+  c.blocks.push (Frame label: name.to_string! floor: c.next exits: Vec.new!)
+  walk_block c body how
+  | c.blocks.pop! is Some frame =
+    ends = frame.exits
+    ends.push (c.held.clone!, at, "the block".to_string!)
+    merge c ends "labelled block"
+
+leave_block : &mut Check -> usize -> Span -> ()
+leave_block c at span =
+  floor = c.blocks[at].floor
+  exit_all c span "this `break`, so the path that leaves the block here drops it" floor
+  kept : Option (Vec Held) = c.held.clone!.map (list -> (list.into_iter!.filter (h -> h.id < floor)).collect!)
+  c.blocks[at].exits.push (kept, span, "this `break`".to_string!)
 
 walk_binding : &mut Check -> &voltaic_ast.Binding -> ()
 walk_binding c b =
@@ -662,11 +698,13 @@ which is refused like any other sink.
 ```voltaic
 nested : &mut Check -> &Item -> ()
 nested c item =
-  saved = c.held.clone!
-  loops = c.loops.clone!
+  saved  = c.held.clone!
+  loops  = c.loops.clone!
+  blocks = std.mem.take $ &mut c.blocks
   check_items c $ std.slice.from_ref item
   c.held = saved
   c.loops = loops
+  c.blocks = blocks
 
 captured : &mut Check -> &Expr -> ()
 captured c e =

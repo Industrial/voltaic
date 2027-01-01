@@ -53,7 +53,7 @@ bounds_on generics name =
   found
 
 pub(crate) closure_of : &[GenericBound] -> Option (&GenericArgs)
-closure_of bounds =
+closure_of bounds = 'done
   found = None
   it = bounds.iter!
   loop
@@ -62,17 +62,17 @@ closure_of bounds =
       | not CLOSURES.contains (&(trait_.path.rsplit "::").next!.unwrap_or "") = ()
       | _                                                                     =
         | found.is_some! =
-          return None
+          break 'done None
         found = trait_.args.as_deref!
         ()
   found
 
 pub(crate) arrow_text : &Crate -> &GenericArgs -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
-arrow_text krate called variables own reached crate_name family =
+arrow_text krate called variables own reached crate_name family = 'done
   GenericArgs.Parenthesized {
     inputs,
     output,
-  } = called else return None
+  } = called else break 'done None
   | output is Some returned =
     | inputs.is_empty! = None
     | _                =
@@ -96,12 +96,12 @@ pub(crate) is_from : &Crate -> &rustdoc_types.Path -> bool
 is_from krate named = (krate.paths.get (&named.id)).is_some_and (s -> s.path.join "::" == "core::convert::From" or s.path.join "::" == "std::convert::From")
 
 pub(crate) converted_from : &Crate -> &rustdoc_types.Path -> &[(Id, String)] -> &str -> &[(String, String)] -> String
-converted_from krate named reached crate_name family =
+converted_from krate named reached crate_name family = 'done
   | &named.args is Some written =
     GenericArgs.AngleBracketed {
       args,
       ..
-    } = written.as_ref! else return "*".to_string!
+    } = written.as_ref! else break 'done "*".to_string!
     | args.len! == 1 and &args[0] is GenericArg.Type source and map_type krate source (&[]) (&Own.default!) reached crate_name family is Some shown = shown
     | _                                                                                                                                             = "*".to_string!
   | _                           = "*".to_string!
@@ -130,13 +130,13 @@ impl's variables in scope; it declines an `async` or variadic function.
 
 ```voltaic
 pub(crate) variables_of : &Generics -> Option (Vec String)
-variables_of generics =
+variables_of generics = 'done
   found = Vec.new!
   it = generics.params.iter!
   loop
     Some param = it.next! else break
     | &param.kind is GenericParamDefKind.Const { .. } =
-      return None
+      break 'done None
 
     | &param.kind is GenericParamDefKind.Type { .. } = found.push param.name.clone!
   Some found
@@ -220,13 +220,13 @@ projection_head name =
   | _                  = None
 
 path_text : &Crate -> &rustdoc_types.Path -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
-path_text krate p variables self_text reached crate_name family =
+path_text krate p variables self_text reached crate_name family = 'done
   head = type_head krate p reached crate_name family
   | &p.args is Some written =
     GenericArgs.AngleBracketed {
       args,
       constraints,
-    } = written.as_ref! else return None
+    } = written.as_ref! else break 'done None
     | not constraints.is_empty! = None
     | _                         =
       shown : Vec String = Vec.new!
@@ -239,7 +239,7 @@ path_text krate p variables self_text reached crate_name family =
             shown.push (map_type krate inner variables self_text reached crate_name family)
             ()
           | _                            =
-            return None
+            break 'done None
       | shown.is_empty! = Some head
       | _               = Some $ format "{head}<{(.join ", " shown)}>"
   | _                       = Some head

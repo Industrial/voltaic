@@ -14,7 +14,7 @@ begin_step : Proxy -> Value -> Vec<Outgoing> ! mut it @ it unique, message share
 response : Proxy -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, message owned
 answered : Proxy -> Pending -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, pending_local shared, message shared
 check_step : Proxy -> i64 -> &Value -> Vec<Outgoing> ! mut live + mut it @ it unique, thread owned, message shared
-event : Proxy -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, message owned
+event : Proxy -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, message shared
 stopped : Proxy -> i64 -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, thread owned, message shared
 top_place : Proxy -> &Value -> Option<Place> ! none @ it unique, message shared
 in_mapped_file : Proxy -> &Value -> bool @ it unique, message shared
@@ -95,8 +95,8 @@ hash vh1:f308063d5e065adc3c9687e26dfa89866c02684280fcc1445e0fdc11e53fb3a5 Place
 hash vh1:5c68ef3a803ce13c2c8512f0cbe1ef8f3b33e12e9c8fec88781bbfc15121b9e2 Step
 hash vh1:5b68569601d4d92ee7750e6ee3d5e0822818482ecb2730ab966b35cfe42529a5 Proxy
 hash vh1:94f073f6ccb9c44f40f2ed490fc0c4cbceeaead637755cfe858c3da62137512b Proxy::add_root
-hash vh1:8ae1073bf6e933a637fc0e50726761cbcebd0b4ad6bcc45ecf9925666d26345e Proxy::from_client
-hash vh1:ecdf573ac20d7aced57f38f784349269cdd46ac1c159c63d6f8e55f84138758f Proxy::from_backend
+hash vh1:668ceb352ab8a2212872086a170164eb6aeb8d87882f4f19d0de43485a6d3c9a Proxy::from_client
+hash vh1:5c83454d225714a6ddd4f9142ad0caab0d2a6e449d6ccf6ef7336a0c1ca2d1a0 Proxy::from_backend
 hash vh1:8582a48e25eb8c74673b25da160a68a1cd2e9366856ba046d92098d8dd9bfd01 Proxy::new
 hash vh1:ba95093dccc40eed4eac206a138b91fd83c59ad9c11cacca9c42676f0ee6ccf5 refusal
 hash vh1:6f06b87a60ade9f1eda9bdbfdadc07fcf0439c3dac70552721c504385005be50 object

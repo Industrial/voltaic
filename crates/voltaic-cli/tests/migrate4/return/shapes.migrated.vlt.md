@@ -3,7 +3,8 @@
 A `return` already in tail position, a guard that falls back to `return` (twice in a row, the
 second with a `$` in its value, one in a function that returns `()`, and one whose fallback is a block), a ladder whose rows
 all exit with the rest of the body after it, a ladder nested in the row of another, and a row
-that ends in `panic`. Every one is rewritten, so the file migrates whole.
+that ends in `panic`, and a member of a `pub(crate) data` block. Every one is rewritten, so the
+file migrates whole.
 
 ```voltaic
 tail : u32 -> u32
@@ -62,6 +63,14 @@ total items =
   | sum == 0 = 100
   | _        = sum
 
+pub(crate) data Meter
+  reading u32
+
+  pub(crate) capped : &Self -> u32
+  capped =
+    | reading > 10 = 10
+    | _                 = reading
+
 main : ()
 main =
   mut seen : Vec u32 = Vec.new ()
@@ -75,5 +84,8 @@ main =
   empty : Vec u32 = Vec.new ()
   println! \-> "{(total empty)} {(total pair)}"
   println! \-> "{(first_of ([4].to_vec ())).unwrap_or 0} {(first_of (Vec.new ())).unwrap_err ()}"
+  high = Meter reading: 12
+  low  = Meter reading: 3
+  println! \-> "{(high.capped ())} {(low.capped ())}"
   ()
 ```

@@ -380,7 +380,7 @@ opaque e =
 
 ```voltaic
 returned_type : &FnDecl -> &Query -> Option Ty
-returned_type decl query =
+returned_type decl query = 'done
   | decl.sig.params.is_empty! = None
   | _                         =
     inferred = query.report.definitions.iter!.find (d -> d.span == decl.span and d.owner.is_none!)
@@ -392,9 +392,9 @@ returned_type decl query =
       Ty.Con {
         args,
         ..
-      } = ty.clone! else return None
+      } = ty.clone! else break 'done None
       | not ty.is_arrow! =
-        return None
+        break 'done None
       ty = args[1].clone!
       peeled += 1
     Some ty
@@ -526,7 +526,7 @@ after a `.`. `line_end` is the end of the line an offset is on.
 
 ```voltaic
 names_any : &[Token] -> Span -> &[String] -> bool
-names_any toks span names =
+names_any toks span names = 'done
   dotted = false
   each = toks.iter!
   loop
@@ -535,7 +535,7 @@ names_any toks span names =
     dotted    = tok.kind == TokenKind.Dot
     | not inside span tok or after_dot                    = ()
     | word_of tok is Some word and names.contains (&word) =
-      return true
+      break 'done true
   false
 
 line_end : &str -> usize -> usize
@@ -669,7 +669,7 @@ escaping tok =
   | _                                  = false
 
 reaches_out : &[Token] -> Span -> &[String] -> bool
-reaches_out toks span foreign =
+reaches_out toks span foreign = 'done
   within : Vec (&Token) = (toks.iter!.filter (t -> inside span t)).collect!
   i = 0
   loop
@@ -679,12 +679,12 @@ reaches_out toks span foreign =
     i += 1
     | word_of tok is Some word =
       | foreign.contains (&word) =
-        return true
+        break 'done true
       qualifies = (within.get i).is_some_and (next -> next.kind == TokenKind.ColonColon)
       qualified = i >= 2 and within[i - 2].kind == TokenKind.ColonColon
       lower     = word.chars!.next!.is_some_and char.is_lowercase
       | qualifies and not qualified and lower and not PRIMITIVES.contains (&word.as_str!) =
-        return true
+        break 'done true
   false
 ```
 
@@ -716,7 +716,7 @@ hint goes.
 
 ```voltaic
 equation_end : &str -> &str -> Span -> usize
-equation_end source name span =
+equation_end source name span = 'done
   text = (source.get (span.0..span.1)).unwrap_or ""
   offset = span.0
   lines : Vec (&str) = (text.split_inclusive '\n').collect!
@@ -728,7 +728,7 @@ equation_end source name span =
     i += 1
     rest = line.trim_start!
     | (rest.strip_prefix name).is_some_and (after -> after.trim_start!.starts_with '=') =
-      return offset + line.trim_end!.len!
+      break 'done offset + line.trim_end!.len!
     offset += line.len!
   first = text.lines!.next!.unwrap_or ""
   span.0 + first.trim_end!.len!
@@ -756,11 +756,11 @@ without_main source =
   | _                                                = source.to_string!
 
 pub(crate) lock_of : &Path -> String
-lock_of document =
+lock_of document = 'done
   it = document.ancestors!.skip 1
   loop
     Some dir = it.next! else break
     | (std.fs.read_to_string $ dir.join "Cargo.lock") is Ok text =
-      return text
+      break 'done text
   String.new!
 ```

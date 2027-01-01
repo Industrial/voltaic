@@ -60,7 +60,7 @@ Agreement.new = Agreement checked: 0 agreed: 0 differed: Vec.new!
 
 ```voltaic
 pub(crate) parse_sig_args : &[String] -> Result SigArgs String
-parse_sig_args args =
+parse_sig_args args = 'done
   inputs  = Vec.new!
   why     = None
   verify  = false
@@ -81,13 +81,13 @@ parse_sig_args args =
       ()
     | arg == "--deny"               =
       | index + 1 >= args.len! =
-        return Err $ "error: `--deny` needs the effects to refuse, such as `io` or `io,panic`".to_string!
+        break 'done Err $ "error: `--deny` needs the effects to refuse, such as `io` or `io,panic`".to_string!
       it = args[index + 1].split ','
       loop
         Some named = it.next! else break
         effect = named.trim!
         | not DENIABLE.contains (&effect) =
-          return Err $ format "error: `{effect}` is not an effect; `--deny` takes {(.join ", " DENIABLE)}"
+          break 'done Err $ format "error: `{effect}` is not an effect; `--deny` takes {(.join ", " DENIABLE)}"
 
         | not deny.contains (&effect.to_string!) = deny.push effect.to_string!
       index += 2
@@ -103,7 +103,7 @@ parse_sig_args args =
       index += 1
     | arg == "--semver"             =
       | index + 1 >= args.len! =
-        return Err $ "error: `--semver` needs the sidecar to compare against".to_string!
+        break 'done Err $ "error: `--semver` needs the sidecar to compare against".to_string!
       against = Some $ PathBuf.from $ &args[index + 1]
       index += 2
     | arg == "--verify"             =
@@ -111,13 +111,13 @@ parse_sig_args args =
       index += 1
     | arg == "--why"                =
       | index + 1 >= args.len! =
-        return Err $ "error: `--why` needs the name of a definition".to_string!
+        break 'done Err $ "error: `--why` needs the name of a definition".to_string!
       why = Some $ args[index + 1].clone!
       index += 2
     | _                             =
       | arg.starts_with '-' =
         help = usage!
-        return Err $ format "error: unknown flag `{arg}`\n\n{help}"
+        break 'done Err $ format "error: unknown flag `{arg}`\n\n{help}"
       inputs.push (PathBuf.from arg)
       index += 1
   | json and (why.is_some! or verify or emit or require or against.is_some!)                       = Err $ "error: `--json` lists the judgements only, and does not combine with `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
@@ -448,7 +448,7 @@ verify_one input =
 
 ```voltaic
 report : &PathBuf -> Option (&str) -> Result () String
-report input why =
+report input why = 'done
   shown    = input.display!.to_string!
   raw      = (std.fs.read_to_string input).map_err (e -> format "error: cannot read {shown}: {e}")
   source   = voltaic_text input raw
@@ -493,7 +493,7 @@ report input why =
           Some at = it.next! else break
           std.print "{(voltaic_lattice.rendered at (&found.store) (&source))}"
       | _                                  =
-        return Err $ format "error: {shown} has no definition called `{name}`"
+        break 'done Err $ format "error: {shown} has no definition called `{name}`"
 
     | blanks > 0 = eprintln "note: `_` marks {blanks} position(s) Lattice left undecided, where an obligation was not discharged; it is not an inferred type"
 

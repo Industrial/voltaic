@@ -26,7 +26,7 @@ pub(crate) data ExplainArgs
   pub(crate) all    bool
 
 pub(crate) parse_explain_args : &[String] -> Result ExplainArgs String
-parse_explain_args args =
+parse_explain_args args = 'done
   name : Option String = None
   inputs = Vec.new!
   json = false
@@ -43,7 +43,7 @@ parse_explain_args args =
       inputs.push (PathBuf.from arg)
     | arg.starts_with '-'                               =
       help = usage!
-      return Err $ format "error: unknown flag `{arg}`\n\n{help}"
+      break 'done Err $ format "error: unknown flag `{arg}`\n\n{help}"
     | name.is_none!                                     =
       name = Some $ arg.clone!
     | _                                                 = inputs.push (PathBuf.from arg)

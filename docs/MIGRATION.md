@@ -1588,7 +1588,7 @@ too, by the owner's ruling of 2026-12-28: an early exit becomes the function's r
 | `P = e else return v` + rest | `\| e is P =` + rest indented, then `\| _ = v` | `migrate4/return` |
 | a ladder whose rows all exit with `return v` | each `return v` is `v`; rest under `\| _ =` | `migrate4/return` |
 | `return v` as the last statement | `v` | `migrate4/return` |
-| a value `return` out of a loop, inside a binding or a lambda, or nested | a labelled block's `break 'label v`, or restructured | **manual** |
+| a value `return` out of a loop, inside a binding or a lambda, or nested | `break v` out of the loop that ends the body, `break 'done v` out of the body labelled `f x = 'done`, or restructured | **manual** |
 
 The examples are `crates/voltaic-cli/tests/migrate4/with/both.vlt.md` and
 `crates/voltaic-cli/tests/migrate4/continue/shapes.vlt.md`, each beside its
@@ -1600,10 +1600,13 @@ The `return` rewrite (`crates/voltaic-cli/tests/migrate4/return/shapes.vlt.md`, 
 `voltaic migrate --only return`; it writes the sites it has a shape for and reports each
 one it cannot rewrite as `manual:`, with its line and its class, as `continue` does.
 
-`with` and `continue` are `VLT0118` (`retired/retired_with.vlt.md`,
-`retired/retired_continue.vlt.md`). `return` is still accepted after batch 10: the `return`
-rewrite leaves 219 sites in the compiler's own crates as manual (a value returned out of a
-loop, a `return` inside an expression, and ladder shapes), so #526 refuses it later.
+`with`, `continue` and `return` are `VLT0118` (`retired/retired_with.vlt.md`,
+`retired/retired_continue.vlt.md`, `retired/retired_return.vlt.md`). For a `return` the
+rewrite leaves, the compiler's own crates show the two hand edits that always work: a value
+leaving the loop that ends the body is `break v`, and any other is `break 'done v` out of the
+body labelled `f x = 'done` (`crates/voltaic-cli/tests/run/early_exit.vlt.md`). A `break` out
+of a labelled block, like the `return` it replaces, drops nothing linear silently: the linear
+check refuses it (`ui/linear_return`, `ui/linear_labelled`).
 
 #### Operator declarations, pattern synonyms, `over` and broadcasting are removed (#536)
 
@@ -1671,15 +1674,16 @@ the target, and the last row says which of the retired words batch 10 already re
 |---|---|
 | keywords | `data` `class` `type` `where` `pub` `import` `module` `test` `rust` `do` `loop` `break` `else` `is` `or` `and` `not` `Self` `true` `false` |
 | contextual words, never reserved | `as` `dyn` `fn` `impl` `mut` (in a type) `from` `raw` `in` `ref` `par` `via` `unit` `pattern` `over` `infix` `infixl` `infixr` `extern` (the export marker) |
-| retired, and `VLT0118` after batch 10 | `newtype` `errors` `union` `extern` (the block) `static` `unsafe` `continue` `with` `move`, and the operator `:=` |
-| retired, still accepted after batch 10 | `instance` and `given` (#523, #527), `return` (#526), `mut` on a binding (#518), `async` (#520), `const` (#521) |
+| retired, and `VLT0118` after batch 10 | `newtype` `errors` `union` `extern` (the block) `static` `unsafe` `continue` `with` `return` (#526) `move`, and the operator `:=` |
+| retired, still accepted after batch 10 | `instance` and `given` (#523, #527), `mut` on a binding (#518), `async` (#520), `const` (#521) |
 
 `and` and `not` are contextual words in the tree as batch 10 leaves it, not lexer keywords,
 so a binding named `not` is refused by the migrator (#506's entry) rather than by the lexer.
-A word leaving the list is not an ordinary name until #527 cuts the table: a binding named
-`with` is still refused. The words #524 and #525 retired are the exception: `union`,
-`static`, `extern`, `unsafe`, `impl` and `dyn` are names wherever their construct cannot
-stand (the entries for #524 and #525 say where).
+The words #524, #525 and #526 retired are names wherever their construct cannot stand:
+`union`, `static`, `extern`, `unsafe`, `impl` and `dyn` (the entries for #524 and #525 say
+where), and `continue`, `with`, `return` and `deriving`, which the lexer hands over as names
+and the parser reads as the 3.x construct only where one begins
+(`crates/voltaic-cli/tests/run/keyword_freed.vlt.md`).
 
 #### What 4.0 does not change
 

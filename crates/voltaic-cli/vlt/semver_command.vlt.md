@@ -29,7 +29,7 @@ pub(crate) data SemverArgs
   pub(crate) json     bool
 
 pub(crate) parse_semver_args : &[String] -> Result SemverArgs String
-parse_semver_args args =
+parse_semver_args args = 'done
   inputs   = Vec.new!
   base     = None
   declared = None
@@ -40,15 +40,15 @@ parse_semver_args args =
     | arg == "--json"     =
       json = true
     | arg == "--base"     =
-      Some revision = it.next! else return Err $ "error: `--base` needs a git revision".to_string!
+      Some revision = it.next! else break 'done Err $ "error: `--base` needs a git revision".to_string!
       base = Some $ revision.clone!
     | arg == "--check"    =
-      Some word = it.next! else return Err $ "error: `--check` needs the declared bump: major, minor, patch or none".to_string!
-      Some bump = bump_of word else return Err $ format "error: `{word}` is not a bump; declare major, minor, patch or none"
+      Some word = it.next! else break 'done Err $ "error: `--check` needs the declared bump: major, minor, patch or none".to_string!
+      Some bump = bump_of word else break 'done Err $ format "error: `{word}` is not a bump; declare major, minor, patch or none"
       declared = Some bump
     | arg.starts_with '-' =
       help = usage!
-      return Err $ format "error: unknown flag `{arg}`\n\n{help}"
+      break 'done Err $ format "error: unknown flag `{arg}`\n\n{help}"
     | _                   = inputs.push (PathBuf.from arg)
   wanted =
     | base.is_some! = 1
@@ -81,7 +81,7 @@ refused.
 
 ```voltaic
 pub(crate) semver_command : &[String] -> Result () String
-semver_command args =
+semver_command args = 'done
   parsed = parse_semver_args args
   sides =
     | &parsed.base is Some revision = (~regenerated_sides revision $ &parsed.inputs[0])?
@@ -95,8 +95,8 @@ semver_command args =
     declared = bump_word $ parsed.declared.unwrap_or Bump.Nothing
     needed   = bump_word answer_of
     | parsed.json =
-      return Err $ String.new!
-    return Err $ format "error: this change needs a {needed} release, and {declared} was declared"
+      break 'done Err $ String.new!
+    break 'done Err $ format "error: this change needs a {needed} release, and {declared} was declared"
   Ok ()
 ```
 

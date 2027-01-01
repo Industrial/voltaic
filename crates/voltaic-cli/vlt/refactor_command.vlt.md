@@ -32,7 +32,7 @@ pub(crate) data RefactorArgs
   pub(crate) json    bool
 
 pub(crate) parse_refactor_args : &[String] -> Result RefactorArgs String
-parse_refactor_args args =
+parse_refactor_args args = 'done
   words   = Vec.new!
   dry_run = false
   json    = false
@@ -45,7 +45,7 @@ parse_refactor_args args =
       json = true
     | arg.starts_with '-' =
       help = usage!
-      return Err $ format "error: unknown flag `{arg}`\n\n{help}"
+      break 'done Err $ format "error: unknown flag `{arg}`\n\n{help}"
     | _                   = words.push arg.clone!
   | words.is_empty! = Err $ "error: refactor needs a refactoring: `rename <path>:<line>:<column> <new>`, `move <crate::module::name> <file>` or `reorder <file> <name>...`".to_string!
   | _               =
@@ -95,7 +95,7 @@ has one, unless `--dry-run` asked only for the edit and the certificate.
 
 ```voltaic
 pub(crate) refactor_command : &[String] -> Result () String
-refactor_command args =
+refactor_command args = 'done
   parsed = parse_refactor_args args
   made =
     | parsed.kind == "rename" = ~(renamed (&parsed.words[0]) $ &parsed.words[1])
@@ -113,7 +113,7 @@ refactor_command args =
       | not parsed.dry_run = written $ edits.as_slice!
       | parsed.json        =
         show $ &document (&parsed.kind) edits.as_slice! (&certificate) (not parsed.dry_run)
-        return Ok ()
+        break 'done Ok ()
       printed (&parsed.kind) edits.as_slice! (&certificate) $ not parsed.dry_run
       Ok ()
     | _                  = Err $ String.new!
@@ -148,7 +148,7 @@ hash as it was, since locals are not part of a hash.
 
 ```voltaic
 renamed : &str -> &str -> Result (Vec Edit, Certificate) String
-renamed place wanted =
+renamed place wanted = 'done
   located_at = place_of place
   path       = located_at.0
   shown      = path.display!.to_string!
@@ -173,7 +173,7 @@ renamed place wanted =
       | _                = "local"
     certificate = certified edits.as_slice! (&old) wanted
     | kind == "local" and not certificate.moved.is_empty! =
-      return Err $ refused $ &format "renaming a local moved the hash of {(.join ", " (.as_slice certificate.moved))}"
+      break 'done Err $ refused $ &format "renaming a local moved the hash of {(.join ", " (.as_slice certificate.moved))}"
     | published                                           =
       certificate.removed = vec $ old.clone!
       certificate.added = vec $ wanted.to_string!
@@ -188,7 +188,7 @@ renames nothing.
 
 ```voltaic
 certified : &[Edit] -> &str -> &str -> Result Certificate String
-certified edits old wanted =
+certified edits old wanted = 'done
   renames : Vec (String, String) =
     | old.is_empty! = Vec.new!
     | _             = vec (old.to_string!, wanted.to_string!)
@@ -201,7 +201,7 @@ certified edits old wanted =
     after  = voltaic_driver.voltaic_text (&edit.path) edit.after.clone!
     gate   = voltaic_driver.gate_alpha renames.as_slice! (&edit.path) (&before) $ &after
     | not gate.passed! =
-      return Err $ refused $ &format "{(.display edit.path)}: {(gate.explain!)}"
+      break 'done Err $ refused $ &format "{(.display edit.path)}: {(gate.explain!)}"
     was = (voltaic_driver.hash_source (&edit.path) $ &before).map_err (e -> format "error: {e}")
     now = (voltaic_driver.hash_source (&edit.path) $ &after).map_err (e -> format "error: {e}")
     each = was.iter!
@@ -257,7 +257,7 @@ place_of place =
     | _                                                        = Err $ format "error: {shown} has no definition named `{located.name}`"
 
 word_at : &str -> &str -> Option usize
-word_at text name =
+word_at text name = 'done
   bytes = text.as_bytes!
   word  = (b : u8) -> b.is_ascii_alphanumeric! or b == b'_'
   each = text.match_indices name
@@ -265,7 +265,7 @@ word_at text name =
     Some pair = each.next! else break
     end = pair.0 + name.len!
     | (pair.0 == 0 or not word bytes[pair.0 - 1]) and (end >= bytes.len! or not word bytes[end]) =
-      return Some pair.0
+      break 'done Some pair.0
   None
 
 pub(crate) position_of : &str -> Result (PathBuf, usize, usize) String
@@ -283,7 +283,7 @@ position_of place =
   | _                                  = Err wrong
 
 pub(crate) offset_at : &str -> usize -> usize -> Option usize
-offset_at text line column =
+offset_at text line column = 'done
   start = 0
   row   = 1
   loop
@@ -298,9 +298,9 @@ offset_at text line column =
   loop
     Some pair = chars.next! else break
     | taken + 1 == column =
-      return Some $ start + pair.0
+      break 'done Some $ start + pair.0
     | pair.1 == '\n'      =
-      return None
+      break 'done None
     taken += 1
   | taken + 1 == column = Some $ start + rest.len!
   | _                   = None
@@ -397,7 +397,7 @@ imports_from line stem name =
   | _                                                                           = (trimmed.contains (&format "{stem}::") or trimmed.contains (&format "{stem}.")) and word_in trimmed name
 
 word_in : &str -> &str -> bool
-word_in text name =
+word_in text name = 'done
   bytes = text.as_bytes!
   word  = (b : u8) -> b.is_ascii_alphanumeric! or b == b'_'
   each = text.match_indices name
@@ -405,7 +405,7 @@ word_in text name =
     Some pair = each.next! else break
     end = pair.0 + name.len!
     | (pair.0 == 0 or not word bytes[pair.0 - 1]) and (end >= bytes.len! or not word bytes[end]) =
-      return true
+      break 'done true
   false
 
 test "an import names a module and a name"
@@ -461,7 +461,7 @@ which is the migrator's `item_set` gate.
 
 ```voltaic
 reordered : &str -> &[String] -> Result (Vec Edit, Certificate) String
-reordered file names =
+reordered file names = 'done
   path = PathBuf.from file
   shown = path.display!.to_string!
   raw = (std.fs.read_to_string $ &path).map_err (e -> format "error: cannot read {shown}: {e}")
@@ -474,12 +474,12 @@ reordered file names =
     Some name = it.next! else break
     held : Vec (&(String, voltaic_ast.Span)) = (spans.iter!.filter (s -> &s.0 == name)).collect!
     | held.len! != 1 =
-      return Err $ format "error: {shown} has no definition named `{name}`"
+      break 'done Err $ format "error: {shown} has no definition named `{name}`"
     span  = held[0].1
     start = carried (&raw) (voltaic_driver.is_literate $ &path) $ raw_offset (&raw) (&text) span.0
     end   = raw_offset (&raw) (&text) span.1
     | slots.contains (&(start, end)) =
-      return Err $ format "error: `{name}` is named twice"
+      break 'done Err $ format "error: `{name}` is named twice"
     slots.push (start, end)
     piece = (raw.get (start..end)).unwrap_or ""
     pieces.push piece.to_string!
@@ -517,17 +517,17 @@ reordered file names =
       Ok (vec edit, certificate)
 
 pub(crate) carried : &str -> bool -> usize -> usize
-carried raw literate start =
+carried raw literate start = 'done
   | literate = start
   | _        =
     at = (((raw.get (0..start)).unwrap_or "").rfind '\n').map_or 0 (n -> n + 1)
     loop
       | at == 0 =
-        return at
+        break 'done at
       previous = (((raw.get (0..at - 1)).unwrap_or "").rfind '\n').map_or 0 (n -> n + 1)
       line     = (raw.get (previous..at - 1)).unwrap_or ""
       | not line.trim_start!.starts_with "--" =
-        return at
+        break 'done at
       at = previous
 ```
 

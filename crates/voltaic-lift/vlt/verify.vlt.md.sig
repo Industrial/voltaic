@@ -11,11 +11,11 @@ canonical : &str -> &str -> &Path -> Option<String> ! none @ text shared, genera
 respelled : &str -> &str -> &Path -> String ! mut out @ text shared, generated shared, path shared
 no_sidecar : &Path -> &str -> Result<String, String> ! fail String @ __vlt_a0 shared, __vlt_a1 shared
 POST_PASS : &[&str]
-hash vh1:be1f8c727743f2cd2360e267757be7d113c35e1339fffe0cd5646f325da033f4 build
+hash vh1:71d03790b570afa0dbdd9ea10d5a02dca50c4811f357339d8adf23b75342abc4 build
 hash vh1:ceebd1a5e4c7bd67aff04d6c8fdf575701a4a9ee73680717f270ccac90e515e5 tokens
 hash vh1:68bb3d9376024dee6fcf1a64ef666ceca7e7c6bc0b13f1684128fb399b4b376b is_constructor_import
 hash vh1:d7b4da90a10a3b369d0a9e93d72d07435b8164873763006e23914313795fa995 compare
-hash vh1:c45c4c6fc48cb1c4ae9aa423bafc6f1fc8687190fa0868277764a0a04c08457d refine
-hash vh1:9009d8af35c57a7a694390c53b16ecc6fa021369e00c7f5c0910d0c52a02ec4e canonical
+hash vh1:4e27b44f22f8ca7c6ed25c38372139471e5386ea7277d4abb9f60019f61aab7e refine
+hash vh1:f4a659a949009803756f51c78ec3405797d486e7c8ceeb67a6a4789cffacebac canonical
 hash vh1:46f1e7d44dc2c9c4f3fca18271a91b4c3c7da08e2956655ee3bc82c4b87063d7 POST_PASS
-hash vh1:da12b8a5764cf3c227a967abc28dfd9e7e2a9fc075494e11187f3f806eb78006 respelled
+hash vh1:eb5f83f7e16ed7cd7c3af77103697f84c196b0600240f989be3a0ff471468763 respelled

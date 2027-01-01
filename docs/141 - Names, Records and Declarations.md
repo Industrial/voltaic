@@ -1207,6 +1207,58 @@ value or a lambda (34, 0, 6), a ladder with a row that falls through or a `| _ =
 returns are the hand work the ruling buys: none of them is a ladder row, and each is either
 restructured or ended with a labelled block's `break`.
 
+**The cull, done** (2027-01-01, on `main` at 08c90f5a, after both crate-group migrations, #837
+and #838). Group A's crates wrote no `return` by then; every site left was in group B's. The
+same shape columns, over the `voltaic` blocks of every crate's pages, comment lines and
+`rust` blocks excluded (one more match, a `return` inside a string in `respell.vlt.md`'s
+test, is not a site):
+
+| Shape | Before | After |
+|---|---|---|
+| statement line, `Err …` | 81 | 0 |
+| statement line, a value | 44 | 0 |
+| statement line, `Some …` | 21 | 0 |
+| statement line, `None` | 20 | 0 |
+| statement line, `Ok …` | 16 | 0 |
+| statement line, `true` / `false` | 13 / 1 | 0 / 0 |
+| statement line, `()` or bare | 7 | 0 |
+| `else return Err …` | 15 | 0 |
+| `else return None` | 9 | 0 |
+| `else return` with a value | 4 | 0 |
+| `else return Ok` / `false` | 3 / 2 | 0 / 0 |
+| a ladder row's value, `\| c = return …` | 3 | 0 |
+| **total** | **239** | **0** |
+
+What each became. `voltaic migrate --only return` rewrote 8 in place, as a ladder row's
+value or a guard's `| _ =` row. It reported 224 of the other 231 as manual (172 out of a
+loop, 39 inside a binding's value or in a member of a `pub(crate) data` block, 10 in a ladder
+that falls through, 3 of shape C) and said nothing of 7, guards over several lines and sites
+below a function it had stopped in. By hand, 11 became ladder rows with the rest under
+`| _ =`, the members of `pub(crate) data` blocks the rewrite did not recognise as members
+(the rewrite now does); 205 became `break 'done v` out of the function's body, labelled
+`f x = 'done` (130 functions); and 15 became `break v`, in 6 functions whose every exit left
+the loop that ends the body, so the loop is the result and needs no label. Each
+changed function's Rust changed with it, from `return v;` to `break 'done v;` or a tail, and
+the gate is the crates' tests, unchanged in count and result.
+
+The corpora: `examples/` and `tests/golden/` had none left. In the fixtures, the two
+`run/resumable_*` loops became `break value`, `sidecar/refined.vlt` and Lattice's
+`contract/guarded` and `contract/checked` became ladders, and `ui/linear_return` became a
+`break 'done` that the linear check now follows (below). What still says `return` is 3.x on
+purpose: the migrator's inputs (`migrate/`, `migrate/v2/`, `migrate4/return/`,
+`migrate4/commute/`, `migrate4/mut_std/`), the formatter's fixtures, and the `ui/` cases of
+other retired spellings, whose parse fails before the refusal runs. `migrate_v2.rs` migrates
+the 2.0 corpus as `docs/MIGRATION.md` §3.12 does, ending with `--only continue` and `--only
+return`; the four 2.0 programs that wrote `return` are rewritten whole by it and print what
+they printed.
+
+`return` is now `VLT0118` (`ui/retired_return`, `migrate4/retired/retired_return`), and a
+name wherever the construct cannot stand (`run/keyword_freed`, `run/early_exit`). One check
+had read `return` and nothing else: the linear check (#144) refused a value still held at a
+`return`. A `break` out of a labelled block now takes its place: what the block bound and
+still holds is refused at the `break`, and what was held before the block is merged at its
+end with every other way out, as a ladder's rows are (`ui/linear_labelled`).
+
 ### 7.3 `with` (culled, Q19)
 
 `with` has **two** meanings today, and each needs a replacement (RESEARCH 3):

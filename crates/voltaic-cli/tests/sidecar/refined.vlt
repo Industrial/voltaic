@@ -5,6 +5,7 @@ data Port u16 where it.0 >= 1 and it.0 <= 49151
 
 pub Port.parse : &str -> Option Port
 Port.parse text =
-  Ok n = text.parse! else return None
-  | n >= 1 and n <= 49151 = Some $ Port n
-  | _                     = None
+  | text.parse! is Ok n =
+    | n >= 1 and n <= 49151 = Some $ Port n
+    | _                     = None
+  | _                   = None

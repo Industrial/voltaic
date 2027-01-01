@@ -11,7 +11,7 @@ item : &str -> CompletionItemKind -> String -> CompletionItem @ label shared, ki
 dedup : Vec<CompletionItem> -> Vec<CompletionItem> @ listed shared
 STD_DETAIL : &str
 hash vh1:f09620f1ddabbe1b68f4b301d912e11afedca1b8ad89556ba15968710dcd98bd STD_DETAIL
-hash vh1:c0c55c927199992ddd02b4e674f8c4d53651bbaac429b3ae3ff4497402d06a19 completion
-hash vh1:4cc04d68f9d68ce65b19d33311040a2c5bc144a6373c633151722ac0ba80d1fb analyse
+hash vh1:7cac7f71f81c3674272ff9244ce3e07f971fbbd45b71f503add288512a9bb848 completion
+hash vh1:39057edb676e2e6b177177c4f31faefa5449d8e3872a00c8b08190833fda8ebc analyse
 hash vh1:e9a5561dbca3d4910b8d0f63dd3adc8f69a75c0c692094ebb6d985ac59156a2f word_start
 hash vh1:5a4cda82582b68fcc07950d889376672ee11d8d8120c0bd49beb42fc8250fb46 head_of

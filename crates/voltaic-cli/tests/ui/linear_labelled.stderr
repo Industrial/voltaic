@@ -1,0 +1,11 @@
+error[VLT0602]: `tx`, a linear `Transaction`, is consumed on another path through this labelled block but still held at the end of this `break`, which drops it
+  --> linear_labelled.vlt.md:23:5
+   |
+23 |     break 'done 0
+   |     ^^^^^^^^^^^^^
+  --> linear_labelled.vlt.md:21:8
+   |
+21 | settle tx early = 'done
+   |        ^^ `tx` is bound here
+  = help: a value of a `@linear` type must be consumed on every path before the path leaves its scope: passed by value to a function that takes it, returned, or destructured by a pattern. Consume it on this path too, or return it so the caller takes the obligation over (#144).
+

@@ -6940,6 +6940,7 @@ fn main() {
     println!("{}", grow(3));
 }
 === crates/voltaic-cli/tests/migrate4/commute/shadow_return.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # An inner shadow after a `return` guard
 //!
 //! `shadow_rename` before `return` ([doc 141 §7.2](<../../../../../docs/141 - Names, Records and Declarations.md#72-return-culled-by-the-owners-ruling-of-2026-12-28>)):
@@ -11310,6 +11311,42 @@ fn parsed(text: &str) -> Result<u32, std::num::ParseIntError> {
 fn parsed(text: &str) -> Result<u32, std::num::ParseIntError> {
     Ok(text.parse()?)
 }
+=== crates/voltaic-cli/tests/migrate4/retired/retired_return.migrated.vlt.md
+//! # The removed `return`
+//!
+//! `return` is removed in Voltaic 4 (#526), by the owner's ruling of 2026-12-28: a function's
+//! value is its last expression, so an early exit is a ladder row whose value is the result.
+//! `VLT0118`, and `voltaic migrate --only return` rewrites the ones in tail position.
+
+fn doubled_head(xs: Vec<u32>) -> u32 {
+    match xs.first() {
+        Some(head) => {
+            if *head > 100 {
+                100
+            } else {
+                *head * 2
+            }
+        }
+        _ => 0,
+    }
+}
+=== crates/voltaic-cli/tests/migrate4/retired/retired_return.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The removed `return`
+//!
+//! `return` is removed in Voltaic 4 (#526), by the owner's ruling of 2026-12-28: a function's
+//! value is its last expression, so an early exit is a ladder row whose value is the result.
+//! `VLT0118`, and `voltaic migrate --only return` rewrites the ones in tail position.
+
+fn doubled_head(xs: Vec<u32>) -> u32 {
+    let Some(head) = xs.first() else {
+        return 0;
+    };
+    if *head > 100 {
+        return 100;
+    }
+    *head * 2
+}
 === crates/voltaic-cli/tests/migrate4/retired/retired_with.migrated.vlt.md
 //! # The retired `with`
 //!
@@ -11365,6 +11402,7 @@ fn quartered(n: u8) -> Option<u8> {
     halved(h)
 }
 === crates/voltaic-cli/tests/migrate4/return/binding.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # A `return` inside a binding's value
 //!
 //! The ladder is the value of `half`, not the function's result, so dropping the `return`
@@ -11379,6 +11417,7 @@ fn halved(n: u32) -> u32 {
     half + 1
 }
 === crates/voltaic-cli/tests/migrate4/return/fallthrough.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # A ladder with a row that falls through
 //!
 //! The second row does not exit, so the rest of the body runs after it too and cannot move
@@ -11406,6 +11445,7 @@ fn widened(item: Option<u32>) -> u64 {
     value.into()
 }
 === crates/voltaic-cli/tests/migrate4/return/loop.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # A value return out of a loop
 //!
 //! No ladder row can say it, so the rewrite refuses the file and names the site.
@@ -11419,6 +11459,7 @@ fn first_even(items: Vec<u32>) -> Option<u32> {
     None
 }
 === crates/voltaic-cli/tests/migrate4/return/nested.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # A `return` nested in a row that more of the body follows
 //!
 //! The inner ladder is not the last statement of its row, and the outer row falls through, so
@@ -11461,7 +11502,8 @@ fn summed(xs: Vec<u32>) -> u32 {
 //! A `return` already in tail position, a guard that falls back to `return` (twice in a row, the
 //! second with a `$` in its value, one in a function that returns `()`, and one whose fallback is a block), a ladder whose rows
 //! all exit with the rest of the body after it, a ladder nested in the row of another, and a row
-//! that ends in `panic`. Every one is rewritten, so the file migrates whole.
+//! that ends in `panic`, and a member of a `pub(crate) data` block. Every one is rewritten, so the
+//! file migrates whole.
 
 const fn tail(n: u32) -> u32 {
     let m = n + 1;
@@ -11535,6 +11577,17 @@ fn total(items: Vec<u32>) -> u32 {
     if sum == 0 { 100 } else { sum }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct Meter {
+    reading: u32,
+}
+
+impl Meter {
+    pub(crate) fn capped(&self) -> u32 {
+        if self.reading > 10 { 10 } else { self.reading }
+    }
+}
+
 fn main() {
     let mut seen: Vec<u32> = Vec::new();
     noisy(Some(4), &mut seen);
@@ -11563,6 +11616,9 @@ fn main() {
         first_of([4].to_vec()).unwrap_or(0),
         first_of(Vec::new()).unwrap_err()
     );
+    let high = Meter { reading: 12 };
+    let low = Meter { reading: 3 };
+    println!("{} {}", high.capped(), low.capped());
 }
 === crates/voltaic-cli/tests/migrate4/return/shapes.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -11571,7 +11627,8 @@ fn main() {
 //! A `return` already in tail position, a guard that falls back to `return` (twice in a row, the
 //! second with a `$` in its value, one in a function that returns `()`, and one whose fallback is a block), a ladder whose rows
 //! all exit with the rest of the body after it, a ladder nested in the row of another, and a row
-//! that ends in `panic`. Every one is rewritten, so the file migrates whole.
+//! that ends in `panic`, and a member of a `pub(crate) data` block. Every one is rewritten, so the
+//! file migrates whole.
 
 fn tail(n: u32) -> u32 {
     let m = n + 1;
@@ -11640,6 +11697,20 @@ fn total(items: Vec<u32>) -> u32 {
     sum
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct Meter {
+    reading: u32,
+}
+
+impl Meter {
+    pub(crate) fn capped(&self) -> u32 {
+        if self.reading > 10 {
+            return 10;
+        }
+        self.reading
+    }
+}
+
 fn main() {
     let mut seen: Vec<u32> = Vec::new();
     noisy(Some(4), &mut seen);
@@ -11668,6 +11739,9 @@ fn main() {
         first_of([4].to_vec()).unwrap_or(0),
         first_of(Vec::new()).unwrap_err()
     );
+    let high = Meter { reading: 12 };
+    let low = Meter { reading: 3 };
+    println!("{} {}", high.capped(), low.capped());
 }
 === crates/voltaic-cli/tests/migrate4/shadow_comment.migrated.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -14980,6 +15054,76 @@ fn main() {
     println!("{} and {}", Marker::make().describe(), Marker.describe());
     println!("{}", std::cmp::max(2, 9));
 }
+=== crates/voltaic-cli/tests/run/early_exit.vlt.md
+//! # early_exit
+//!
+//! Voltaic 4 has no `return` (#526), and each early exit is written another way, as
+//! [doc 141 §7.2](<../../../../docs/141 - Names, Records and Declarations.md#72-return-culled-by-the-owners-ruling-of-2026-12-28>)
+//! records. A guard that falls back is a ladder row on its pattern test with the fallback under
+//! `| _ =`; a ladder whose rows exit takes the rest of the body as its `| _ =` row; a value found
+//! inside a loop leaves it with `break v`, the loop being the function's last expression; and an
+//! exit from deeper still is `break 'done v` out of the body labelled `f x = 'done`. `return` is a
+//! name again, so a local may be called it.
+
+fn doubled_head(xs: Vec<u32>) -> u32 {
+    match xs.first() {
+        Some(head) => *head * 2,
+        _ => 0,
+    }
+}
+
+const fn clamped(n: u32) -> u32 {
+    if n > 100 {
+        100
+    } else if n == 0 {
+        1
+    } else {
+        let m = n + 1;
+        m * 2
+    }
+}
+
+fn first_over(xs: Vec<u32>, floor: u32) -> Option<u32> {
+    let mut it = xs.into_iter();
+    loop {
+        let Some(x) = it.next() else {
+            break None;
+        };
+        if x > floor {
+            break Some(x);
+        }
+    }
+}
+
+fn scan(rows: Vec<Vec<u32>>) -> u32 {
+    'done: {
+        for row in rows {
+            for x in row {
+                if x == 7 {
+                    break 'done x * 10;
+                }
+            }
+        }
+        0
+    }
+}
+
+fn main() {
+    println!("{} {}", doubled_head(vec!(4, 5)), doubled_head(Vec::new()));
+    println!("{} {} {}", clamped(500), clamped(0), clamped(9));
+    println!(
+        "{} {}",
+        first_over(vec!(1, 8, 3), 5).unwrap_or(0),
+        first_over(vec!(1, 2), 5).unwrap_or(0)
+    );
+    println!(
+        "{} {}",
+        scan(vec!(vec!(1, 2), vec!(3, 7))),
+        scan(vec!(vec!(1)))
+    );
+    let r#return = clamped(3);
+    println!("{}", r#return);
+}
 === crates/voltaic-cli/tests/run/effect_holes.vlt.md
 //! # effect_holes
 //!
@@ -16212,8 +16356,8 @@ fn main() {
 //! The words #524, #525 and #526 took off the keyword list are names again, as
 //! [doc 141 §5.4](<../../../../docs/141 - Names, Records and Declarations.md#54-both-spellings>)
 //! and §6.1 say. A binding or a parameter may be called `union`, `static`, `extern`, `unsafe`,
-//! `fn`, `impl`, `dyn`, `continue`, `with` or `return`, and each reaches rustc as `r#name` where
-//! Rust reserves it; `with` and `union` are not Rust's, and stay bare. A word is a name wherever a
+//! `fn`, `impl`, `dyn`, `continue`, `with`, `return` or `deriving`, and each reaches rustc as `r#name` where
+//! Rust reserves it; `with`, `deriving` and `union` are not Rust's, and stay bare. A word is a name wherever a
 //! name is meant: before `=`, inside a string hole, and as an operand that a closing bracket or an
 //! operator follows. The words #524 and #525 retired are names in more places still, because
 //! their construct can stand in so few: `extern` is a marker only before its ABI string,
@@ -16240,6 +16384,7 @@ fn main() {
     let r#continue = r#union + r#static;
     let with = r#continue;
     let r#return = with + r#dyn;
+    let deriving = (r#return) * 2;
     println!(
         "{} {} {} {} {}",
         r#union,
@@ -16248,7 +16393,7 @@ fn main() {
         r#unsafe,
         r#dyn
     );
-    println!("{} {with} {}", r#continue, r#return);
+    println!("{} {with} {} {deriving}", r#continue, r#return);
     let r#impl = scaled(r#extern, r#unsafe);
     let r#fn = scaled(r#dyn, r#impl);
     let cell = Cell {
@@ -20247,7 +20392,7 @@ fn finish(start: Checkout) -> u64 {
     let mut state = start;
     loop {
         if let Checkout::Done(value) = state {
-            return value;
+            break value;
         }
         state = state.step();
     }
@@ -20454,7 +20599,7 @@ fn finish(start: Order) -> u64 {
     let mut state = start;
     loop {
         if let Order::Done(value) = state {
-            return value;
+            break value;
         }
         state = state.step();
     }
@@ -22714,13 +22859,15 @@ struct Port(u16);
 
 impl Port {
     pub fn parse(text: &str) -> Option<Port> {
-        let Ok(n) = text.parse() else {
-            return None;
-        };
-        if n >= 1 && n <= 49151 {
-            Some(Port(n))
-        } else {
-            None
+        match text.parse() {
+            Ok(n) => {
+                if n >= 1 && n <= 49151 {
+                    Some(Port(n))
+                } else {
+                    None
+                }
+            }
+            _ => None,
         }
     }
 }
@@ -23288,6 +23435,8 @@ const fn tag(n: u8) -> u8 {
 !! rejected VLT0602
 === crates/voltaic-cli/tests/ui/linear_generic.vlt.md
 !! rejected VLT0602
+=== crates/voltaic-cli/tests/ui/linear_labelled.vlt.md
+!! rejected VLT0602
 === crates/voltaic-cli/tests/ui/linear_misplaced.vlt.md
 !! rejected VLT0602
 === crates/voltaic-cli/tests/ui/linear_question.vlt.md
@@ -23832,6 +23981,20 @@ fn main() {
 
 fn parsed(text: &str) -> Result<u32, std::num::ParseIntError> {
     Ok(text.parse()?)
+}
+=== crates/voltaic-cli/tests/ui/retired_return.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The removed `return`
+//!
+//! `return` is removed in Voltaic 4 (#526), by the owner's ruling of 2026-12-28: a function's
+//! value is its last expression, so an early exit is a ladder row whose value is the result.
+//! `VLT0118`, and `voltaic migrate --only return` rewrites the ones in tail position.
+
+fn doubled_first(xs: Vec<u32>) -> u32 {
+    if xs.is_empty() {
+        return 0;
+    }
+    xs[0] * 2
 }
 === crates/voltaic-cli/tests/ui/retired_self.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -29625,11 +29788,14 @@ fn serve(raw: u16) -> u16 {
     if let Some(port) = Port::parse(raw) {
         probe(port);
     }
-    let Some(other) = Port::parse(raw) else {
-        return 0;
-    };
-    report(other);
-    0
+
+    match Port::parse(raw) {
+        Some(other) => {
+            report(other);
+            0
+        }
+        _ => 0,
+    }
 }
 === crates/voltaic-lattice/tests/contract/guarded.vlt.md
 //! # Guarded
@@ -29641,10 +29807,16 @@ struct Port(u16);
 
 impl Port {
     fn parse(text: &str) -> Option<Port> {
-        let Ok(n) = text.parse() else {
-            return None;
-        };
-        if n >= 1 { Some(Port(n)) } else { None }
+        match text.parse() {
+            Ok(n) => {
+                if n >= 1 {
+                    Some(Port(n))
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        }
     }
 }
 

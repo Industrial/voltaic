@@ -53,7 +53,7 @@ crate_root =
   | _                        = PathBuf.from "."
 
 module_file : &Path -> &[String] -> Option PathBuf
-module_file root segments =
+module_file root segments = 'done
   stems : Vec PathBuf =
     | segments.is_empty! = vec (root.join "lib") (root.join "main")
     | _                  = vec $ root.join (segments.join "/")
@@ -67,7 +67,7 @@ module_file root segments =
       shown.push suffix
       candidate = PathBuf.from shown
       | candidate.is_file! =
-        return Some candidate
+        break 'done Some candidate
   None
 
 test "a module path names a module and a name"
@@ -397,7 +397,7 @@ with_imports path raw added =
       out.join "\n"
 
 first_code_line : &Path -> &[&str] -> usize
-first_code_line path lines =
+first_code_line path lines = 'done
   | not voltaic_driver.is_literate path = 0
   | _                                   =
     i = 0
@@ -405,7 +405,7 @@ first_code_line path lines =
       | i >= lines.len!                    =
         break
       | lines[i].trim_end! == "```voltaic" =
-        return i + 1
+        break 'done i + 1
       i += 1
     0
 

@@ -73,7 +73,7 @@ names, and with `--json` writes one entry per file.
 
 ```voltaic
 pub(crate) migrate_command : &[String] -> Result () String
-migrate_command args =
+migrate_command args = 'done
   parsed = parse_migrate_args args
   files  = sources $ &parsed.inputs
   | files.is_empty!                                                                                                                                                              = Err $ String.from "error: migrate found no .vlt, .vlt.md or .sdx under the paths it was given"
@@ -170,7 +170,7 @@ migrate_command args =
       | counted.1 == 0 = print "{counted.0} written, {untouched} refused and left untouched"
       | _              = print "{counted.0} written, {untouched} refused and left untouched, {counted.1} partly migrated (written up to the rewrite that refused)"
       | refused.is_empty! =
-        return Ok ()
+        break 'done Ok ()
       Err $ format "error: not migrated: {turned_away}"
 ```
 
@@ -745,13 +745,13 @@ recorded_gate path migrated strict original =
     | _                                   = Err $ String.from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated; pass `--original <the voltaic binary of the release it was written for>` (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree) to build it"
 
 pub(crate) recorded_beside : &Path -> Option PathBuf
-recorded_beside path =
+recorded_beside path = 'done
   it = ["xrs", "vrs"].into_iter!
   loop
     Some extension = it.next! else break
     candidate = path.with_extension extension
     | candidate.is_file! =
-      return Some candidate
+      break 'done Some candidate
   None
 ```
 
@@ -802,17 +802,17 @@ uncrossed : &[PathBuf] -> Vec PathBuf -> Vec PathBuf
 uncrossed inputs files = (files.into_iter!.filter (f -> inputs.contains f or not crossed f)).collect!
 
 pub(crate) crossed : &Path -> bool
-crossed path =
+crossed path = 'done
   full = path.canonicalize!.unwrap_or_else (_ -> path.to_path_buf!)
   it = full.ancestors!
   loop
     Some dir = it.next! else break
     | (std.fs.read_to_string $ dir.join "seed/GENERATION") is Ok listed =
-      Ok rest = full.strip_prefix dir else return false
+      Ok rest = full.strip_prefix dir else break 'done false
       parts : Vec String = (rest.components!.map (c -> c.as_os_str!.to_string_lossy!.to_string!)).collect!
       | parts.len! < 3 or parts[0] != "crates" =
-        return false
-      return listed.lines!.any (line -> crossed_row line $ &parts[1])
+        break 'done false
+      break 'done listed.lines!.any (line -> crossed_row line $ &parts[1])
   false
 
 crossed_row : &str -> &str -> bool
@@ -835,7 +835,7 @@ sdx_note path =
 
 ```voltaic
 pub(crate) parse_migrate_args : &[String] -> Result MigrateArgs String
-parse_migrate_args args =
+parse_migrate_args args = 'done
   inputs         = Vec.new!
   dry_run        = false
   simplify       = false
@@ -912,7 +912,7 @@ parse_migrate_args args =
         wants_crates = true
       | arg.as_str! is flag and flag.starts_with '-' =
         help = usage!
-        return Err $ format "error: unknown flag `{flag}`\n\n{help}"
+        break 'done Err $ format "error: unknown flag `{flag}`\n\n{help}"
       | arg.as_str! is path                          = inputs.push (PathBuf.from path)
 
   | wants_review              = Err $ String.from "error: --review needs a path for the checklist"

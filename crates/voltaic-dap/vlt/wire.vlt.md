@@ -19,13 +19,13 @@ closing cleanly between two messages, which is how a session ends. Headers other
 
 ```voltaic
 pub read_message : &mut dyn BufRead -> Result (Option Value) String
-read_message input =
+read_message input = 'done
   length : Option usize = None
   loop
     mut line = String.new!
     count    = (input.read_line (&mut line)).map_err (e -> format "cannot read a message header: {e}")
     | count == 0 =
-      return Ok None
+      break 'done Ok None
     trimmed = line.trim_end!
     | trimmed.is_empty! and length.is_some!               =
       break

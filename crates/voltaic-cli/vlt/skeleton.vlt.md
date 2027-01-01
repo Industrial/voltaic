@@ -35,9 +35,9 @@ pub(crate) data Context
   path_of name = (imports.iter!.find (pair -> pair.1 == name and pair.0 != name)).map (pair -> pair.0.clone!)
 
   pub(crate) span_of : Span -> Value
-  span_of at =
+  span_of at = 'done
     | at.1 > source.len! or at.0 > at.1 =
-      return Value.Null
+      break 'done Value.Null
     start = voltaic_diag.line_col (&source) at.0
     end   = voltaic_diag.line_col (&source) at.1
     place = Map.new!

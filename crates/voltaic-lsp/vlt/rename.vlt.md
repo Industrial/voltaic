@@ -104,7 +104,7 @@ that imports the name.
 
 ```voltaic
 used_elsewhere : &Path -> &str -> Option String
-used_elsewhere path name =
+used_elsewhere path name = 'done
   sidecar = PathBuf.from $ format "{(path.display!)}.sig"
   | (std.fs.read_to_string $ &sidecar) is Ok published =
     head = format "{name} :"
@@ -129,7 +129,7 @@ used_elsewhere path name =
             | std.fs.read_to_string source is Ok raw                 =
               text = voltaic_driver.voltaic_text source raw
               | imports (&text) name =
-                return Some $ source.file_name!.map_or String.new! (n -> n.to_string_lossy!.to_string!)
+                break 'done Some $ source.file_name!.map_or String.new! (n -> n.to_string_lossy!.to_string!)
       None
   | _                                                  = None
 ```
@@ -138,12 +138,12 @@ used_elsewhere path name =
 
 ```voltaic
 imports : &str -> &str -> bool
-imports text name =
+imports text name = 'done
   lines = text.lines!
   loop
     Some line = lines.next! else break
     | line.trim_start!.starts_with "import " and mentions line name or (mentioned_at line name).iter!.any (at -> line[0..*at].ends_with "::") =
-      return true
+      break 'done true
   false
 ```
 

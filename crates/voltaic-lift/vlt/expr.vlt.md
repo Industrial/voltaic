@@ -221,14 +221,14 @@ callee expr =
   | _                   = Ok $ format "({shown})"
 
 record : &syn.ExprStruct -> Result String String
-record s =
+record s = 'done
   out = type_path $ &s.path
   it = s.fields.iter!
   loop
     Some field = it.next! else break
     name = member $ &field.member
     | name.chars!.next!.is_some_and (c -> c.is_ascii_digit!) =
-      return Err $ String.from "a tuple struct built with braces has no lifted form yet"
+      break 'done Err $ String.from "a tuple struct built with braces has no lifted form yet"
     shown = argument $ &field.expr
     out.push_str (&format " {name}: {shown}")
   | &s.rest is Some base =
@@ -237,7 +237,7 @@ record s =
   Ok out
 
 closure : &syn.ExprClosure -> Result String String
-closure c =
+closure c = 'done
   | c.asyncness.is_some! or c.constness.is_some! or c.lifetimes.is_some! = Err $ String.from "an `async`, `const` or higher-ranked closure has no lifted form yet"
   | _                                                                    =
     | &c.output is ReturnType.Type _ _ = Err $ String.from "a closure with a written return type has no lifted form yet"
@@ -247,7 +247,7 @@ closure c =
       loop
         Some one = it.next! else break
         | one is Pat.Type _ =
-          return Err $ String.from "a closure parameter with a written type has no lifted form yet"
+          break 'done Err $ String.from "a closure parameter with a written type has no lifted form yet"
         shown = lift_pat one
         params.push (crate.ty.atom $ &shown)
       body = lift_expr $ &c.body

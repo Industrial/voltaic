@@ -456,6 +456,7 @@ voltaic-driver/vlt/linear.vlt.md	walk_condition	diverge
 voltaic-driver/vlt/linear.vlt.md	walk_expr	diverge
 voltaic-driver/vlt/linear.vlt.md	walk_guard	diverge
 voltaic-driver/vlt/linear.vlt.md	walk_if	diverge
+voltaic-driver/vlt/linear.vlt.md	walk_labelled	diverge
 voltaic-driver/vlt/linear.vlt.md	walk_loop	diverge
 voltaic-driver/vlt/linear.vlt.md	walk_method	diverge
 voltaic-driver/vlt/linear.vlt.md	walk_record	diverge

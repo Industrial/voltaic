@@ -50,17 +50,17 @@ dap_command args =
   ~serve_with adapter.as_slice! input $ &mut output
 
 pub(crate) adapter_of : &[String] -> Result (Vec String) String
-adapter_of args =
+adapter_of args = 'done
   adapter : Vec String = Vec.new!
   mut each             = args.iter!
   loop
     Some arg = each.next! else break
     | arg == "--adapter" =
-      Some named = each.next! else return Err $ "error: `--adapter` takes the program to run as the debug adapter".to_string!
+      Some named = each.next! else break 'done Err $ "error: `--adapter` takes the program to run as the debug adapter".to_string!
       adapter.push named.clone!
     | arg == "--"        = adapter.extend (each.by_ref!.cloned!)
     | _                  =
-      return Err $ format "error: `voltaic dap` takes `--adapter <program>` and `-- <adapter arguments>`, not `{arg}`"
+      break 'done Err $ format "error: `voltaic dap` takes `--adapter <program>` and `-- <adapter arguments>`, not `{arg}`"
   | adapter.is_empty! =
     chosen = (std.env.var ADAPTER_VARIABLE).unwrap_or_else (_ -> ADAPTER.to_string!)
     adapter.push chosen
@@ -75,7 +75,7 @@ with `VLT0193`, and the message says how to get one.
 
 ```voltaic
 pub serve_with : &[String] -> Box (dyn Read + Send) -> &mut dyn Write -> Result () String
-serve_with adapter input output =
+serve_with adapter input output = 'done
   | adapter.is_empty! =
     unnamed = "no debug adapter was named".to_string!
     Err $ refusal Code.DebugAdapterMissing unnamed
@@ -91,7 +91,7 @@ serve_with adapter input output =
       | spawned is Ok started = started
       | spawned is Err e      =
         failed = format "cannot start the debug adapter `{program}`: {e}; install lldb, which ships `lldb-dap`, or name another adapter with `--adapter`"
-        return Err $ refusal Code.DebugAdapterMissing failed
+        break 'done Err $ refusal Code.DebugAdapterMissing failed
     | child.stdin.take! is Some taken =
       | child.stdout.take! is Some answers =
         backend = taken
@@ -138,7 +138,7 @@ messages, or none when the proxy is holding an event back.
 
 ```voltaic
 pub(crate) relay : &mut Proxy -> mpsc.Receiver Arrival -> &mut dyn Write -> &mut dyn Write -> Result () String
-relay proxy arrivals backend client =
+relay proxy arrivals backend client = 'done
   each = arrivals.into_iter!
   loop
     Some arrival = each.next! else break
@@ -146,7 +146,7 @@ relay proxy arrivals backend client =
       | arrival is Arrival.FromClient message  = proxy.from_client message
       | arrival is Arrival.FromBackend message = proxy.from_backend message
       | _                                      =
-        return Ok ()
+        break 'done Ok ()
     sends = outgoing.into_iter!
     loop
       Some one = sends.next! else break

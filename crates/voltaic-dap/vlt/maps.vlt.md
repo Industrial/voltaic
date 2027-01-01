@@ -57,9 +57,9 @@ pub data Mapped
     n = generated_line.min map.len!
     loop
       | n == 0                      =
-        return None
+        break None
       | map.origin n is Some o =
-        return Some o.src_line
+        break Some o.src_line
       n -= 1
 
   pub lines_between : &Self -> usize -> usize -> Vec usize
@@ -124,7 +124,7 @@ pub data Maps
     Some (Mapped source: source generated: path.to_path_buf! map: map)
 
   resolve : &Self -> &Path -> &Path -> PathBuf
-  resolve written base =
+  resolve written base = 'done
     | written.is_absolute! = canonical written
     | _                    =
       bases : Vec PathBuf = vec $ base.to_path_buf!
@@ -134,11 +134,11 @@ pub data Maps
         Some dir = each.next! else break
         joined = dir.join written
         | joined.is_file! =
-          return canonical $ &joined
+          break 'done canonical $ &joined
       canonical written
 
   find_source : &Self -> &Path -> Option PathBuf
-  find_source wanted =
+  find_source wanted = 'done
     file            = wanted.file_name!?
     name            = file.to_str!?
     stem            = ((name.strip_suffix ".vlt.md").or_else (-> name.strip_suffix ".vlt"))?
@@ -151,7 +151,7 @@ pub data Maps
       Some one = siblings.next! else break
       beside = dir.join one
       | describes (&beside) wanted =
-        return Some beside
+        break 'done Some beside
     mut found : Vec PathBuf = Vec.new!
     each = roots.iter!
     loop

@@ -62,14 +62,14 @@ built : &syn.Local -> bool
 built l = l.init.as_ref!.is_some_and (init -> init.expr.as_ref! is Expr.Macro _)
 
 interpolate : &syn.Macro -> Option String
-interpolate mac =
+interpolate mac = 'done
   ident = mac.path.get_ident!?
   name  = ident.to_string!
   lead : usize =
     | name == "write" or name == "writeln"                        = 1
     | name == "format" or name == "println" or name == "eprintln" = 0
     | _                                                           =
-      return None
+      break 'done None
   parsed : syn.Result (syn.punctuated.Punctuated syn.Expr syn.token.Comma) = mac.parse_body_with syn.punctuated.Punctuated.parse_terminated
   args : Vec syn.Expr = parsed.ok!.into_iter!.collect!
   | args.len! < lead + 1 = None
@@ -119,11 +119,11 @@ interpolate mac =
                 ()
               | _     =
                 | not spec.is_empty! and spec != ":?" or next >= args.len! =
-                  return None
+                  break 'done None
                 arg = &args[next]
                 next += 1
                 | arg is Expr.Path _ =
-                  return None
+                  break 'done None
                 shown = (lift_expr arg).ok!
                 | spec == ":?" = out.push_str (&format "{{({shown}) | ?}}")
                 | _            = out.push_str (&format "{{({shown})}}")
@@ -201,7 +201,7 @@ propagate with `?` into a `do` block of draws.
 
 ```voltaic
 pub binds : &str -> &Forced -> &syn.Signature -> &syn.Block -> usize -> &mut Vec Hatch -> Option (Vec String)
-binds source forced sig block indent hatches =
+binds source forced sig block indent hatches = 'done
   | not forced.idiomatic = None
   | _                    =
     | &sig.output is ReturnType.Type _ ty =
@@ -218,25 +218,25 @@ binds source forced sig block indent hatches =
             Some pair = it.next! else break
             start = pair.1.span!.byte_range!.start
             | not idiom_at forced start =
-              return None
+              break 'done None
 
             | pair.0 + 1 == count =
-              Stmt.Expr tail None = pair.1 else return None
+              Stmt.Expr tail None = pair.1 else break 'done None
               | block_like tail =
-                return None
+                break 'done None
               shown = (lift_expr tail).ok!
               out.extend (mark (vec $ format "{pad}{shown}") start)
               ()
             | _                   =
-              Stmt.Local l = pair.1 else return None
+              Stmt.Local l = pair.1 else break 'done None
               init = l.init.as_ref!?
               | not l.attrs.is_empty! or init.diverge.is_some! or block_like (&init.expr) =
-                return None
+                break 'done None
 
               | init.expr.as_ref! is Expr.Try t =
-                Pat.Ident name = &l.pat else return None
+                Pat.Ident name = &l.pat else break 'done None
                 | name.by_ref.is_some! or name.mutability.is_some! or name.subpat.is_some! =
-                  return None
+                  break 'done None
                 value = (lift_expr $ &t.expr).ok!
                 out.extend (mark (vec $ format "{pad}{name.ident} <- {value}") start)
                 bound += 1

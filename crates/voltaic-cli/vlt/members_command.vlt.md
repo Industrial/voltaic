@@ -51,7 +51,7 @@ before anything moves.
 
 ```voltaic
 members_one : &PathBuf -> &str -> bool -> Result (usize, Vec String) String
-members_one path source dry_run =
+members_one path source dry_run = 'done
   program = (voltaic_parser.parse_source_accepting_self source).map_err (_ -> String.from "does not parse")
   all     = voltaic_driver.members $ &program
   | all.moved == 0     = Ok (0, all.kept)
@@ -89,7 +89,7 @@ members_one path source dry_run =
     | allowed.is_empty! =
       mut left = all.kept.clone!
       left.extend extra
-      return Ok (0, left)
+      break 'done Ok (0, left)
     found    = voltaic_driver.members_among (&program) true (&allowed)
     migrated = gated path source $ &found
     | not dry_run =

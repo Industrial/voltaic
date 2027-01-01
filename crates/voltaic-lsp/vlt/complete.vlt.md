@@ -48,7 +48,7 @@ first that parses is settled against its sidecars and queried.
 
 ```voltaic
 pub(crate) analyse : &str -> usize -> usize -> &Uri -> Option (Program, Query)
-analyse source cut offset uri =
+analyse source cut offset uri = 'done
   path = path_of uri
   before = (source.get (0..cut)).unwrap_or ""
   after = (source.get (offset..source.len!)).unwrap_or ""
@@ -62,7 +62,7 @@ analyse source cut offset uri =
       mut program = parsed
       voltaic_driver.settle_members_at (&mut program) (&path)
       query = Query.of $ &program
-      return Some (program, query)
+      break 'done Some (program, query)
   None
 ```
 

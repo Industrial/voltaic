@@ -27,7 +27,7 @@ pub(crate) data EvalArgs
   pub(crate) json       bool
 
 pub(crate) parse_eval_args : &[String] -> Result EvalArgs String
-parse_eval_args args =
+parse_eval_args args = 'done
   expression : Option String = None
   mut options = Options.new!
   json = false
@@ -47,9 +47,9 @@ parse_eval_args args =
         ()
       | flag.starts_with '-' and flag != "-" =
         help = usage!
-        return Err $ format "error: unknown flag `{flag}`\n\n{help}"
+        break 'done Err $ format "error: unknown flag `{flag}`\n\n{help}"
       | expression.is_some!                  =
-        return Err $ "error: eval takes one expression; quote it".to_string!
+        break 'done Err $ "error: eval takes one expression; quote it".to_string!
       | _                                    =
         expression = Some $ flag.to_string!
         i += 1

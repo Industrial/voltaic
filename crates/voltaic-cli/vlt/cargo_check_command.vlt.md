@@ -42,7 +42,7 @@ kept, and the process exits with cargo's status.
 
 ```voltaic
 pub(crate) cargo_check_command : &[String] -> Result () String
-cargo_check_command args =
+cargo_check_command args = 'done
   parsed      = parse_cargo_check_args args
   cargo       = (cargo_path!).ok_or_else (-> "error: no cargo found. `voltaic cargo-check` runs `cargo check`, so it needs the Rust toolchain on PATH.".to_string!)
   here        = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
@@ -62,7 +62,7 @@ cargo_check_command args =
 
   | parsed.json =
     crate.diagnostics_json.show $ &crate.diagnostics_json.document_with (&diagnostics) "other" loose
-    | out.status.success! = return Ok ()
+    | out.status.success! = break 'done Ok ()
     std.process.exit $ out.status.code!.unwrap_or 1
 
   | not diagnostics.is_empty! =
@@ -143,10 +143,10 @@ compiler_message line here =
             source: source)
       | _                    =
         said = (text_at message "message").unwrap_or_default!
-        | said.starts_with "aborting due to" or said.ends_with "emitted" =
-          return None
-        rendered = (text_at message "rendered").unwrap_or_else (-> format "{level}: {said}\n")
-        Some $ Reported.Loose rendered
+        | said.starts_with "aborting due to" or said.ends_with "emitted" = None
+        | _                                                              =
+          rendered = (text_at message "rendered").unwrap_or_else (-> format "{level}: {said}\n")
+          Some $ Reported.Loose rendered
 ```
 
 The helpers read fields of cargo's JSON: a string, a number, whether a span is primary,
@@ -176,7 +176,7 @@ or under the current directory, and `shown` prints a path relative to it.
 
 ```voltaic
 pub(crate) resolve_rust : &str -> Option (&Path) -> &Path -> PathBuf
-resolve_rust file manifest here =
+resolve_rust file manifest here = 'done
   named = Path.new file
   | named.is_absolute! = named.to_path_buf!
   | _                  =
@@ -186,7 +186,7 @@ resolve_rust file manifest here =
         Some dir = it.next! else break
         candidate = dir.join named
         | candidate.is_file! =
-          return candidate
+          break 'done candidate
     here.join named
 
 mapped : &RustcMessage -> &Path -> &Path -> Option Diagnostic
@@ -198,14 +198,14 @@ mapped message generated here =
   ~voltaic_driver.remap_file message (&map) (&shown (&vlt) here) (&vlt_source)
 
 pub(crate) source_of : &str -> &Path -> &Path -> Option PathBuf
-source_of recorded generated here =
+source_of recorded generated here = 'done
   named = Path.new recorded
   it = generated.ancestors!.skip 1
   loop
     Some dir = it.next! else break
     candidate = dir.join named
     | candidate.is_file! =
-      return Some candidate
+      break 'done Some candidate
   candidate = here.join named
   | candidate.is_file! = Some candidate
   | _                  = None

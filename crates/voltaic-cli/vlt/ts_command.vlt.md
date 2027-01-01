@@ -65,7 +65,7 @@ pub(crate) data TsArgs
   pub(crate) json  bool
 
 pub(crate) parse_ts_args : &[String] -> Result TsArgs String
-parse_ts_args args =
+parse_ts_args args = 'done
   input : Option PathBuf = None
   out : Option PathBuf = None
   plain = false
@@ -88,7 +88,7 @@ parse_ts_args args =
         json = true
       | arg.as_str! is flag and flag.starts_with '-' =
         help = usage!
-        return Err $ format "error: unknown flag `{flag}`\n\n{help}"
+        break 'done Err $ format "error: unknown flag `{flag}`\n\n{help}"
       | arg.as_str! is path                          =
         input = Some $ PathBuf.from path
 

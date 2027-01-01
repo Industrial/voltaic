@@ -81,7 +81,7 @@ was asked for. `par` is the one hint there is, so any other name is refused.
 
 ```voltaic
 pub(crate) take_hints : &[String] -> Result (Vec String, bool) String
-take_hints args =
+take_hints args = 'done
   rest : Vec String = Vec.new!
   par = false
   i = 0
@@ -92,7 +92,7 @@ take_hints args =
     | args[i].as_str! is "--hints" =
       name = (args.get (i + 1)).ok_or_else (-> "error: --hints requires a name, as in `--hints par`".to_string!)
       | name.as_str! != "par" =
-        return Err $ format "error: unknown hint `{name}`; the one hint is `par`"
+        break 'done Err $ format "error: unknown hint `{name}`; the one hint is `par`"
       par = true
       i += 2
     | _                            =
@@ -127,7 +127,7 @@ or `--sidecars` asks for it. Sidecars are
 
 ```voltaic
 pub(crate) fmt_command : &[String] -> Result () String
-fmt_command args =
+fmt_command args = 'done
   parsed = parse_fmt_args args
   unformatted : Vec String = Vec.new!
   stale : Vec voltaic_diag.Diagnostic = Vec.new!
@@ -145,7 +145,7 @@ fmt_command args =
     _        = voltaic_driver.reassign $ &mut read
     shadows  = voltaic_driver.field_shadows $ &mut read
     | not shadows.is_empty! =
-      return Err $ crate.diagnostics_json.refuse (&voltaic_driver.refusals path (&text) shadows.as_slice!) parsed.plain parsed.json
+      break 'done Err $ crate.diagnostics_json.refuse (&voltaic_driver.refusals path (&text) shadows.as_slice!) parsed.plain parsed.json
 
     formatted =
       | voltaic_driver.is_literate path = format_literate $ &source
@@ -239,7 +239,7 @@ pub(crate) data FmtArgs
   pub(crate) json     bool
 
 pub(crate) parse_fmt_args : &[String] -> Result FmtArgs String
-parse_fmt_args args =
+parse_fmt_args args = 'done
   inputs   = Vec.new!
   check    = false
   plain    = false
@@ -260,7 +260,7 @@ parse_fmt_args args =
       json = true
     | arg.as_str! is flag and flag.starts_with '-' =
       help = usage!
-      return Err $ format "error: unknown flag `{flag}`\n\n{help}"
+      break 'done Err $ format "error: unknown flag `{flag}`\n\n{help}"
     | arg.as_str! is path                          = inputs.push (PathBuf.from path)
 
   | inputs.is_empty! =

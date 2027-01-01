@@ -1,11 +1,11 @@
-error[VLT0602]: `tx`, a linear `Transaction`, is still held at this `return`, so the path that returns here drops it
-  --> linear_return.vlt.md:22:5
+error[VLT0602]: `tx`, a linear `Transaction`, is still held at this `break`, so the path that leaves the block here drops it
+  --> linear_return.vlt.md:23:5
    |
-22 |     return 0
-   |     ^^^^^^^^
-  --> linear_return.vlt.md:20:3
+23 |     break 'done 0
+   |     ^^^^^^^^^^^^^
+  --> linear_return.vlt.md:21:3
    |
-20 |   tx = Transaction id: id
+21 |   tx = Transaction id: id
    |   ^^ `tx` is bound here
   = help: a value of a `@linear` type must be consumed on every path before the path leaves its scope: passed by value to a function that takes it, returned, or destructured by a pattern. Consume it on this path too, or return it so the caller takes the obligation over (#144).
 

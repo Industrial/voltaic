@@ -15,14 +15,14 @@ import syn.{ImplItem, Item}
 import voltaic_parser.ParseFailure
 
 pub build : &str -> &Path -> Result String usize
-build text path =
+build text path = 'done
   parsed = ~voltaic_driver.parse_at path text
   program =
     | parsed is Ok p                           = p
     | parsed is Err (ParseFailure.Lex e)       =
-      return Err e.span.0
+      break 'done Err e.span.0
     | parsed is Err (ParseFailure.Parse found) =
-      return Err $ (found.first!.map (e -> e.span.0)).unwrap_or 0
+      break 'done Err $ (found.first!.map (e -> e.span.0)).unwrap_or 0
   analysis = voltaic_driver.analyse_with (&mut program) path false
   | analysis.open.first! is Some open = Err open.span.0
   | _                                 =
@@ -66,13 +66,13 @@ compare original emitted =
   (missing, extra)
 
 pub refine : &syn.Item -> &syn.File -> Vec usize
-refine item emitted =
+refine item emitted = 'done
   | item is Item.Fn f   =
     it = emitted.items.iter!
     loop
       Some other = it.next! else break
       | other is Item.Fn g and g.sig.ident == f.sig.ident =
-        return statements (&f.sig) (&f.block) (&g.sig) $ &g.block
+        break 'done statements (&f.sig) (&f.block) (&g.sig) $ &g.block
 
     Vec.new!
   | item is Item.Impl i =
@@ -81,13 +81,13 @@ refine item emitted =
     loop
       Some other = it.next! else break
       | other is Item.Impl j and crate.impls.impl_header j == wanted =
-        return members i j
+        break 'done members i j
 
     Vec.new!
   | _                   = Vec.new!
 
 members : &syn.ItemImpl -> &syn.ItemImpl -> Vec usize
-members original emitted =
+members original emitted = 'done
   | original.items.len! != emitted.items.len! = Vec.new!
   | _                                         =
     out : Vec usize = Vec.new!
@@ -97,10 +97,10 @@ members original emitted =
       | pair.0 is ImplItem.Fn a and pair.1 is ImplItem.Fn b =
         found = statements (&a.sig) (&a.block) (&b.sig) $ &b.block
         | found.is_empty! and a.to_token_stream!.to_string! != b.to_token_stream!.to_string! =
-          return Vec.new!
+          break 'done Vec.new!
         out.extend found
       | _                                                   =
-        return Vec.new!
+        break 'done Vec.new!
     out
 
 statements : &syn.Signature -> &syn.Block -> &syn.Signature -> &syn.Block -> Vec usize

@@ -50,7 +50,7 @@ pub(crate) data Tally
 
 ```voltaic
 pub(crate) parse_gen_args : &[String] -> Result GenArgs String
-parse_gen_args args =
+parse_gen_args args = 'done
   paths : Vec PathBuf = Vec.new!
   workspace = false
   check = false
@@ -72,7 +72,7 @@ parse_gen_args args =
       json = true
     | arg.as_str! is flag and flag.starts_with '-' =
       help = usage!
-      return Err $ format "error: unknown flag `{flag}`\n\n{help}"
+      break 'done Err $ format "error: unknown flag `{flag}`\n\n{help}"
     | arg.as_str! is path                          = paths.push (PathBuf.from path)
   | workspace       =
     | not paths.is_empty! = Err $ "error: `gen --workspace` takes no paths; it finds the workspace above the current directory".to_string!
@@ -96,7 +96,7 @@ run before outputs are removed.
 
 ```voltaic
 pub(crate) gen_command : &[String] -> Result () String
-gen_command args =
+gen_command args = 'done
   parsed  = parse_gen_args args
   planned = jobs $ &parsed
   tally   = Tally.default!
@@ -130,7 +130,7 @@ gen_command args =
       target = job.out.join (voltaic_driver.replace_suffix (&rel) "rs")
       | job.src == job.out and target.is_file! and not (map_beside $ &target).is_file! =
         shown = target.display!.to_string!
-        return Err $ format "error: refusing to overwrite {shown}: it has no .rs.map beside it, so voltaic did not write it"
+        break 'done Err $ format "error: refusing to overwrite {shown}: it has no .rs.map beside it, so voltaic did not write it"
       label = shown_under (&source) $ job.base.as_deref!
       | voltaic_driver.emit_file_cached (&source) (&label) (&cache) (Some $ &Skeletons) is Err found = diagnostics.extend found
       | voltaic_driver.emit_file_cached (&source) (&label) (&cache) (Some $ &Skeletons) is Ok pair   =

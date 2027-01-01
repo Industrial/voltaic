@@ -74,8 +74,9 @@ pub(crate) data Checks
 
   send : &Self -> &Uri -> Option String -> ()
   send uri source =
-    Some sender = jobs.as_ref! else return ()
-    _sent = sender.send (Job uri: uri.clone! source: source)
+    | jobs.as_ref! is Some sender =
+      _sent = sender.send (Job uri: uri.clone! source: source)
+    | _                                = ()
 ```
 
 `Checks::start` opens the channel and spawns `work` with the outbox the server writes
@@ -145,7 +146,7 @@ work queue outbox debounce =
       loop
         Some one = each.next! else break
         one.pass.cancel!
-      return ()
+      break
     now = Instant.now!
     mut ready : Vec Waiting = Vec.new!
     mut held : Vec Waiting = Vec.new!

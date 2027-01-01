@@ -95,7 +95,7 @@ pub(crate) data LiftArgs
   pub(crate) json       bool
 
 pub(crate) parse_lift_args : &[String] -> Result LiftArgs String
-parse_lift_args args =
+parse_lift_args args = 'done
   input : Option PathBuf = None
   out : Option PathBuf = None
   check = false
@@ -124,7 +124,7 @@ parse_lift_args args =
         json = true
       | arg.as_str! is flag and flag.starts_with '-' =
         help = usage!
-        return Err $ format "error: unknown flag `{flag}`\n\n{help}"
+        break 'done Err $ format "error: unknown flag `{flag}`\n\n{help}"
       | arg.as_str! is path                          =
         input = Some $ PathBuf.from path
 

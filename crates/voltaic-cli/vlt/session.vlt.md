@@ -141,13 +141,13 @@ pub(crate) data Session
     out
 
   pub(crate) compile : &str -> Result (PathBuf, String) String
-  compile expression =
+  compile expression = 'done
     text     = it.source expression
     path     = dir.join "session.vlt"
     program  = (voltaic_parser.parse_source $ &text).map_err (failure -> it.told (diagnose (Path.new SHOWN) (&text) (&failure)))
     analysis = voltaic_driver.analyse_at (&mut program) (&path)
     | not analysis.open.is_empty! =
-      return Err $ it.told (voltaic_driver.refusals (Path.new SHOWN) (&text) analysis.open.as_slice!)
+      break 'done Err $ it.told (voltaic_driver.refusals (Path.new SHOWN) (&text) analysis.open.as_slice!)
     row = main_row $ &program
     hide_value $ &mut program
     scope   = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
@@ -161,49 +161,49 @@ pub(crate) data Session
     binary = built.0
     out    = built.1
     | out.status.success! =
-      return Ok (binary, row)
+      break 'done Ok (binary, row)
     stderr = String.from_utf8_lossy $ &out.stderr
     messages : Vec RustcMessage = ((stderr.lines!.filter_map RustcMessage.parse).filter (m -> m.path.ends_with "session.vrs")).collect!
     | messages.is_empty! =
       trimmed = stderr.trim_end!
-      return Err $ format "error: the session did not build:\n{trimmed}"
+      break 'done Err $ format "error: the session did not build:\n{trimmed}"
     diagnostics : Vec voltaic_diag.Diagnostic = ((messages.iter!.filter (m -> m.is_error!)).map (m -> remap m (&emitted.1) SHOWN (&text) (&vrs_shown) (&emitted.0))).collect!
     Err $ it.told diagnostics
 
   pub(crate) run_compiler : &Path -> Result (PathBuf, Output) String
   run_compiler vrs =
-    | &project is Some found_local =
-      return cargo_build (&dir) found_local
-    rustc       = (rustc_path!).ok_or_else (-> "error: no rustc found. `voltaic eval` compiles every input, so it needs the Rust toolchain on PATH.".to_string!)
-    binary      = dir.join "session"
-    incremental = format "incremental={(.display (dir.join "incremental"))}"
-    mut command = Command.new $ &rustc
-    command.args (["--edition", "2024", "--error-format=short", "--crate-name", "session", "-C", "opt-level=0", "-C", "debuginfo=0", "-C", "strip=debuginfo", "-A", "warnings", "-C"])
-    command.arg incremental
-    command.arg "-o"
-    command.arg (&binary)
-    command.arg vrs
-    out = command.output!.map_err (e -> format "error: cannot run rustc: {e}")
-    Ok (binary, out)
+    | &project is Some found_local = cargo_build (&dir) found_local
+    | _                                 =
+      rustc       = (rustc_path!).ok_or_else (-> "error: no rustc found. `voltaic eval` compiles every input, so it needs the Rust toolchain on PATH.".to_string!)
+      binary      = dir.join "session"
+      incremental = format "incremental={(.display (dir.join "incremental"))}"
+      mut command = Command.new $ &rustc
+      command.args (["--edition", "2024", "--error-format=short", "--crate-name", "session", "-C", "opt-level=0", "-C", "debuginfo=0", "-C", "strip=debuginfo", "-A", "warnings", "-C"])
+      command.arg incremental
+      command.arg "-o"
+      command.arg (&binary)
+      command.arg vrs
+      out = command.output!.map_err (e -> format "error: cannot run rustc: {e}")
+      Ok (binary, out)
 
   pub(crate) evaluate : &str -> Result Answer String
-  evaluate expression =
+  evaluate expression = 'done
     built  = it.compile expression
     report = dir.join "report"
     _gone  = (std.fs.remove_file $ &report).ok!
     status = ((Command.new $ &built.0).env "VOLTAIC_EVAL_REPORT" (&report)).status!
     ran    = status.map_err (e -> format "error: cannot run the compiled input: {e}")
     | not ran.success! =
-      return Err $ format "error: the input did not finish: {ran}"
+      break 'done Err $ format "error: the input did not finish: {ran}"
     text = (std.fs.read_to_string $ &report).map_err (e -> format "error: the input finished without reporting its value: {e}")
     (Answer.read (&text) built.1).ok_or_else (-> "error: the input's report is malformed".to_string!)
 
   pub(crate) define : &mut Self -> &str -> Result (Vec String) String
-  define definition =
+  define definition = 'done
     definitions.push definition.to_string!
     | it.compile "()" is Err message =
       _dropped = definitions.pop!
-      return Err message
+      break 'done Err message
     Ok $ judgements (&it.source "()") $ definition
 
   pub(crate) bind : &mut Self -> &str -> &str -> Result Answer String
@@ -386,14 +386,14 @@ pub(crate) data Options
   pub(crate) standalone bool
 
   pub(crate) take : &mut Self -> &[String] -> usize -> Result usize String
-  take args i =
+  take args i = 'done
     flag = args[i].as_str!
     | flag == "--no-project"                                           =
       standalone = true
-      return Ok 1
+      break 'done Ok 1
     | flag != "--load" and flag != "--session" and flag != "--project" =
-      return Ok 0
-    Some value = args.get (i + 1) else return Err $ format "error: `{flag}` needs a path"
+      break 'done Ok 0
+    Some value = args.get (i + 1) else break 'done Err $ format "error: `{flag}` needs a path"
     path = PathBuf.from value
     | flag == "--load"    = loads.push path
     | flag == "--session" =

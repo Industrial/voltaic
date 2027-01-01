@@ -140,14 +140,14 @@ signature_parts line =
   | _                                                      = Some (Head pad: pad.to_string! exported: exported.to_string! name: rest[0..end].to_string!)
 
 in_instance : &[&str] -> usize -> bool
-in_instance lines index =
+in_instance lines index = 'done
   it = (0..index).rev!
   loop
     Some back = it.next! else break
     line = lines[back]
     | line.trim!.is_empty! or line.starts_with ' ' or line.starts_with "--" or line.starts_with "#[" or line.starts_with '@' = ()
     | _                                                                                                                      =
-      return line.starts_with "instance " or line.starts_with "pub instance "
+      break 'done line.starts_with "instance " or line.starts_with "pub instance "
   false
 
 pub(crate) without_signature : &str -> usize -> String

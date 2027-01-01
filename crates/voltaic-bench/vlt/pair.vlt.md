@@ -24,12 +24,12 @@ pub data Pair
   pub r#rust   PathBuf
 
 pub pairs : &Path -> Vec Pair
-pairs root =
+pairs root = 'done
   dir = root.join "benchmarks/pairs"
   entries =
     | (std.fs.read_dir $ &dir) is Ok e  = e
     | (std.fs.read_dir $ &dir) is Err _ =
-      return Vec.new!
+      break 'done Vec.new!
   stems : Vec String = ((((entries.filter_map Result.ok).map (entry -> entry.path!)).filter (path -> voltaic_driver.is_voltaic path)).filter_map (path -> voltaic_driver.source_stem $ &path)).collect!
   stems.sort!
 
@@ -54,13 +54,13 @@ which is the function the pair is compared on.
 
 ```voltaic
 pub(crate) first_public_function : &str -> Option String
-first_public_function text =
+first_public_function text = 'done
   it = text.lines!
   loop
     Some line = it.next! else break
     | line.trim_start!.strip_prefix "pub fn " is Some rest =
       name : String = (rest.chars!.take_while (c -> c.is_alphanumeric! or *c == '_')).collect!
       | not name.is_empty! =
-        return Some name
+        break 'done Some name
   None
 ```

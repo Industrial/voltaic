@@ -82,7 +82,7 @@ because a fact can mean different things in each
 
 ```voltaic
 pub(crate) compare_sets : &[(String, Interface)] -> &[(String, Interface)] -> Result (Vec Finding) String
-compare_sets before after =
+compare_sets before after = 'done
   empty = Interface.default!
   files : Vec String = (before.iter!.map (p -> p.0.clone!)).collect!
   later = after.iter!
@@ -97,7 +97,7 @@ compare_sets before after =
     was = (before.iter!.find (p -> &p.0 == file)).map_or (&empty) (p -> &p.1)
     now = (after.iter!.find (p -> &p.0 == file)).map_or (&empty) (p -> &p.1)
     | was.version is Some old and now.version is Some new and old.0 != new.0 =
-      return Err $ format "error: {file} is interface {old.0}.{old.1} on one side and {new.0}.{new.1} on the other; there is no comparison across a migration, so regenerate both with this voltaic (`voltaic semver --base`)"
+      break 'done Err $ format "error: {file} is interface {old.0}.{old.1} on one side and {new.0}.{new.1} on the other; there is no comparison across a migration, so regenerate both with this voltaic (`voltaic semver --base`)"
     out.extend (compare_interfaces file was now)
   Ok out
 ```

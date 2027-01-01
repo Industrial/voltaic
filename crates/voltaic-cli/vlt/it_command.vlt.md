@@ -52,7 +52,7 @@ otherwise one at a time, keeping those that pass.
 
 ```voltaic
 it_one : &PathBuf -> &str -> bool -> Result (usize, Vec String) String
-it_one path source dry_run =
+it_one path source dry_run = 'done
   found = equations source
   left : Vec String = Vec.new!
   wanted : Vec usize = Vec.new!
@@ -78,7 +78,7 @@ it_one path source dry_run =
           name = found[*one].name.clone!
           left.push $ format "respelling `{name}` is refused: {why}"
     | allowed.is_empty! =
-      return Ok (0, left)
+      break 'done Ok (0, left)
     migrated = gated path source found $ allowed
     | not dry_run =
       (replace path (&migrated))?
@@ -228,13 +228,13 @@ named token =
   | _                                = false
 
 has_self : &[Token] -> usize -> usize -> bool
-has_self tokens from to =
+has_self tokens from to = 'done
   j = from
   loop
     | j >= to                      =
       break
     | ident_is (&tokens[j]) "self" =
-      return true
+      break 'done true
     j += 1
   false
 

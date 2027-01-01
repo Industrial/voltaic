@@ -1,0 +1,7 @@
+error[VLT0118]: `return` is removed in Voltaic 4
+  --> retired_return.vlt.md:11:5
+   |
+11 |     return 0
+   |     ^^^^^^
+  = help: a function's value is its last expression: write an early exit as a ladder row whose value is the result, `| e is Some x =` with the rest of the body under it and `| _ = v` after it, a value out of a loop as `break v`, and one from deeper as `break 'done v` out of the body labelled `f x = 'done`; `voltaic migrate --only return` rewrites the ones in tail position
+

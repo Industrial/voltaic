@@ -46,7 +46,7 @@ work tree, so a definition is hashed with the siblings it reaches on both sides.
 
 ```voltaic
 pub(crate) diff_command : &[String] -> Result () String
-diff_command args =
+diff_command args = 'done
   semantic = args.iter!.any (a -> a == "--semantic")
   json = args.iter!.any (a -> a == "--json")
   words : Vec String = Vec.new!
@@ -56,7 +56,7 @@ diff_command args =
     | arg == "--semantic" or arg == "--json" = ()
     | arg.starts_with '-'                    =
       help = usage!
-      return Err $ format "error: unknown flag `{arg}`\n\n{help}"
+      break 'done Err $ format "error: unknown flag `{arg}`\n\n{help}"
     | _                                      = words.push arg.clone!
   | not semantic    = Err $ "error: `voltaic diff` compares by meaning only: pass `--semantic <base>`; a textual diff is git's".to_string!
   | words.is_empty! = Err $ "error: `diff --semantic` needs the base revision to compare with".to_string!
@@ -93,13 +93,13 @@ the base or are new and untracked, sorted.
 
 ```voltaic
 narrowing : &Path -> &Path -> &[String] -> Result (Vec String) String
-narrowing root here named =
+narrowing root here named = 'done
   out = Vec.new!
   it = named.iter!
   loop
     Some one = it.next! else break
     full = (here.join one).canonicalize!.unwrap_or_else (_ -> here.join one)
-    Ok inside = full.strip_prefix root else return Err $ format "error: {one} is outside the repository"
+    Ok inside = full.strip_prefix root else break 'done Err $ format "error: {one} is outside the repository"
     out.push (inside.display!.to_string!)
   Ok out
 

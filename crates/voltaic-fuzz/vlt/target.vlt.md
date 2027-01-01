@@ -37,12 +37,12 @@ produced is entered as a scope for the length of the emit.
 
 ```voltaic
 pub emit_program : &[u8] -> ()
-emit_program bytes =
+emit_program bytes = 'done
   text = String.from_utf8_lossy bytes
   program =
     | (voltaic_parser.parse_source $ &text) is Ok p  = p
     | (voltaic_parser.parse_source $ &text) is Err _ =
-      return ()
+      break 'done
   analysis = voltaic_driver.analyse_with (&mut program) (std.path.Path.new "") false
   | not analysis.open.is_empty! = ()
   | _                           =

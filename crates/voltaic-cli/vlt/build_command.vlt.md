@@ -129,7 +129,7 @@ test "handles a name with no extension"
 
 ```voltaic
 pub(crate) parse_build_args : &[String] -> Result BuildArgs String
-parse_build_args args =
+parse_build_args args = 'done
   input : Option PathBuf = None
   output : Option PathBuf = None
   plain = false
@@ -164,16 +164,16 @@ parse_build_args args =
       i += 1
     | args[i].as_str! is "--kani-bound"                =
       asked : Option usize = ((args.get (i + 1)).and_then (n -> n.parse!.ok!)).filter (n -> *n > 0)
-      Some length = asked else return Err $ String.from "error: --kani-bound requires a length of at least 1, as in `--kani-bound 8`"
+      Some length = asked else break 'done Err $ String.from "error: --kani-bound requires a length of at least 1, as in `--kani-bound 8`"
       bound = length
       kani  = true
       i += 2
     | args[i].as_str! is flag and flag.starts_with '-' =
       help = usage!
-      return Err $ format "error: unknown flag `{flag}`\n\n{help}"
+      break 'done Err $ format "error: unknown flag `{flag}`\n\n{help}"
     | args[i].as_str! is path                          =
       | input.is_some! =
-        return Err $ format "error: unexpected second input `{path}`"
+        break 'done Err $ format "error: unexpected second input `{path}`"
       input = Some $ PathBuf.from path
       i += 1
   | input is Some resolved =

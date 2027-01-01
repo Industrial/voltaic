@@ -258,24 +258,24 @@ pub data Proxy
     | _                                               = Vec.new!
 
   event : &mut Self -> Value -> Vec Outgoing
-  event message =
+  event message = 'done
     name   = text_of (&message) "event"
     thread = (message.pointer "/body/threadId").and_then Value.as_i64
     | name == "stopped" and thread.is_some_and (t -> steps.contains_key (&t))                           =
-      return it.stopped (thread.unwrap_or 0) message
+      break 'done it.stopped (thread.unwrap_or 0) message
     | name == "continued" and thread.is_some_and (t -> (steps.get (&t)).is_some_and (s -> s.count > 0)) =
-      return Vec.new!
+      break 'done Vec.new!
     | name == "exited" or name == "terminated"                                                               = steps.clear!
     mut translated = message
     | name == "breakpoint" and translated.pointer_mut "/body/breakpoint" is Some breakpoint = it.breakpoint_back breakpoint
     vec $ Outgoing.ToClient translated
 
   stopped : &mut Self -> i64 -> Value -> Vec Outgoing
-  stopped thread message =
+  stopped thread message = 'done
     reason = ((message.pointer "/body/reason").and_then Value.as_str).unwrap_or ""
     | reason != "step"                          =
       steps.remove (&thread)
-      return vec $ Outgoing.ToClient message
+      break 'done vec $ Outgoing.ToClient message
     | steps.get_mut (&thread) is Some live =
       live.held = Some message
     arguments = object $ vec ("threadId", Value.from thread) ("startFrame", Value.from 0) ("levels", Value.from 1)

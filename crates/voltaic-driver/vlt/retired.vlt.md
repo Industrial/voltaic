@@ -16,7 +16,7 @@ in source order. Two kinds of spelling are found two ways:
 - the ones a token says alone are found in the lexer's tokens, string holes included,
   and nowhere inside a `rust` block or a macro's verbatim body, which are one token each:
   `::`, `:=`, `name! \->`, and the culled words `newtype`, `errors`,
-  `with`, `continue`, `union`, `static`, `unsafe`, `extern` outside a
+  `with`, `continue`, `return`, `union`, `static`, `unsafe`, `extern` outside a
   signature's export marker, a written `move` on a closure, a
   Rust-style `fn(…)` function type or `impl Fn(…)` and `dyn Fn(…)` closure type
   ([doc 139](<../../../docs/139 - Voltaic 4 Tokens.md>),
@@ -33,11 +33,12 @@ The culled words are lexed as names since #524–#527, so the scan reads them th
 exactly where the parser takes it for the 3.x construct, and `union = 1`, `x.with` or
 `fn = 2` are ordinary names.
 
-Six retired spellings are not refused here yet, because the compiler's own source and its
+Five retired spellings are not refused here yet, because the compiler's own source and its
 corpora still write them where the migrator cannot rewrite them alone: `instance` (#523,
-kept until #527 by doc 138's batch row), `return` (#526), a `mut` binding (#518), a
+kept until #527 by doc 138's batch row), a `mut` binding (#518), a
 written `const` (#521), `async` on a signature (#520) and `given` (#523), with a closure type written Rust's way in a
-bound, `F: FnOnce(A) -> B`, which `given`'s rewrite cannot yet respell. The retired `@!voltaic::propagate`, and a
+bound, `F: FnOnce(A) -> B`, which `given`'s rewrite cannot yet respell. `return` (#526) is
+refused since the compiler's crates stopped writing it. The retired `@!voltaic::propagate`, and a
 written `?` the compiler supplies itself, are refused after analysis, by
 [`lint`](lint.vlt.md)'s `propagation_refusals` (#513).
 
@@ -225,6 +226,7 @@ keyword_refusal word token before glued =
   | word == Keyword.Errors                                                                        = Some $ refusal "`errors` is retired: an error type is a `data`" "write `data ConfigError = Missing String \"missing key: {{0}}\"`, each variant ending in its message, and a conversion as `| Parse from std.num.ParseIntError \"…\"`. `voltaic migrate` respells it" token.span
   | word == Keyword.With                                                                          = Some $ refusal "`with` is retired" "a handler is `do h` with the block below it, and a callback bind `with v = o.map` is the lambda it stands for, `o.map (v -> …)`. `voltaic migrate` respells it" token.span
   | word == Keyword.Continue                                                                      = Some $ refusal "`continue` is removed in Voltaic 4" "put the rest of the loop body under the condition that lets it run, `| e is Some x =` and the rest indented below it; `voltaic migrate --only continue` does this, and a labelled block left by `break 'label` is the early exit that remains" token.span
+  | word == Keyword.Return                                                                        = Some $ refusal "`return` is removed in Voltaic 4" "a function's value is its last expression: write an early exit as a ladder row whose value is the result, `| e is Some x =` with the rest of the body under it and `| _ = v` after it, a value out of a loop as `break v`, and one from deeper as `break 'done v` out of the body labelled `f x = 'done`; `voltaic migrate --only return` rewrites the ones in tail position" token.span
   | word == Keyword.Union                                                                         = Some $ refusal "`union` is retired: Voltaic 4 writes it in a `rust` block" hatch token.span
   | word == Keyword.Static                                                                        = Some $ refusal "`static` is retired: Voltaic 4 writes it in a `rust` block" hatch token.span
   | word == Keyword.Unsafe                                                                        = Some $ refusal "`unsafe` is retired: Voltaic 4 writes it in a `rust` block" hatch token.span

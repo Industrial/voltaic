@@ -23,7 +23,7 @@ source map, writes both files, and answers their paths with the lint's diagnosti
 
 ```voltaic
 pub build : &BuildRequest -> Result BuildResponse String
-build request =
+build request = 'done
   path   = std.path.Path.new $ &request.path
   shown  = request.path.clone!
   raw    = (std.fs.read_to_string path).map_err (e -> std.format "cannot read {shown}: {e}")
@@ -32,7 +32,7 @@ build request =
   program =
     | (voltaic_parser.parse_source $ &source) is Ok parsed   = parsed
     | (voltaic_parser.parse_source $ &source) is Err failure =
-      return Ok (BuildResponse
+      break 'done Ok (BuildResponse
         schema: voltaic_diag.WIRE_SCHEMA
         ok: false
         output: None
@@ -122,7 +122,7 @@ answers `ok: false` with the parse diagnostics.
 
 ```voltaic
 pub format : &FormatRequest -> Result FormatResponse String
-format request =
+format request = 'done
   path   = std.path.Path.new $ &request.path
   shown  = request.path.clone!
   raw    = (std.fs.read_to_string path).map_err (e -> std.format "cannot read {shown}: {e}")
@@ -131,7 +131,7 @@ format request =
   program =
     | (voltaic_parser.parse_source $ &source) is Ok parsed   = parsed
     | (voltaic_parser.parse_source $ &source) is Err failure =
-      return Ok (FormatResponse
+      break 'done Ok (FormatResponse
         schema: voltaic_diag.WIRE_SCHEMA
         ok: false
         formatted: None

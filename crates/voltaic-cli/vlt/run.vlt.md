@@ -98,12 +98,12 @@ pub(crate) data Command
   pub(crate) state   State
 
   pub(crate) matches : &str -> bool
-  matches arg =
+  matches arg = 'done
     | name == "--help" =
-      return arg == "--help" or arg == "-h" or arg == "help"
+      break 'done arg == "--help" or arg == "-h" or arg == "help"
 
     | name == "--version" =
-      return arg == "--version" or arg == "-V"
+      break 'done arg == "--version" or arg == "-V"
     arg == name
 
   pub(crate) not_yet : Option String

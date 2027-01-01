@@ -73,19 +73,19 @@ a span.
 
 ```voltaic
 pub(crate) declaration : &Program -> Span -> Option Span
-declaration program at =
+declaration program at = 'done
   it = program.items.iter!
   loop
     Some item = it.next! else break
     | item is Item.Fn decl        =
       | decl.span == at =
-        return Some decl.name.span
+        break 'done Some decl.name.span
     | item is Item.Instance block =
       it1 = block.members.iter!
       loop
         Some member = it1.next! else break
         | member is ClassMember.Method decl and decl.span == at =
-          return Some decl.name.span
+          break 'done Some decl.name.span
     | _                           = ()
   None
 ```

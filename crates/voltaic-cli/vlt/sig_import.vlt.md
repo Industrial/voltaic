@@ -59,7 +59,7 @@ the standard library too, unless `--no-std` says not to (`default_std`).
 
 ```voltaic
 pub(crate) sig_import : &[String] -> Result () String
-sig_import args =
+sig_import args = 'done
   files : Vec PathBuf = Vec.new!
   out : Option PathBuf = None
   std_dir : Option PathBuf = None
@@ -73,7 +73,7 @@ sig_import args =
     arg = &args[index]
     | arg == "--out"      =
       | index + 1 >= args.len! =
-        return Err $ "error: `--out` needs the directory to write the signature files to".to_string!
+        break 'done Err $ "error: `--out` needs the directory to write the signature files to".to_string!
       out = Some $ PathBuf.from $ &args[index + 1]
       index += 2
     | arg == "--std"      =
@@ -89,7 +89,7 @@ sig_import args =
       plain = true
       index += 1
     | arg.starts_with '-' =
-      return Err $ format "error: unknown flag `{arg}` for `sig --import`"
+      break 'done Err $ format "error: unknown flag `{arg}` for `sig --import`"
     | _                   =
       files.push (PathBuf.from arg)
       index += 1
@@ -99,7 +99,7 @@ sig_import args =
     | &out is Some chosen = chosen.clone!
     | &root is Some at    = voltaic_driver.sigs_dir at
     | _                   =
-      return Err $ "error: no Cargo.lock above the current directory, so there is no target/ to cache signatures in; pass `--out <dir>`".to_string!
+      break 'done Err $ "error: no Cargo.lock above the current directory, so there is no target/ to cache signatures in; pass `--out <dir>`".to_string!
   ((std.fs.create_dir_all $ &target).map_err (e -> format "error: cannot create {(.display target)}: {e}"))?
   | std_only            =
     chosen =
@@ -577,7 +577,7 @@ method_rows path methods =
   rows
 
 positions_of : &Type -> Vec String
-positions_of for_ =
+positions_of for_ = 'done
   found = Vec.new!
   | for_ is Type.Slice inner and inner.as_ref! is Type.Generic n =
     found.push n.clone!
@@ -588,7 +588,7 @@ positions_of for_ =
         GenericArgs.AngleBracketed {
           args,
           ..
-        } = written.as_ref! else return found
+        } = written.as_ref! else break 'done found
         it = args.iter!
         loop
           Some arg = it.next! else break
@@ -682,17 +682,17 @@ equated_of generics variables placed =
   found
 
 item_equation : &GenericBound -> Option (&Type)
-item_equation bound =
+item_equation bound = 'done
   GenericBound.TraitBound {
     trait_,
     ..
-  } = bound else return None
+  } = bound else break 'done None
   | not (trait_.path.rsplit "::").next!.is_some_and (last -> last.ends_with "Iterator") = None
   | _                                                                                   =
     GenericArgs.AngleBracketed {
       constraints,
       ..
-    } = trait_.args.as_deref!? else return None
+    } = trait_.args.as_deref!? else break 'done None
     held = constraints.iter!.find (c -> c.name == "Item")
     | &held.binding is AssocItemConstraintKind.Equality (Term.Type ty) = Some ty
     | _                                                                = None
@@ -745,7 +745,7 @@ is_word : char -> bool
 is_word c = c.is_alphanumeric! or c == '_'
 
 pub(crate) shifted : &str -> usize -> Option String
-shifted text by =
+shifted text by = 'done
   present : Vec &str = (text.split (c -> not is_word c)).collect!
   mut table = Vec.new!
   at = 0
@@ -755,19 +755,19 @@ shifted text by =
     letter = &LETTERS[at..at + 1]
     | at + by < LETTERS.len!     = table.push (letter.to_string!, LETTERS[at + by..at + by + 1].to_string!)
     | present.contains (&letter) =
-      return None
+      break 'done None
     at += 1
   Some $ lettered text $ table.as_slice!
 
 pub(crate) is_scheme : &str -> bool
-is_scheme text =
+is_scheme text = 'done
   depth : i32 = 0
   previous    = ' '
   it = text.chars!
   loop
     Some c = it.next! else break
     | c == '>' and previous == '-' and depth == 0 =
-      return true
+      break 'done true
     | c == '>' and previous == '-'                = ()
     | c == '(' or c == '<' or c == '['            = depth += 1
     | c == ')' or c == ']' or c == '>'            = depth -= 1
@@ -791,13 +791,13 @@ is_deref : &Crate -> &rustdoc_types.Path -> bool
 is_deref krate named = (krate.paths.get (&named.id)).is_some_and (s -> s.path.join "::" == DEREF)
 
 deref_row : &Crate -> &rustdoc_types.Impl -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
-deref_row krate block placed own reached crate_name family =
+deref_row krate block placed own reached crate_name family = 'done
   it = block.items.iter!
   loop
     Some member_id = it.next! else break
     | krate.index.get member_id is Some member and &member.inner is ItemEnum.AssocType { type_, .. } and member.name.as_deref! == Some "Target" and type_ is Some ty =
       shown = map_type krate ty placed own reached crate_name family
-      return Some shown
+      break 'done Some shown
   None
 
 pub(crate) derefed : &[String] -> Vec String

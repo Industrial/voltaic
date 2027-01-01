@@ -1,4 +1,4 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
 hints : &str -> &Uri -> Range -> Vec<InlayHint> @ source owned, uri shared, within shared
-hash vh1:ac10c25d649876d2617181c94bf4404233b341ce7972608640fad1da255a4df3 hints
+hash vh1:d77ccfb3339c5347fcf5b0c703460864a9749d6ada9c5efbcb50b179d5ccb37b hints

@@ -44,12 +44,12 @@ pub(crate) data Project
 
 ```voltaic
 pub(crate) find_root : &Path -> Option PathBuf
-find_root start =
+find_root start = 'done
   at = Some start
   loop
     Some dir = at else break
     | (dir.join "Cargo.toml").is_file! =
-      return Some $ dir.to_path_buf!
+      break 'done Some $ dir.to_path_buf!
     at = dir.parent!
   None
 ```

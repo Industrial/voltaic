@@ -37,7 +37,7 @@ pub serve : &Connection -> Result () String
 serve connection = serve_with connection $ &serde_json.Value.Null
 
 pub serve_with : &Connection -> &serde_json.Value -> Result () String
-serve_with connection params =
+serve_with connection params = 'done
   documents   = Documents.new!
   evaluations = Evaluations.start connection.sender.clone! (Settings.read params)
   checks      = Checks.start connection.sender.clone! (Checks.debounce params)
@@ -47,12 +47,12 @@ serve_with connection params =
     | message is Message.Request request           =
       stopping = (connection.handle_shutdown (&request)).map_err (e -> e.to_string!)
       | stopping =
-        return Ok ()
+        break 'done Ok ()
       response = answer (&request) (&documents) $ &evaluations
       (connection.sender.send (Message.Response response)).map_err (e -> e.to_string!)
     | message is Message.Notification notification =
       | notification.method == "exit" =
-        return Err $ "exit without a prior shutdown".to_string!
+        break 'done Err $ "exit without a prior shutdown".to_string!
       saved (&notification) (&mut documents) $ &mut evaluations
       | absorb (&notification) (&mut documents) is Some uri = publish connection (&uri) $ &documents
       | absorb (&notification) (&mut documents) is None     = ()
@@ -240,19 +240,19 @@ declared item =
   | item is Item.Import _ or Item.Instance _ or Item.InlineRust _ or Item.Extern _ = None
 
 pub(crate) definition : &str -> &Uri -> Position -> Option GotoDefinitionResponse
-definition source uri at =
+definition source uri at = 'done
   | voltaic_parser.parse_source source is Ok program =
     offset = offset_of source at
-    | crate.dotted.dotted_definition (&program.items) source offset is Some named =
-      return Some $ GotoDefinitionResponse.Scalar (Location uri: uri.clone! range: (to_range source named))
-    wanted = word_at source offset
-    it = (&program.items).into_iter!
-    loop
-      Some item = it.next! else break
-      | declared item is Some pair and pair.1 == wanted =
-        at_item = item.span!
-        return Some $ GotoDefinitionResponse.Scalar (Location uri: uri.clone! range: (to_range source at_item))
-    None
+    | crate.dotted.dotted_definition (&program.items) source offset is Some named = Some $ GotoDefinitionResponse.Scalar (Location uri: uri.clone! range: (to_range source named))
+    | _                                                                           =
+      wanted = word_at source offset
+      it = (&program.items).into_iter!
+      loop
+        Some item = it.next! else break
+        | declared item is Some pair and pair.1 == wanted =
+          at_item = item.span!
+          break 'done Some $ GotoDefinitionResponse.Scalar (Location uri: uri.clone! range: (to_range source at_item))
+      None
   | _                                                = None
 ```
 
@@ -375,8 +375,10 @@ pub(crate) data Documents
       raw.insert uri.clone! text.clone!
       shown = voltaic_driver.voltaic_text (&path_of (&uri)) text
       open.insert uri shown
-      return ()
-    open.insert uri text
+      ()
+    | _                                            =
+      open.insert uri text
+      ()
 
   pub(crate) close : &mut Self -> &Uri -> ()
   close uri =
@@ -385,9 +387,10 @@ pub(crate) data Documents
 
   pub(crate) in_prose : &Self -> &Uri -> u32 -> bool
   in_prose uri line =
-    Some text = raw.get uri else return false
-    blocks = voltaic_driver.code_blocks $ text.as_str!
-    not blocks.iter!.any (b -> (u32.try_from b.0).ok!.unwrap_or u32.MAX <= line and line < (u32.try_from b.1).ok!.unwrap_or u32.MAX)
+    | raw.get uri is Some text =
+      blocks = voltaic_driver.code_blocks $ text.as_str!
+      not blocks.iter!.any (b -> (u32.try_from b.0).ok!.unwrap_or u32.MAX <= line and line < (u32.try_from b.1).ok!.unwrap_or u32.MAX)
+    | _                             = false
 
   pub(crate) text : &Uri -> Option (&str)
   text uri = (open.get uri).map String.as_str
@@ -470,7 +473,7 @@ hover source at =
   | _                                                = None
 
 pub(crate) innermost : &[Item] -> usize -> Option (&'static str, String, (usize, usize))
-innermost items offset =
+innermost items offset = 'done
   best : Option (&'static str, String, (usize, usize)) = None
   it = items.into_iter!
   loop
@@ -479,7 +482,7 @@ innermost items offset =
     | offset < span.0 or offset > span.1 = ()
     | _                                  =
       | item is Item.Module decl and decl.items.as_ref! is Some inner and innermost inner offset is Some deeper =
-        return Some deeper
+        break 'done Some deeper
 
       | declared item is Some pair =
         best = Some (pair.0, pair.1, span)
@@ -491,7 +494,7 @@ positions, which count UTF-16 units within a line.
 
 ```voltaic
 pub(crate) offset_of : &str -> Position -> usize
-offset_of source at =
+offset_of source at = 'done
   wanted_line = at.line : u32
   offset      = 0 : usize
   it = (source.split_inclusive '\n').enumerate!
@@ -512,7 +515,7 @@ offset_of source at =
           break
         units += (u32.try_from $ char.len_utf16 ch).ok!.unwrap_or u32.MAX
         within += ch.len_utf8!
-      return offset + within
+      break 'done offset + within
     offset += text.len!
   source.len!
 
@@ -569,11 +572,11 @@ none.
 
 ```voltaic
 pub(crate) semantic_tokens : &str -> SemanticTokensResult
-semantic_tokens source =
+semantic_tokens source = 'done
   tokens =
     | voltaic_lexer.lex source is Ok lexed = voltaic_parser.contextual_keywords $ &lexed
     | voltaic_lexer.lex source is Err _    =
-      return SemanticTokensResult.Tokens (SemanticTokens result_id: None r#data: Vec.new!)
+      break 'done SemanticTokensResult.Tokens (SemanticTokens result_id: None r#data: Vec.new!)
 
   fields = field_spans source
   collected : Vec SemanticToken = Vec.new!
@@ -629,11 +632,11 @@ an inline module and an `extern` block nested under it.
 
 ```voltaic
 pub(crate) symbols : &str -> DocumentSymbolResponse
-symbols source =
+symbols source = 'done
   program =
     | voltaic_parser.parse_source source is Ok parsed = parsed
     | voltaic_parser.parse_source source is Err _     =
-      return DocumentSymbolResponse.Nested $ Vec.new!
+      break 'done DocumentSymbolResponse.Nested $ Vec.new!
   found : Vec DocumentSymbol = (program.items.iter!.map (item -> symbol_of item source)).collect!
   DocumentSymbolResponse.Nested found
 
@@ -702,9 +705,8 @@ formatting_of documents uri =
 
 pub(crate) tokens_of : &Documents -> &Uri -> SemanticTokensResult
 tokens_of documents uri =
-  | voltaic_driver.is_literate $ &path_of uri =
-    return SemanticTokensResult.Tokens (SemanticTokens result_id: None r#data: Vec.new!)
-  semantic_tokens $ (documents.text uri).unwrap_or_default!
+  | voltaic_driver.is_literate $ &path_of uri = SemanticTokensResult.Tokens (SemanticTokens result_id: None r#data: Vec.new!)
+  | _                                         = semantic_tokens $ (documents.text uri).unwrap_or_default!
 ```
 
 `local_hover` shows `name : type` for a local or parameter under the cursor, once its

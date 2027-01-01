@@ -94,7 +94,7 @@ test "a signature opens a block"
 
 ```voltaic
 pub(crate) parse_repl_args : &[String] -> Result Options String
-parse_repl_args args =
+parse_repl_args args = 'done
   mut options = Options.new!
   i           = 0
   loop
@@ -103,7 +103,7 @@ parse_repl_args args =
     taken = options.take args i
     | taken == 0 =
       help = usage!
-      return Err $ format "error: repl takes no argument `{(args[i])}`\n\n{help}"
+      break 'done Err $ format "error: repl takes no argument `{(args[i])}`\n\n{help}"
     i += taken
   Ok options
 

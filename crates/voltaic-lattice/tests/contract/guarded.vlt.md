@@ -8,9 +8,10 @@ data Port u16 where it.0 >= 1
 
 Port.parse : &str -> Option Port
 Port.parse text =
-  Ok n = text.parse! else return None
-  | n >= 1 = Some $ Port n
-  | _      = None
+  | text.parse! is Ok n =
+    | n >= 1 = Some $ Port n
+    | _      = None
+  | _                   = None
 
 serve : &str -> u16
 serve text =

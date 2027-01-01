@@ -12,7 +12,7 @@ import serde_json.Value
 import crate.run.usage
 
 pub(crate) new_command : &[String] -> Result () String
-new_command raw =
+new_command raw = 'done
   json = raw.iter!.any (a -> a == "--json")
   plain = raw.iter!.any (a -> a == "--plain")
   args : Vec String = (raw.iter!.filter (a -> a.as_str! != "--json" and a.as_str! != "--plain")).cloned!.collect!
@@ -37,10 +37,10 @@ new_command raw =
               path             = root.join relative
               written          = path.display!.to_string!
               | path.parent! is Some parent and (std.fs.create_dir_all parent).is_err! =
-                return Err $ format "error: cannot create the directory of {written}"
+                break 'done Err $ format "error: cannot create the directory of {written}"
               filled = ((text.replace "{{{{name}}}}" name).replace "{{{{voltaic_version}}}}" version).replace "{{{{program}}}}" program
               | std.fs.write (&path) filled is Err e =
-                return Err $ format "error: cannot write {written}: {e}"
+                break 'done Err $ format "error: cannot write {written}: {e}"
             | json =
               files : Vec Value = ((template plain).iter!.map (f -> Value.String $ f.0.to_string!)).collect!
               crate.diagnostics_json.show $ &crate.diagnostics_json.answer Vec.new! (vec ("created", Value.String $ shown.clone!) ("files", Value.Array files))

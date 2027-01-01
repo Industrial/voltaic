@@ -155,7 +155,7 @@ applies edits, formats, and compares the generated Rust as `--members` does.
 
 ```voltaic
 receivers_data : &PathBuf -> &str -> bool -> Result (usize, Vec String) String
-receivers_data path source dry_run =
+receivers_data path source dry_run = 'done
   found = pieces source
   left : Vec String = Vec.new!
   wanted : Vec usize = Vec.new!
@@ -195,7 +195,7 @@ receivers_data path source dry_run =
           count += 1
         | gated path source (&other) is Err why = left.push $ format "`{name}`: respelling is refused: {why}"
     | chosen.is_empty! =
-      return Ok (0, left)
+      break 'done Ok (0, left)
     migrated = gated path source $ chosen
     | not dry_run =
       (replace path (&migrated))?
@@ -356,13 +356,13 @@ equals tokens from =
   depth = 0
   loop
     | j >= tokens.len! or ends_line (&tokens[j])    =
-      return 0
+      break 0
     | opens $ &tokens[j]                            =
       depth += 1
     | closes $ &tokens[j]                           =
       depth -= 1
     | tokens[j].kind == TokenKind.Eq and depth == 0 =
-      return j
+      break j
     j += 1
 
 pub(crate) ident_is : &Token -> &str -> bool
@@ -398,13 +398,13 @@ body_end heads at region =
   | _                               = region
 
 bound_elsewhere : &[Token] -> usize -> usize -> &str -> usize -> bool
-bound_elsewhere tokens from to word skip =
+bound_elsewhere tokens from to word skip = 'done
   j = from
   loop
     | j >= to                                                                                          =
       break
     | j != skip and ident_is (&tokens[j]) word and not (j > 0 and tokens[j - 1].kind == TokenKind.Dot) =
-      return true
+      break 'done true
     j += 1
   false
 
@@ -421,7 +421,7 @@ line.
 
 ```voltaic
 ref_piece : &str -> &[Token] -> &Sig -> &[usize] -> usize -> Piece
-ref_piece source tokens sig heads region =
+ref_piece source tokens sig heads region = 'done
   nargs = sig.chunks.len! - 1
   short : Vec (usize, usize, String) = Vec.new!
   plain : Vec (usize, usize, String) = Vec.new!
@@ -438,12 +438,12 @@ ref_piece source tokens sig heads region =
     params   = units tokens (*head + 1) q
     explicit = params.len! == nargs
     | not explicit and params.len! + 1 != nargs =
-      return refused (&sig.name) $ String.from "the parameters do not match the signature"
+      break 'done refused (&sig.name) $ String.from "the parameters do not match the signature"
     mut skip = tokens.len!
     | explicit =
       u = params[sig.recv]
       | u.1 - u.0 != 1 or not (ident_is (&tokens[u.0]) "self" or ident_is (&tokens[u.0]) "it" or ident_is (&tokens[u.0]) "_") =
-        return refused (&sig.name) $ String.from "the receiver is named otherwise"
+        break 'done refused (&sig.name) $ String.from "the receiver is named otherwise"
       skip = u.0
       stop =
         | sig.recv + 1 < params.len! = tokens[params[sig.recv + 1].0].span.0
@@ -469,7 +469,7 @@ ref_piece source tokens sig heads region =
         plain.extend found
       j += 1
     | used and bound_elsewhere tokens (*head + 1) end "it" skip and not (explicit and ident_is (&tokens[skip]) "it") =
-      return refused (&sig.name) $ String.from "`it` is already bound"
+      break 'done refused (&sig.name) $ String.from "`it` is already bound"
     at += 1
   Piece name: sig.name.clone! short: short plain: plain why: None
 
@@ -485,7 +485,7 @@ a local would hide, which `hides` checks.
 
 ```voltaic
 owned_piece : &str -> &[Token] -> usize -> &Sig -> &[usize] -> usize -> Piece
-owned_piece source tokens from sig heads region =
+owned_piece source tokens from sig heads region = 'done
   nargs  = sig.chunks.len! - 1
   indent = column source tokens[from].span.0
   | sig.public  = refused (&sig.name) $ String.from "an owned receiver on a pub member stays"
@@ -545,13 +545,13 @@ owned_piece source tokens from sig heads region =
           params   = units tokens (*head + 1) q
           explicit = params.len! == nargs
           | not explicit and params.len! + 1 != nargs =
-            return refused (&sig.name) $ String.from "the parameters do not match the signature"
+            break 'done refused (&sig.name) $ String.from "the parameters do not match the signature"
           mut skip = tokens.len!
           receiver = format "(it {ty})"
           | explicit =
             u = params[sig.recv]
             | u.1 - u.0 != 1 or not (ident_is (&tokens[u.0]) "self" or ident_is (&tokens[u.0]) "it") =
-              return refused (&sig.name) $ String.from "the receiver is named otherwise"
+              break 'done refused (&sig.name) $ String.from "the receiver is named otherwise"
             skip = u.0
             local.push (tokens[u.0].span.0 - begin, tokens[u.0].span.1 - begin, receiver)
           | _        =
@@ -573,9 +573,9 @@ owned_piece source tokens from sig heads region =
                 local.push (one.0 - begin, one.1 - begin, one.2.clone!)
             j += 1
           | not explicit and hides tokens (*head + 1) q fields                                                    =
-            return refused (&sig.name) $ String.from "a parameter hides a field"
+            break 'done refused (&sig.name) $ String.from "a parameter hides a field"
           | bound_elsewhere tokens (*head + 1) end "it" skip and not (explicit and ident_is (&tokens[skip]) "it") =
-            return refused (&sig.name) $ String.from "`it` is already bound"
+            break 'done refused (&sig.name) $ String.from "`it` is already bound"
           at += 1
         text  = splice (&source[begin..region_at]) local
         moved = String.from "\n"
@@ -589,13 +589,13 @@ owned_piece source tokens from sig heads region =
         Piece name: sig.name.clone! short: edits.clone! plain: edits why: None
 
 hides : &[Token] -> usize -> usize -> &[String] -> bool
-hides tokens from to fields =
+hides tokens from to fields = 'done
   j = from
   loop
     | j >= to                                                                    =
       break
     | &tokens[j].kind is TokenKind.Ident word and fields.contains (&word.clone!) =
-      return true
+      break 'done true
     j += 1
   false
 ```

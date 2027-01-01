@@ -75,7 +75,7 @@ expr_hatch text indent =
   out
 
 pub has_comment : &str -> bool
-has_comment text =
+has_comment text = 'done
   chars : Vec char = text.chars!.collect!
   count = chars.len!
   i = 0
@@ -90,7 +90,7 @@ has_comment text =
       | c == '"'                                                                                     =
         quoted = not quoted
       | not quoted and c == '/' and i + 1 < count and (chars[i + 1] == '/' or chars[i + 1] == '*')   =
-        return true
+        break 'done true
       | not quoted and c == '\'' and i + 2 < count and chars[i + 2] == '\''                          =
         i += 2
       | not quoted and c == '\'' and i + 3 < count and chars[i + 1] == '\\' and chars[i + 3] == '\'' =
@@ -112,12 +112,12 @@ gap_comments text indent =
   out
 
 pub gap_is_plain : &str -> bool
-gap_is_plain text =
+gap_is_plain text = 'done
   it = text.lines!
   loop
     Some line = it.next! else break
     held = line.trim!
-    | not held.is_empty! and not (held.starts_with "//" and not held.starts_with "///" and not held.starts_with "//!") = return false
+    | not held.is_empty! and not (held.starts_with "//" and not held.starts_with "///" and not held.starts_with "//!") = break 'done false
   true
 
 pub shorten : &impl std.fmt.Display -> String
