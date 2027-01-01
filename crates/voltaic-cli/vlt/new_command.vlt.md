@@ -30,33 +30,28 @@ new_command raw =
           | _                   =
             version = env "CARGO_PKG_VERSION"
             program = (template plain)[3].0
-            refused : Option String = None
-            it = (template plain).into_iter!
-            loop
-              Some file = it.next! else break
-              (relative, text) = file
-              path             = root.join relative
-              written          = path.display!.to_string!
-              | path.parent! is Some parent and (std.fs.create_dir_all parent).is_err! =
-                refused = Some $ format "error: cannot create the directory of {written}"
-                break
-              | _                                                                      =
-                filled = ((text.replace "{{{{name}}}}" name).replace "{{{{voltaic_version}}}}" version).replace "{{{{program}}}}" program
-                | std.fs.write (&path) filled is Err e =
-                  refused = Some $ format "error: cannot write {written}: {e}"
-                  break
-            | refused is Some message = Err message
-            | json                    =
+            ((template plain).into_iter!.try_for_each (file -> write_template root file.0 file.1 name version program))?
+            | json =
               files : Vec Value = ((template plain).iter!.map (f -> Value.String $ f.0.to_string!)).collect!
               crate.diagnostics_json.show $ &crate.diagnostics_json.answer Vec.new! (vec ("created", Value.String $ shown.clone!) ("files", Value.Array files))
               Ok ()
-            | _                       =
+            | _    =
               print "created {shown}; run it with: cd {shown} && cargo run"
               Ok ()
         | _                                                      = Err $ format "error: cannot name a project after {shown}"
   | _                          =
     help = usage!
     Err $ format "error: new needs a directory\n\n{help}"
+
+write_template : &Path -> &str -> &str -> &str -> &str -> &str -> Result () String
+write_template root relative text name version program =
+  path    = root.join relative
+  written = path.display!.to_string!
+  | path.parent! is Some parent and (std.fs.create_dir_all parent).is_err! = Err $ format "error: cannot create the directory of {written}"
+  | _                                                                      =
+    filled = ((text.replace "{{{{name}}}}" name).replace "{{{{voltaic_version}}}}" version).replace "{{{{program}}}}" program
+    | std.fs.write (&path) filled is Err e = Err $ format "error: cannot write {written}: {e}"
+    | _                                    = Ok ()
 ```
 
 `template` is the five files, `occupied` is true for a file or a directory with

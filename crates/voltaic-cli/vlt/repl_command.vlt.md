@@ -95,20 +95,20 @@ test "a signature opens a block"
 ```voltaic
 pub(crate) parse_repl_args : &[String] -> Result Options String
 parse_repl_args args =
-  refused : Option String = None
   mut options = Options.new!
-  i = 0
-  loop
-    | not (i < args.len!) =
-      break
-    taken = options.take args i
-    | taken == 0 =
-      help    = usage!
-      refused = Some $ format "error: repl takes no argument `{(args[i])}`\n\n{help}"
-      break
-    | _          = i += taken
-  | refused is Some message = Err message
-  | _                       = Ok options
+  (repl_args_from args $ &mut options)?
+  Ok options
+
+repl_args_from : &[String] -> &mut Options -> Result () String
+repl_args_from args options =
+  | args is [arg, rest @ ..] =
+    taken = options.take args 0
+    | taken == 0                             =
+      help = usage!
+      Err $ format "error: repl takes no argument `{arg}`\n\n{help}"
+    | taken == 2 and rest is [_, after @ ..] = repl_args_from after options
+    | _                                      = repl_args_from rest options
+  | _                        = Ok ()
 
 test "repl takes its flags and nothing else"
   args   = ["--load".to_string!, "a.vlt".to_string!]

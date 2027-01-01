@@ -54,21 +54,11 @@ bounds_on generics name =
 
 pub(crate) closure_of : &[GenericBound] -> Option (&GenericArgs)
 closure_of bounds =
-  found = None
-  clash = false
-  it = bounds.iter!
-  loop
-    Some bound = it.next! else break
-    | bound is GenericBound.TraitBound { trait_, .. } =
-      | not CLOSURES.contains (&(trait_.path.rsplit "::").next!.unwrap_or "") = ()
-      | found.is_some!                                                        =
-        clash = true
-        break
-      | _                                                                     =
-        found = trait_.args.as_deref!
-        ()
-  | clash = None
-  | _     = found
+  called : Vec (Option (&GenericArgs)) = (bounds.iter!.filter_map (bound ->
+    | bound is GenericBound.TraitBound { trait_, .. } and CLOSURES.contains (&(trait_.path.rsplit "::").next!.unwrap_or "") = Some trait_.args.as_deref!
+    | _                                                                                                                     = None)).collect!
+  | called.split_last! is Some (last, before) and not before.iter!.any (args -> args.is_some!) = *last
+  | _                                                                                          = None
 
 pub(crate) arrow_text : &Crate -> &GenericArgs -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 arrow_text krate called variables own reached crate_name family =

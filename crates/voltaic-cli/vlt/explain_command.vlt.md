@@ -27,43 +27,40 @@ pub(crate) data ExplainArgs
 
 pub(crate) parse_explain_args : &[String] -> Result ExplainArgs String
 parse_explain_args args =
-  name : Option String = None
-  inputs = Vec.new!
-  json = false
-  all = false
-  refused : Option String = None
-  it = args.iter!
-  loop
-    Some arg = it.next! else break
-    | arg == "--json"                                   =
-      json = true
-    | arg == "--all"                                    =
-      all = true
-    | all and name.is_none! and not arg.starts_with '-' =
-      name = Some $ String.new!
-      inputs.push (PathBuf.from arg)
-    | arg.starts_with '-'                               =
-      help    = usage!
-      refused = Some $ format "error: unknown flag `{arg}`\n\n{help}"
-      break
-    | name.is_none!                                     =
-      name = Some $ arg.clone!
-    | _                                                 = inputs.push (PathBuf.from arg)
-  | refused is Some message = Err message
-  | _                       =
-    | all and name.is_none!                                                                                        =
-      name = Some $ String.new!
-    | not all and inputs.is_empty! and name.as_ref!.is_some_and (n -> n.ends_with ".vlt" or n.ends_with ".vlt.md") =
-      inputs.push (PathBuf.from $ name.clone!.unwrap_or_default!)
-      name = Some $ String.new!
-      all  = true
+  mut parsed           = ExplainArgs name: String.new! inputs: Vec.new! json: false all: false
+  name : Option String = (args.iter!.try_fold None (held arg -> explain_arg arg held $ &mut parsed))?
+  | parsed.all and name.is_none!                                                                                               =
+    name = Some $ String.new!
+  | not parsed.all and parsed.inputs.is_empty! and name.as_ref!.is_some_and (n -> n.ends_with ".vlt" or n.ends_with ".vlt.md") =
+    parsed.inputs.push (PathBuf.from $ name.clone!.unwrap_or_default!)
+    name = Some $ String.new!
+    parsed.all = true
 
-    | name is Some named =
-      | inputs.is_empty! = inputs.push (PathBuf.from ".")
-      Ok (ExplainArgs name: named inputs: inputs json: json all: all)
-    | _                  =
-      help = usage!
-      Err $ format "error: explain needs the name of a function\n\n{help}"
+  | name is Some named =
+    | parsed.inputs.is_empty! = parsed.inputs.push (PathBuf.from ".")
+    Ok (ExplainArgs name: named ...parsed)
+  | _                  =
+    help = usage!
+    Err $ format "error: explain needs the name of a function\n\n{help}"
+
+explain_arg : &String -> Option String -> &mut ExplainArgs -> Result (Option String) String
+explain_arg arg name parsed =
+  | arg == "--json"                                          =
+    parsed.json = true
+    Ok name
+  | arg == "--all"                                           =
+    parsed.all = true
+    Ok name
+  | parsed.all and name.is_none! and not arg.starts_with '-' =
+    parsed.inputs.push (PathBuf.from arg)
+    Ok $ Some String.new!
+  | arg.starts_with '-'                                      =
+    help = usage!
+    Err $ format "error: unknown flag `{arg}`\n\n{help}"
+  | name.is_none!                                            = Ok $ Some arg.clone!
+  | _                                                        =
+    parsed.inputs.push (PathBuf.from arg)
+    Ok name
 ```
 
 `explain_command` gathers the sources under the inputs, builds each one's skeleton, and

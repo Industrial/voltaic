@@ -20,13 +20,7 @@ voltaic-bench/vlt/ir.vlt.md	module_ir	diverge
 voltaic-bench/vlt/ir.vlt.md	renamed_after	diverge
 voltaic-cli/vlt/base_tree.vlt.md	collect_sources	diverge
 voltaic-cli/vlt/base_tree.vlt.md	sources_under	diverge
-voltaic-cli/vlt/build_command.vlt.md	build_command	diverge
-voltaic-cli/vlt/build_command.vlt.md	parse_build_args	diverge
 voltaic-cli/vlt/check_watch.vlt.md	check_watch	diverge
-voltaic-cli/vlt/eval_command.vlt.md	eval_command	diverge
-voltaic-cli/vlt/eval_command.vlt.md	parse_eval_args	diverge
-voltaic-cli/vlt/fmt_command.vlt.md	check_command	diverge
-voltaic-cli/vlt/fmt_command.vlt.md	take_hints	diverge
 voltaic-cli/vlt/hash_command.vlt.md	gather	diverge
 voltaic-cli/vlt/hash_command.vlt.md	hash_command	diverge
 voltaic-cli/vlt/imports_command.vlt.md	imports_command	diverge
@@ -34,7 +28,6 @@ voltaic-cli/vlt/imports_command.vlt.md	thinned	diverge
 voltaic-cli/vlt/interface.vlt.md	interface_set	diverge
 voltaic-cli/vlt/interface.vlt.md	walk	diverge
 voltaic-cli/vlt/it_command.vlt.md	equations	diverge
-voltaic-cli/vlt/it_command.vlt.md	has_self	diverge
 voltaic-cli/vlt/it_command.vlt.md	head_at	diverge
 voltaic-cli/vlt/it_command.vlt.md	it_command	diverge
 voltaic-cli/vlt/it_command.vlt.md	it_one	diverge
@@ -48,8 +41,6 @@ voltaic-cli/vlt/migrate_command.vlt.md	spliced	diverge
 voltaic-cli/vlt/migrate_command.vlt.md	unheader_files	diverge
 voltaic-cli/vlt/migrate_command.vlt.md	unheader_one	diverge
 voltaic-cli/vlt/migrate_command.vlt.md	walk_into	diverge
-voltaic-cli/vlt/project.vlt.md	choose	diverge
-voltaic-cli/vlt/project.vlt.md	find_root	diverge
 voltaic-cli/vlt/receivers_command.vlt.md	bound_elsewhere	diverge
 voltaic-cli/vlt/receivers_command.vlt.md	class_edits	diverge
 voltaic-cli/vlt/receivers_command.vlt.md	classes_pass	diverge
@@ -81,7 +72,6 @@ voltaic-cli/vlt/refactor_move.vlt.md	moved	diverge
 voltaic-cli/vlt/refactor_move.vlt.md	moved_hashes	diverge
 voltaic-cli/vlt/refactor_move.vlt.md	with_imports	diverge
 voltaic-cli/vlt/refactor_move.vlt.md	without_empty_blocks	diverge
-voltaic-cli/vlt/repl_command.vlt.md	parse_repl_args	diverge
 voltaic-cli/vlt/repl_command.vlt.md	repl_command	diverge
 voltaic-cli/vlt/semver_command.vlt.md	parse_semver_args	diverge
 voltaic-cli/vlt/semver_command.vlt.md	semver_command	diverge
@@ -107,7 +97,6 @@ voltaic-cli/vlt/sig_command.vlt.md	deny_gate	diverge
 voltaic-cli/vlt/sig_command.vlt.md	gather	diverge
 voltaic-cli/vlt/sig_command.vlt.md	listed_one	panic
 voltaic-cli/vlt/sig_command.vlt.md	listing	panic
-voltaic-cli/vlt/sig_command.vlt.md	parse_sig_args	diverge
 voltaic-cli/vlt/sig_command.vlt.md	report	panic
 voltaic-cli/vlt/sig_command.vlt.md	sig_command	diverge
 voltaic-cli/vlt/sig_command.vlt.md	sig_command	panic

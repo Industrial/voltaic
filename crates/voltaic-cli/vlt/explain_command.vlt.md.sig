@@ -1,7 +1,8 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-parse_explain_args : &[String] -> Result<ExplainArgs, String> ! fail String + mut all + mut json + mut name + mut refused @ args shared
-explain_command : &[String] -> Result<(), String> ! fail String + io + mut all + mut json + mut name + mut refused @ args shared
+parse_explain_args : &[String] -> Result<ExplainArgs, String> ! fail String + mut name + mut parsed @ args shared
+explain_arg : &String -> Option<String> -> &mut ExplainArgs -> Result<Option<String>, String> ! fail String + mut parsed @ arg shared, name owned, parsed unique
+explain_command : &[String] -> Result<(), String> ! fail String + io + mut name + mut parsed @ args shared
 unread_notes : &PathBuf -> Vec<String> ! io @ file shared
 named : &Value -> &str -> bool @ function shared, name shared
 skeleton_file : &PathBuf -> bool -> Result<Option<Value>, String> ! fail String + io @ file owned, explicit shared
@@ -18,8 +19,8 @@ Skeletons.names method
 Skeletons.artifact method
 instance voltaic_driver::Artifact Skeletons
 hash vh1:820a926898924f7afde5a4bc26e3a5a137883db06bf461aa875a3dfdeefd635e ExplainArgs
-hash vh1:317ec4238e298ee7bcc71e267ad93e3c0be423cf794aac6f37e5e08107edae18 parse_explain_args
-hash vh1:79cdfe9f58f2ce4c9b972c38a584b274f6a9e4fd10e5c3c19b7540849eb8c381 explain_command
+hash vh1:bd2c1092ab20a78c2b974edf74f1a11fceb36809de0db252df60a7ea50fe7e8c parse_explain_args
+hash vh1:a2375bd39fa8b6b26c8d21c5829a01b8753ed140792229862c3cca5754418988 explain_command
 hash vh1:2267a2ad6ecdf2b4a89a6752de717a011abb898a7637a71d3f454634dc0017a1 skeleton_file
 hash vh1:243a9c409ad4a4a1a613adfd06dd7659182d81d8fb4d6009b12a3f323ff55791 skeleton_path
 hash vh1:2c84c646e83a5823118f089984cc9957bacd74f9fc8d3618e02a05ff710f5ef1 write_skeleton

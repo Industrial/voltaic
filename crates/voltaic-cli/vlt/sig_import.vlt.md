@@ -52,77 +52,76 @@ Own.of text schemed = Own
   equated: Vec.new!
 ```
 
-`sig_import` reads `--out`, `--std` (with an optional directory), `--no-std` and `--plain`, and picks
+`sig_import` reads `--out`, `--std` (with an optional directory), `--no-std` and `--plain`
+into an `ImportArgs` (`import_args_from`), and picks
 the cache directory: the one `--out` names, or the one under the `target/` beside
 `Cargo.lock`. It then runs one of the three imports. Importing a project's dependencies imports
 the standard library too, unless `--no-std` says not to (`default_std`).
 
 ```voltaic
+@derive Debug Clone PartialEq Eq
+data ImportArgs
+  files    (Vec PathBuf)
+  out      (Option PathBuf)
+  std_dir  (Option PathBuf)
+  std_only bool
+  plain    bool
+  with_std bool
+
 pub(crate) sig_import : &[String] -> Result () String
 sig_import args =
-  files : Vec PathBuf = Vec.new!
-  out : Option PathBuf = None
-  std_dir : Option PathBuf = None
-  std_only = false
-  plain = false
-  with_std = true
-  refused : Option String = None
-  index = 0
-  loop
-    | not (index < args.len!) =
-      break
-    arg = &args[index]
+  mut asked = ImportArgs files: Vec.new! out: None std_dir: None std_only: false plain: false with_std: true
+  (import_args_from args $ &mut asked)?
+  here = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
+  root = voltaic_driver.lock_root $ &here
+  cache : Option PathBuf =
+    | &asked.out is Some chosen = Some chosen.clone!
+    | &root is Some at          = Some $ voltaic_driver.sigs_dir at
+    | _                         = None
+  | cache is Some target =
+    ((std.fs.create_dir_all $ &target).map_err (e -> format "error: cannot create {(.display target)}: {e}"))?
+    | asked.std_only            =
+      chosen =
+        | asked.std_dir.is_some! = asked.std_dir
+        | _                      = std_json_dir!
+      | chosen is Some dir =
+        written = import_std (&dir) (&target) asked.plain
+        print "{written}"
+        Ok ()
+      | _                  = Err $ "error: `sig --import --std` reads the `rust-docs-json` component of the nightly the devenv shell pins (VOLTAIC_RUSTDOC_TOOLCHAIN), or the directory you name: `--std <dir>` holding core.json, alloc.json and std.json. The import is optional: without it a call into the standard library stays unresolved.".to_string!
+    | not asked.files.is_empty! = ~convert_files asked.files.as_slice! (&target) asked.plain
+    | _                         =
+      | root is Some at =
+        | asked.with_std = default_std (&target) asked.plain
+        ~import_locked (&at) (&target) asked.plain
+      | _               = Err $ "error: no Cargo.lock above the current directory, so there are no dependencies to import".to_string!
+  | _                    = Err $ "error: no Cargo.lock above the current directory, so there is no target/ to cache signatures in; pass `--out <dir>`".to_string!
+
+import_args_from : &[String] -> &mut ImportArgs -> Result () String
+import_args_from args asked =
+  | args is [arg, rest @ ..] =
     | arg == "--out"      =
-      | index + 1 >= args.len! =
-        refused = Some $ "error: `--out` needs the directory to write the signature files to".to_string!
-        break
-      | _                      =
-        out = Some $ PathBuf.from $ &args[index + 1]
-        index += 2
+      | rest is [dir, after @ ..] =
+        asked.out = Some $ PathBuf.from dir
+        import_args_from after asked
+      | _                         = Err $ "error: `--out` needs the directory to write the signature files to".to_string!
     | arg == "--std"      =
-      std_only = true
-      | index + 1 < args.len! and not args[index + 1].starts_with '-' =
-        std_dir = Some $ PathBuf.from $ &args[index + 1]
-        index += 1
-      index += 1
+      asked.std_only = true
+      | rest is [dir, after @ ..] and not dir.starts_with '-' =
+        asked.std_dir = Some $ PathBuf.from dir
+        import_args_from after asked
+      | _                                                     = import_args_from rest asked
     | arg == "--no-std"   =
-      with_std = false
-      index += 1
+      asked.with_std = false
+      import_args_from rest asked
     | arg == "--plain"    =
-      plain = true
-      index += 1
-    | arg.starts_with '-' =
-      refused = Some $ format "error: unknown flag `{arg}` for `sig --import`"
-      break
+      asked.plain = true
+      import_args_from rest asked
+    | arg.starts_with '-' = Err $ format "error: unknown flag `{arg}` for `sig --import`"
     | _                   =
-      files.push (PathBuf.from arg)
-      index += 1
-  | refused is Some message = Err message
-  | _                       =
-    here = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
-    root = voltaic_driver.lock_root $ &here
-    cache : Option PathBuf =
-      | &out is Some chosen = Some chosen.clone!
-      | &root is Some at    = Some $ voltaic_driver.sigs_dir at
-      | _                   = None
-    | cache is Some target =
-      ((std.fs.create_dir_all $ &target).map_err (e -> format "error: cannot create {(.display target)}: {e}"))?
-      | std_only            =
-        chosen =
-          | std_dir.is_some! = std_dir
-          | _                = std_json_dir!
-        | chosen is Some dir =
-          written = import_std (&dir) (&target) plain
-          print "{written}"
-          Ok ()
-        | _                  = Err $ "error: `sig --import --std` reads the `rust-docs-json` component of the nightly the devenv shell pins (VOLTAIC_RUSTDOC_TOOLCHAIN), or the directory you name: `--std <dir>` holding core.json, alloc.json and std.json. The import is optional: without it a call into the standard library stays unresolved.".to_string!
-      | not files.is_empty! = ~convert_files files.as_slice! (&target) plain
-      | _                   =
-        | root is Some at =
-          | with_std = default_std (&target) plain
-          ~import_locked (&at) (&target) plain
-        | _               = Err $ "error: no Cargo.lock above the current directory, so there are no dependencies to import".to_string!
-    | _                    = Err $ "error: no Cargo.lock above the current directory, so there is no target/ to cache signatures in; pass `--out <dir>`".to_string!
+      asked.files.push (PathBuf.from arg)
+      import_args_from rest asked
+  | _                        = Ok ()
 ```
 
 `convert_files` converts the files named, and reports how many were refused.
@@ -739,38 +738,23 @@ is_word c = c.is_alphanumeric! or c == '_'
 pub(crate) shifted : &str -> usize -> Option String
 shifted text by =
   present : Vec &str = (text.split (c -> not is_word c)).collect!
-  mut table = Vec.new!
-  clash = false
-  at = 0
-  loop
-    | not (at < LETTERS.len!) =
-      break
-    letter = &LETTERS[at..at + 1]
-    | at + by < LETTERS.len!     = table.push (letter.to_string!, LETTERS[at + by..at + by + 1].to_string!)
-    | present.contains (&letter) =
-      clash = true
-      break
-    at += 1
-  | clash = None
-  | _     = Some $ lettered text $ table.as_slice!
+  | (0..LETTERS.len!).any (at -> at + by >= LETTERS.len! and present.contains (&(&LETTERS[at..at + 1]))) = None
+  | _                                                                                                    =
+    table : Vec (String, String) = (((0..LETTERS.len!).filter (at -> at + by < LETTERS.len!)).map (at -> (LETTERS[at..at + 1].to_string!, LETTERS[at + by..at + by + 1].to_string!))).collect!
+    Some $ lettered text $ table.as_slice!
 
 pub(crate) is_scheme : &str -> bool
-is_scheme text =
-  depth : i32 = 0
-  previous    = ' '
-  found       = false
-  it = text.chars!
-  loop
-    Some c = it.next! else break
-    | c == '>' and previous == '-' and depth == 0 =
-      found = true
-      break
-    | c == '>' and previous == '-'                = ()
-    | c == '(' or c == '<' or c == '['            = depth += 1
-    | c == ')' or c == ']' or c == '>'            = depth -= 1
-    | _                                           = ()
-    previous = c
-  found
+is_scheme text = (text.chars!.scan (0, ' ') (state c -> Some $ arrow_at state c)).any (hit -> hit)
+
+arrow_at : &mut (i32, char) -> char -> bool
+arrow_at state c =
+  hit = c == '>' and state.1 == '-' and state.0 == 0
+  | c == '>' and state.1 == '-'      = ()
+  | c == '(' or c == '<' or c == '[' = state.0 += 1
+  | c == ')' or c == ']' or c == '>' = state.0 -= 1
+  | _                                = ()
+  state.1 = c
+  hit
 ```
 
 A type that dereferences to another gets that type's methods, as `Vec<T>` gets those of
@@ -789,15 +773,11 @@ is_deref krate named = (krate.paths.get (&named.id)).is_some_and (s -> s.path.jo
 
 deref_row : &Crate -> &rustdoc_types.Impl -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 deref_row krate block placed own reached crate_name family =
-  found = None
-  it = block.items.iter!
-  loop
-    Some member_id = it.next! else break
-    | krate.index.get member_id is Some member and &member.inner is ItemEnum.AssocType { type_, .. } and member.name.as_deref! == Some "Target" and type_ is Some ty =
-      shown = map_type krate ty placed own reached crate_name family
-      found = Some shown
-      break
-  found
+  target = block.items.iter!.find_map (member_id ->
+    | krate.index.get member_id is Some member and &member.inner is ItemEnum.AssocType { type_, .. } and member.name.as_deref! == Some "Target" and type_ is Some ty = Some ty
+    | _                                                                                                                                                              = None)
+  | target is Some ty = map_type krate ty placed own reached crate_name family
+  | _                 = None
 
 pub(crate) derefed : &[String] -> Vec String
 derefed rows =

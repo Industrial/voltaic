@@ -31,34 +31,34 @@ pub(crate) data HashArgs
 
 pub(crate) parse_hash_args : &[String] -> Result HashArgs String
 parse_hash_args args =
-  refused : Option String = None
-  inputs = Vec.new!
-  emit = false
-  check = false
-  json = false
-  normalised = false
-  it = args.iter!
-  loop
-    Some arg = it.next! else break
-    | arg == "--emit"       =
-      emit = true
-    | arg == "--check"      =
-      check = true
-    | arg == "--json"       =
-      json = true
-    | arg == "--normalised" =
-      normalised = true
-    | arg.starts_with '-'   =
-      help    = usage!
-      refused = Some $ format "error: unknown flag `{arg}`\n\n{help}"
-      break
-    | _                     = inputs.push (PathBuf.from arg)
-  | refused is Some message                                                          = Err message
-  | usize.from emit + usize.from check + usize.from json + usize.from normalised > 1 = Err $ "error: `--emit`, `--check`, `--json` and `--normalised` are separate modes; pass one of them".to_string!
-  | inputs.is_empty!                                                                 =
+  mut parsed = HashArgs inputs: Vec.new! emit: false check: false json: false normalised: false
+  (args.iter!.try_for_each (arg -> hash_arg arg $ &mut parsed))?
+  | usize.from parsed.emit + usize.from parsed.check + usize.from parsed.json + usize.from parsed.normalised > 1 = Err $ "error: `--emit`, `--check`, `--json` and `--normalised` are separate modes; pass one of them".to_string!
+  | parsed.inputs.is_empty!                                                                                      =
     help = usage!
     Err $ format "error: hash needs at least one .vlt\n\n{help}"
-  | _                                                                                = Ok (HashArgs inputs: inputs emit: emit check: check json: json normalised: normalised)
+  | _                                                                                                            = Ok parsed
+
+hash_arg : &String -> &mut HashArgs -> Result () String
+hash_arg arg parsed =
+  | arg == "--emit"       =
+    parsed.emit = true
+    Ok ()
+  | arg == "--check"      =
+    parsed.check = true
+    Ok ()
+  | arg == "--json"       =
+    parsed.json = true
+    Ok ()
+  | arg == "--normalised" =
+    parsed.normalised = true
+    Ok ()
+  | arg.starts_with '-'   =
+    help = usage!
+    Err $ format "error: unknown flag `{arg}`\n\n{help}"
+  | _                     =
+    parsed.inputs.push (PathBuf.from arg)
+    Ok ()
 ```
 
 `hash_command` gathers the sources, sorted, and runs the chosen mode. `gather` walks a

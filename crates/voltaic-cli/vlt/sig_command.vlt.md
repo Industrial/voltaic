@@ -61,89 +61,71 @@ Agreement.new = Agreement checked: 0 agreed: 0 differed: Vec.new!
 ```voltaic
 pub(crate) parse_sig_args : &[String] -> Result SigArgs String
 parse_sig_args args =
-  refused : Option String = None
-  inputs = Vec.new!
-  why = None
-  verify = false
-  emit = false
-  check = false
-  require = false
-  against = None
-  json = false
-  deny = Vec.new!
-  index = 0
-  loop
-    | not (index < args.len!) =
-      break
-    arg = &args[index]
-    | arg == "--json"               =
-      json = true
-      index += 1
-      ()
-    | arg == "--deny"               =
-      | index + 1 >= args.len!                                                                                                =
-        refused = Some $ "error: `--deny` needs the effects to refuse, such as `io` or `io,panic`".to_string!
-        break
-      | ((args[index + 1].split ',').map (named -> named.trim!)).find (effect -> not DENIABLE.contains effect) is Some effect =
-        refused = Some $ format "error: `{effect}` is not an effect; `--deny` takes {(.join ", " DENIABLE)}"
-        break
-      | _                                                                                                                     =
-        it = args[index + 1].split ','
-        loop
-          Some named = it.next! else break
-          effect = named.trim!
-          | not deny.contains (&effect.to_string!) = deny.push effect.to_string!
-        index += 2
-        ()
-    | arg == "--require-signatures" =
-      require = true
-      index += 1
-    | arg == "--emit"               =
-      emit = true
-      index += 1
-    | arg == "--check"              =
-      check = true
-      index += 1
-    | arg == "--semver"             =
-      | index + 1 >= args.len! =
-        refused = Some $ "error: `--semver` needs the sidecar to compare against".to_string!
-        break
-      | _                      =
-        against = Some $ PathBuf.from $ &args[index + 1]
-        index += 2
-    | arg == "--verify"             =
-      verify = true
-      index += 1
-    | arg == "--why"                =
-      | index + 1 >= args.len! =
-        refused = Some $ "error: `--why` needs the name of a definition".to_string!
-        break
-      | _                      =
-        why = Some $ args[index + 1].clone!
-        index += 2
-    | arg.starts_with '-'           =
-      help    = usage!
-      refused = Some $ format "error: unknown flag `{arg}`\n\n{help}"
-      break
-    | _                             =
-      inputs.push (PathBuf.from arg)
-      index += 1
-  | refused is Some message                                                                        = Err message
-  | json and (why.is_some! or verify or emit or require or against.is_some!)                       = Err $ "error: `--json` lists the judgements only, and does not combine with `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
-  | not deny.is_empty! and (json or why.is_some! or verify or emit or require or against.is_some!) = Err $ "error: `--deny` is a gate of its own, and does not combine with `--json`, `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
-  | inputs.is_empty!                                                                               =
+  mut parsed = SigArgs
+    inputs: Vec.new!
+    why: None
+    verify: false
+    emit: false
+    check: false
+    require: false
+    against: None
+    json: false
+    deny: Vec.new!
+  (sig_args_from args $ &mut parsed)?
+  modes = parsed.why.is_some! or parsed.verify or parsed.emit or parsed.require or parsed.against.is_some!
+  | parsed.json and modes                                = Err $ "error: `--json` lists the judgements only, and does not combine with `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
+  | not parsed.deny.is_empty! and (parsed.json or modes) = Err $ "error: `--deny` is a gate of its own, and does not combine with `--json`, `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
+  | parsed.inputs.is_empty!                              =
     help = usage!
     Err $ format "error: sig needs at least one .vlt\n\n{help}"
-  | _                                                                                              = Ok (SigArgs
-    inputs: inputs
-    why: why
-    verify: verify
-    emit: emit
-    check: check
-    require: require
-    against: against
-    json: json
-    deny: deny)
+  | _                                                    = Ok parsed
+
+sig_args_from : &[String] -> &mut SigArgs -> Result () String
+sig_args_from args parsed =
+  | args is [arg, rest @ ..] =
+    | arg == "--json"               =
+      parsed.json = true
+      sig_args_from rest parsed
+    | arg == "--deny"               =
+      | rest is [effects, after @ ..] =
+        | ((effects.split ',').map (named -> named.trim!)).find (effect -> not DENIABLE.contains effect) is Some effect = Err $ format "error: `{effect}` is not an effect; `--deny` takes {(.join ", " DENIABLE)}"
+        | _                                                                                                             =
+          it = effects.split ','
+          loop
+            Some named = it.next! else break
+            effect = named.trim!
+            | not parsed.deny.contains (&effect.to_string!) = parsed.deny.push effect.to_string!
+          sig_args_from after parsed
+      | _                             = Err $ "error: `--deny` needs the effects to refuse, such as `io` or `io,panic`".to_string!
+    | arg == "--require-signatures" =
+      parsed.require = true
+      sig_args_from rest parsed
+    | arg == "--emit"               =
+      parsed.emit = true
+      sig_args_from rest parsed
+    | arg == "--check"              =
+      parsed.check = true
+      sig_args_from rest parsed
+    | arg == "--semver"             =
+      | rest is [sidecar, after @ ..] =
+        parsed.against = Some $ PathBuf.from sidecar
+        sig_args_from after parsed
+      | _                             = Err $ "error: `--semver` needs the sidecar to compare against".to_string!
+    | arg == "--verify"             =
+      parsed.verify = true
+      sig_args_from rest parsed
+    | arg == "--why"                =
+      | rest is [name, after @ ..] =
+        parsed.why = Some $ name.clone!
+        sig_args_from after parsed
+      | _                          = Err $ "error: `--why` needs the name of a definition".to_string!
+    | arg.starts_with '-'           =
+      help = usage!
+      Err $ format "error: unknown flag `{arg}`\n\n{help}"
+    | _                             =
+      parsed.inputs.push (PathBuf.from arg)
+      sig_args_from rest parsed
+  | _                        = Ok ()
 ```
 
 `sig_command` runs the chosen mode over its inputs.

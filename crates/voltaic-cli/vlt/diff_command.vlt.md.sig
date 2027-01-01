@@ -1,7 +1,8 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-diff_command : &[String] -> Result<(), String> ! fail String + io + mut extra + mut out + mut refused + mut renamed @ args shared
-narrowing : &Path -> &Path -> &[String] -> Result<Vec<String>, String> ! fail String + mut refused @ root shared, here shared, named shared
+diff_command : &[String] -> Result<(), String> ! fail String + io + mut extra + mut out + mut renamed @ args shared
+narrowing : &Path -> &Path -> &[String] -> Result<Vec<String>, String> ! fail String @ root shared, here shared, named shared
+inside_repository : &Path -> &Path -> &String -> Result<String, String> ! fail String @ root shared, here shared, one shared
 changed_files : &Path -> &str -> &[String] -> Result<Vec<String>, String> ! fail String @ root shared, base owned, wanted shared
 side : &Path -> Result<Side, String> ! fail String + io @ path shared
 classified : &str -> &Path -> &Path -> Result<Vec<Row>, String> ! fail String + io + mut extra + mut out + mut renamed @ file shared, old_path shared, new_path shared
@@ -27,4 +28,4 @@ Side.normalised field
 Side.interface field
 hash vh1:66e6c9e3e7bee0b337fe47da6de537c04d1a0c2c06cacabac246b4db4cfd5152 PROVES
 hash vh1:eb462486213bf99a602dcbf73c4379a9ad61080e44e609cbc10288167837f263 Row
-hash vh1:09141591ec9d05e1a354e79960434243236ea4df55217ee444bf61c6daaebe60 diff_command
+hash vh1:2034905845b1d046f79db3912286277514d83b3ba7b1e2e9e80d65df06f378b0 diff_command

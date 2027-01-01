@@ -66,37 +66,29 @@ pub(crate) data TsArgs
 
 pub(crate) parse_ts_args : &[String] -> Result TsArgs String
 parse_ts_args args =
-  input : Option PathBuf = None
-  out : Option PathBuf = None
-  plain = false
-  json = false
-  wants_out = false
-  refused : Option String = None
+  mut parsed = TsArgs input: None out: None plain: false json: false
+  wants_out  = (args.iter!.try_fold false (wants arg -> ts_arg arg wants $ &mut parsed))?
+  | wants_out = Err $ String.from "error: --out needs a path"
+  | _         = Ok parsed
 
-  it = args.into_iter!
-  loop
-    Some arg = it.next! else break
-    | wants_out =
-      out       = Some $ PathBuf.from arg
-      wants_out = false
-      ()
-    | _         =
-      | arg.as_str! is "--out"                       =
-        wants_out = true
-      | arg.as_str! is "--plain"                     =
-        plain = true
-      | arg.as_str! is "--json"                      =
-        json = true
-      | arg.as_str! is flag and flag.starts_with '-' =
-        help    = usage!
-        refused = Some $ format "error: unknown flag `{flag}`\n\n{help}"
-        break
-      | arg.as_str! is path                          =
-        input = Some $ PathBuf.from path
-
-  | refused is Some message = Err message
-  | wants_out               = Err $ String.from "error: --out needs a path"
-  | _                       = Ok (TsArgs input: input out: out plain: plain json: json)
+ts_arg : &String -> bool -> &mut TsArgs -> Result bool String
+ts_arg arg wants_out parsed =
+  | wants_out                                    =
+    parsed.out = Some $ PathBuf.from arg
+    Ok false
+  | arg.as_str! is "--out"                       = Ok true
+  | arg.as_str! is "--plain"                     =
+    parsed.plain = true
+    Ok false
+  | arg.as_str! is "--json"                      =
+    parsed.json = true
+    Ok false
+  | arg.as_str! is flag and flag.starts_with '-' =
+    help = usage!
+    Err $ format "error: unknown flag `{flag}`\n\n{help}"
+  | _                                            =
+    parsed.input = Some $ PathBuf.from arg
+    Ok false
 
 test "reads an input and an output"
   parsed = .expect "should parse" $ parse_ts_args $ &[String.from "a.vlt", String.from "--out", String.from "a.ts"]
