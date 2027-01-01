@@ -50,11 +50,11 @@ pub fn ported() -> Vec<(String, u32)> {
 }
 
 /// The same list with row 102's third column: the generation each crate's
-/// `.vlt` is written in, `g1` or `g2`.
+/// `.vlt` is written in, `g4` since #504 retired the g2 blob.
 ///
 /// `bootstrap.sh` reads the same file and chooses the blob per crate, which is
-/// what makes row 103 a migration rather than one commit — crates cross the turn
-/// one at a time, with a reviewable state after each.
+/// what made row 103 and the 4.0 turn migrations rather than one commit each:
+/// crates crossed one at a time, with a reviewable state after each.
 pub fn generations() -> Vec<(String, u32, String)> {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../seed/GENERATION");
   let text = std::fs::read_to_string(&path)
@@ -82,11 +82,11 @@ pub fn generations() -> Vec<(String, u32, String)> {
         })
         .to_string();
       assert!(
-        generation == "g2" || generation == "g4",
-        "seed/GENERATION: `{l}` marks the generation `{generation}`; expected g2 or \
-         g4 — `g1` was retired with its blob by row 102 §3.1 and no `g3` blob ever \
-         existed (doc 142 Q1), so a line naming either would send `bootstrap.sh` at \
-         a file that is not there"
+        generation == "g4",
+        "seed/GENERATION: `{l}` marks the generation `{generation}`; expected g4 — \
+         `g1` and `g2` were retired with their blobs (row 102 §3.1, doc 142 §7) and \
+         no `g3` blob ever existed (doc 142 Q1), so a line naming any of them would \
+         send `bootstrap.sh` at a file that is not there"
       );
       assert!(
         parts.next().is_none(),

@@ -1,7 +1,8 @@
 # The bootstrap seeds
 
 Plan 72 (`docs/66 - 72 - The Seed Compiler.md`) leaf 3, with a second generation
-added by row 102 (`docs/100 - 102 - The Seed Across the Turn.md`) step 3.
+added by row 102 (`docs/100 - 102 - The Seed Across the Turn.md`) step 3 and a
+third by the 4.0 turn (`docs/142 - 142 - The Turn to Voltaic 4.md`).
 
 This directory holds the **only binary this repository tracks**. It is
 `crates/voltaic-seed` compiled to `wasm32-wasip1`: `.vlt` in, `.rs` out, and
@@ -9,12 +10,38 @@ nothing else — no `check`, no `fmt`, no `watch`, no colour.
 
 | | compiles | built by | why it exists |
 |---|---|---|---|
-| `voltaic-g2.wasm` | g2 | the generation-1-written front end in the tree | every crate marked `g2` in `seed/GENERATION` |
-| `voltaic-g4.wasm` | g4 | the g2-written tree at T1 (doc 142 §5) | every crate marked `g4`, as they cross to the 4.0 spelling |
+| `voltaic-g4.wasm` | g4 | first the g2-written tree at T1 (doc 142 §5), since then the g4 tree as a chain | every crate in `seed/GENERATION`, all marked `g4` |
+
+### `voltaic-g2.wasm` was here, and doc 142 §7 retired it
+
+There were two for the duration of the 4.0 turn. `voltaic-g2.wasm` compiled
+generation 2 (the 3.x surface), its first blob was built by the generation-1-written
+front end in the tree, and it was refreshed from the g2 tree as a chain (#32 Q1)
+until T1 froze it. Its last blob was **3,721,833 bytes**, sha256
+`437ebebda5a4375d1a897de5647ae959a17901f4d9f21fd98c8a542572939a76`, blake3
+`ed8e3f9de1fb805b838acc65c40ff30dcfd93b56f23110cdd62f89ba739739d9`, and its
+`previous blob` was `06ae54ff76e2dd8e6c6d2084c23c21f9828c653ae704af392ba89b996c9f05db`.
+
+It was retired under the same two conditions as g1 below, which doc 142 §7 carries
+over from row 102 §3.1:
+
+1. **`seed/GENERATION` holds no `g2` line.** Batches 7 and 8 took every crate
+   to `g4`, one reviewable commit each (#504 wave 3).
+2. **`fixpoint` green on g4 from two independent clean clones**, on the blob
+   the batch 10 refusal produced (the #821 refresh, sha256
+   `a1e77df918ec71e4408628f3f81e981509130257cc422c51880b4d15b4ed1338`): once
+   before the deletion and once after it, two `git clone`s each time (#504's
+   retirement PR records the runs).
+
+The g4 table's `built by` no longer reads `g2`. It did while the g4 blob was the
+one T1 cut from a tree written wholly in g2, which was the invariant's strict form;
+every refresh since was built from the tree the previous g4 blob bootstrapped, so
+the table now records that chain and keeps the T1 cut in its history, as g2's
+table kept `g1` in its prose.
 
 ### `voltaic-g1.wasm` was here, and row 102 §3.1 retired it
 
-There were two for the duration of the turn. `voltaic-g1.wasm` compiled
+There were two for the duration of the first turn. `voltaic-g1.wasm` compiled
 generation 1, was built by the pre-Voltaic Rust implementation that plan 72 then
 deleted, and was **1,005,170 bytes**.
 
@@ -57,7 +84,7 @@ verified by a compiler the seed is supposed to underwrite.
 
 `docs/64 - 70 - The Source Beside the Crate.md` §1 is the full survey.
 
-## The invariant, which outlives both blobs
+## The invariant, which outlives every blob
 
 `compiles` and `built by` are row 102 leaf 8, and they exist so that §1.2's
 invariant is *checkable* rather than only stated:
@@ -75,12 +102,14 @@ compiler that produced it was the committed Rust one, and plan 72 deleted it
 afterwards — the same shape, and the same order, as Zig's C++ compiler producing
 the first `zig1.wasm`.
 
-`voltaic-g2.wasm` records `compiles: g2` and `built by: g1`, because doc 100
-§1.3's ordering writes generation 2's front end **in generation 1**. That is the
-one ordering that satisfies the invariant, and the table is where a future reader
-can check that it was followed rather than take it on trust. **It stays `g1` now
-that g1's blob is gone**, because it is a record of how this blob came to be and
-not a pointer to a file.
+The retired `voltaic-g2.wasm` was first `compiles: g2` and `built by: g1`, because
+doc 100 §1.3's ordering wrote generation 2's front end **in generation 1**. That is
+the one ordering that satisfies the invariant, and the table was where a future
+reader could check that it was followed rather than take it on trust.
+`voltaic-g4.wasm` repeated it at T1: `compiles: g4`, `built by: g2`, cut from a tree
+whose every crate was still written in g2. Both records stay in this file now that
+the blobs that wrote them are gone, because they say how the current blob came to
+be and not where a file is.
 
 `crates/voltaic-seed/tests/blob.rs` recomputes the hash and fails if it does not
 match this table, so a hand-edited blob and a stale row are the same failure.
@@ -94,13 +123,17 @@ The update rewrites this table and then **fails**, which is deliberate and is ho
 every other expectation in this repository behaves: a changed hash is a changed
 compiler and has to be looked at rather than absorbed into a green build.
 
-## Identity — g2
+## The retired g2 blob's provenance
+
+Kept as the record of the chain the g4 blob descends from. It is no longer an
+identity table, so `blob.rs` does not look for its blob: the row that named the
+generation is `compiled`, not `compiles`.
 
 | | |
 |---|---|
 | built from commit | **refreshed** by batch 6 of the 4.0 work (#506, #688, #505 waves 2-3: the formatter that prints the 4.0 spellings and keeps the spelling it is given, and the migrator whose output is the formatter's and whose `borrow` keeps a `&` it cannot prove, which move the generated fmt, driver and cli; the previous blob (sha256 06ae54ff76e2dd8e6c6d2084c23c21f9828c653ae704af392ba89b996c9f05db) bootstrapped the merged tree and its build compiled, the tree regenerated by its own build built this blob, and `fixpoint` holds); before that by batch 5 of the 4.0 work (#511, #522, #523, #525, #524, #526, #528: the inner-scope `=` that assigns and the `reassign` rewrite, the 4.0 declaration spellings, `do h`, the `par` hint, the registered batch 5 rewrites, the rewrite-declared sidecar difference and VLT0148, which move the generated parser, AST, emit, lattice, driver, diag, lsp and cli; the previous blob (sha256 c297d16432d2488d497379f35cefcf581d297da1ee56f0def0826bc4df9ce2ac) bootstrapped the merged tree and its build compiled, the tree regenerated by its own build built this blob, and `fixpoint` holds); before that by batch 4 of the 4.0 work (#512, #514, #518, #519, #681 item 1, #680, #513, #520, #521: dotted paths, inferred borrows, `mut` and `move`, propagation values and unions, `async` and `const fn` inference and the module-scope value, which move the generated parser, driver, lattice, emit, diag, lsp and cli, and add `const` to `refine::narrowest` and `capability::type_end`; the previous blob (sha256 ce49ba4456973f3925fa14b877ed1c8555ee0692c41b03ca444dc8c0cc0decf3) still carries #680's bug, so it reads `voltaic-cli`'s `migrate_command` call to `migrate_text` as fallible once the `~` workaround is gone: the merged tree was bootstrapped by the previous blob with that `~` restored, regenerated by its own build without it, and that build built an intermediate blob (sha256 e8a7ac3cb6b130c3843a9bb025dace339fa250c8a6623ec56533d50c0bd99aa9), and after the integrator's `propagate`, `const` and line-cap fixes a second (sha256 aa7e092d01752282a38fef40dda102bba0813638626348d2b243bfdea54b9b49); after `dotted`'s `joined` (the `inferred` gate) the tree regenerated by its own build built this blob, which bootstraps the tree to byte-identical Rust; `fixpoint` holds); before that by batch 3's dry-run fixes (#510, #509: `settle_members` runs `macro_names`, and the token rewrites repeat to a fixpoint, which move the generated `voltaic-driver`; the previous blob (sha256 dd9aeefff93375c63269b3ad86331ff4aca8bcb09cf8c93b69f1f6d2aebf2fd6) bootstrapped the tree, the tree regenerated by its own build built this blob, and `fixpoint` holds); before that by batch 3 of the 4.0 work (#510, #509, #506, #507, #515, #508: the token batch, whose both-spellings parser, macro table, unit-tail typing and record construction move the generated lexer, parser, driver, emit, lattice and diag; the previous blob (sha256 592ca81a6413cb331fe84036ae48ba25d29d583e9fad47f2309d509a855c78c0) bootstrapped the merged tree, the tree regenerated by its own build built this blob, and `fixpoint` holds); before that by batch 2 of the 4.0 work (#505, #623, #516: the migrator framework, member schemes and the default std import, VLT0302 and the registered `shadow_rename`, which move the generated `voltaic-driver`, `voltaic-lattice` and `voltaic-cli`; the previous blob (sha256 28dc16aacd962ecc3cd3e4a868693ee02970d0fff924d945f951d025068b13d6) bootstrapped the merged tree, the tree regenerated by its own build built this blob, and `fixpoint` holds); before that by batch 3 of the 3.0 work (#587, #497, #584, #585, #578, #579, #581, #582, #586, #593, #594, #596, #601, #602, #597, #50, #45, #56, #43, #467, #549, #54, #53, #58, #149, #57: the previous blob (sha256 295e288c9837a5d7aa79eeec2ed0b36c4dafd1c01dd291c54d80288bd255d423) reads `Some text.clone ()` as `Some(text.clone, ())`, which breaks `voltaic-parser`, so the tree was bootstrapped by the previous blob with that one generated line corrected by hand, regenerated by the compiler it built, and that compiler built this blob (sha256 94fb60f77e20fa5f21a0b6822ff967f667b0bcd10083d96d0e0f382c3b46904f): the fixpoint); before that by batch 2 of the 3.0 work (#43, #54, #56, #57, #58, #149 and the follow-ups: the previous blob (sha256 517a6fdc7be8309d3a9500cfbb0e1969ddfc8b83147c43b18971331b7506ce9f) mis-folds `f a $ b` for an imported or qualified callee, so a clean-clone bootstrap did not build `voltaic-driver`; the merged tree was generated by a compiler built from the follow-ups branch, whose binary then regenerated it byte-identically and built this blob (sha256 295e288c9837a5d7aa79eeec2ed0b36c4dafd1c01dd291c54d80288bd255d423): the fixpoint); before that by Industrial/voltaic#145 (binary patterns, `<<version:4, ihl:4, rest @ ..>>`, so `examples/binary_pattern.vlt.md` transpiles under the blob; the tree's own `.vlt` writes none, so the previous blob (sha256 99ec6256251bd2ffcf4ae8291ac05557d23d2512a7e3bc12f907798ad5fd49f9) bootstrapped the tree directly, the tree built this blob, and the blob built from the tree it bootstrapped is byte-identical: the fixpoint); before that by Industrial/voltaic#120 (a record pattern in a binding may be laid out one field per line; that refresh changed the size and hash rows below but not this one, so the previous blob row it left was #320's); before that by Industrial/voltaic#320 (slice 7: `self` is no longer a keyword and is refused as VLT0118, and `solver.vlt` drops the `.as_mut ()` workaround #456 added, since the blob carries #454's `&mut it.field` fix; the tree's own `.vlt` never spells `self` and the previous blob (sha256 e1323aa0e9c9a02d2b7dbd3d2eae453ca19c59d6faeb813042795bc52e76cc4b) already carries #454, so it bootstrapped the tree directly, the tree built this blob, and the blob built from the tree it bootstrapped is byte-identical: the fixpoint); before that by Industrial/voltaic#122 (`voltaic fmt` prints the last of several arguments to a function the file declares with `$`, and the driver folds `f a $ x` back into one call before any pass reads it, so the reformatted compiler `.vlt` propagates `?` onto the whole call; the previous blob (sha256 36cd6c546cfe8f431e742257d1134479c451f0e71fd7a5f435f6a37ddd214428) lacks that fold and mis-propagates the reformatted tree, so the tree it was built from is the tree before the reformat plus the fold, and the reformatted tree this blob bootstraps regenerates byte-identical Rust: the fixpoint); before that by Industrial/voltaic#320 (PR 2k: signatures everywhere spell the receiver as its type (`Self`, `&Self`, `&mut Self`) and the examples are respelled; the previous blob (sha256 ef286d0852bb5267c2ecbddfe68f5d44af79635e1eaac7287f5e6bc8cde68a13) does not know that spelling in every signature; a chain of one intermediate blob: the previous blob bootstrapped the tree, which built this blob (sha256 53ed14c4607c7202258d9291a526bcb96f95772f3dcc384d5deca6d9e8863ba9), and the blob built from the tree it bootstrapped is byte-identical: the fixpoint); before that by Industrial/voltaic#320 (PR 2j: class declarations accept `Self`, `&Self` and `&mut Self` receivers and the examples are respelled; the previous blob (sha256 f90d2049a5070b29bdb29c62799deaa17b0efdb40e6d5ea81e1de226c655e369) does not know the new spelling; a chain of one intermediate blob: the previous blob bootstrapped the tree, which built an intermediate blob (sha256 ef286d0852bb5267c2ecbddfe68f5d44af79635e1eaac7287f5e6bc8cde68a13), and the blob built from the tree it bootstrapped is byte-identical, twice: the fixpoint); before that by Industrial/voltaic#320 (PR 2i: `voltaic migrate --receivers` and the corpus respell, so examples/ spells member signatures without `&self`; the previous blob (sha256 a8930cd3b4be0490b3388e94ff38d97ddaf7dcb80148b38f574b11433e0adbc3) does not know receiver-less signatures (VLT0103 arity on `examples/class.vlt.md`); a chain of one intermediate blob: the previous blob bootstrapped the tree, which built this blob (sha256 f90d2049a5070b29bdb29c62799deaa17b0efdb40e6d5ea81e1de226c655e369), and the blob built from the tree it bootstrapped is byte-identical, twice: the fixpoint); before that by Industrial/voltaic#320 (PR 2h: the corpus migration, so examples/ nests its class members; the committed blob predates the parser that reads them in class blocks; a chain of one intermediate blob: the previous blob bootstrapped the tree, which built this blob (sha256 a8930cd3b4be0490b3388e94ff38d97ddaf7dcb80148b38f574b11433e0adbc3), and the blob built from the tree it bootstrapped is byte-identical: the fixpoint); before that by Industrial/voltaic#320 (PR 2e: members under a data inherit its lifetimes and type parameters, so the parser lowers `(self Parser<'a>)` receivers; a chain: the previous blob bootstrapped the tree, which built an intermediate blob that bootstrapped the tree again, and the blob built from that is byte-identical to it (sha256 919cfd0328009c710713dec3ff8ba674a8f66ef46835828671cbb57120596dd8), also after `voltaic migrate --members` moved row.vlt's equations); before that by Industrial/voltaic#320 (PR 2d: voltaic migrate --members moved the compiler own struct receiver equations under their data; a chain: the previous blob bootstrapped the unmigrated tree, which built an intermediate blob (sha256 da4f8742b9c2216fda81f6a4214836331b60e92956b6c2359896fb5cbd5c091c); that blob bootstrapped the migrated tree and built the committed blob, and a third build is byte-identical); before that by Industrial/voltaic#320 (PR 2c: the parser reads members under a sum type and the compiler own .vlt is migrated by voltaic migrate --members; the previous blob bootstrapped the tree, which built an intermediate blob (sha256 472496bd5384c1bc3badc0853bd43515a836e1b57adf24de96130c8db72fb7fc) that bootstrapped the migrated tree, and the blob built from that is byte-identical to a third build: the fixpoint); before that by Industrial/voltaic#312 (the formatter rewrites a pattern-only guard ladder into equations, so the tree own .vlt changes; the previous blob bootstrapped the tree, built an intermediate blob (sha256 cae68015988c096f3b40216580d78d3cf731a531a650e19c95e9438f04590495) that bootstrapped it again, and the blob built from that is byte-identical to it: the fixpoint); before that by Industrial/voltaic#332 (PR 2g: cross-file methods and crate-qualified calls in the propagation finder; before it PR 2f: `propagate` attaches `(self T)` functions before it walks, so receiver methods are `~` sites and parser.vlt, lexer, source, scope and specialise lose their `?`; a chain through one intermediate blob, below); before that by Industrial/voltaic#332 (PR 2e: the finder treats a chain-final Result/Option call (`.map_err`, `.ok_or`, `.ok`, `std::fs::*`) as fallible and walks receiver-equation members, and the migrator drops their `?`; a chain through one intermediate blob, below); before that by Industrial/voltaic#332 (PR 2d: the compiler's own `.vlt` is migrated by `voltaic migrate --propagate`, so a call that can fail carries `~` or nothing and 334 explicit `?` are gone; the previous blob cannot parse the migrated tree, a chain through one intermediate blob, below); before that by Industrial/voltaic#350 (PR 3a: the blob contains the import resolver, `voltaic migrate --imports`; the tree still parses `import`, so the previous blob built it; a chain through two intermediate blobs, below); before that by Industrial/voltaic#348 (wave 6a: `export` becomes `pub` and `export` is refused with VLT0118, a chain through two intermediate blobs, below); before that by Industrial/voltaic#289 (7b: `|>` is deleted and the parser refuses it with VLT0118; the compiler's own `.vlt` never spells it, so the previous blob bootstrapped the tree directly and one build is the whole chain); before that by Industrial/voltaic#289 (6b: the `else` operator replaces `catch` and `??`, which are deleted; the previous blob cannot parse `else`, and the tree's own `.vlt` does not use it, so one build is the whole chain, below); before that by Industrial/voltaic#32 (plan 99 wave 2: a loop over a cursor folds into a `for`, and `for` is deleted, a chain through an intermediate blob, below); before that by Industrial/voltaic#32 (plan 99 wave 2: rows on one scrutinee fold into a `match`, and `case`/`of` are deleted, a chain through an intermediate blob, below); before that by Industrial/voltaic#32 (plan 99 wave 2: a ladder at statement position, and `if` is deleted, a chain through an intermediate blob); before that by Industrial/voltaic#86 (plan 105 milestone 2: the specialised-class surface, so `examples/` may use it); before that by Industrial/voltaic#191 (plan 99 wave 2: the emitter folds a `loop` that opens with an exit into `while`, and `while` is deleted); before that by Industrial/voltaic#33 (plan 100 leaf 6: the emitter consumes `#[voltaic::opaque]`, so `examples/attributes.vlt.md` emits differently); before that by row 103 leaf 6's first commit; originally row 102 step 3 |
-| compiles | g2 |
-| built by | the g2 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
+| compiled | g2 |
+| built by | the g2 tree at the commit that carried this blob, bootstrapped by the previous blob below (a refresh, #32 Q1) |
 | previous blob | `06ae54ff76e2dd8e6c6d2084c23c21f9828c653ae704af392ba89b996c9f05db` |
 | size | 3721833 bytes |
 | blake3 | `ed8e3f9de1fb805b838acc65c40ff30dcfd93b56f23110cdd62f89ba739739d9` |
@@ -229,26 +262,27 @@ generation 3 (doc 97 wave 9's dated correction).
 
 | | |
 |---|---|
-| built from commit | `v4/integrate-1`'s `fix: integration` commit (2026-12-29): the tree with the fourteen integrated v4 PRs, refreshed because #745's parser reads a labelled construction as ending at `and` and its `record` rewrite writes that spelling, which the previous blob refused in the migrated `examples/borrows.vlt.md` (`the_g4_blob_and_the_tree_agree_on_the_4_0_examples`). The blob before it was built at T1 of the 4.0 turn (doc 142 §5.2), on `v4/t1` off `v4/g1-order` (`8c55cb28`): the tree as batch 6 left it, with `GENERATIONS` at `["g2", "g4"]` and `ACCEPTS` still `"g2"`. Built twice, from an emptied `target/wasm32-wasip1/release`, with the same sha256 (`a18bdae894e0de8d2f0377f99f0fe584ae5c44112fe3aa5fd202a3b0386873e0`) |
+| built from commit | **refreshed** on main by #821 (`d803009c`, 2026-12-31), the g4 chain refresh after batch 10's refusal of the retired 3.x spellings (#813) and the merge train behind it (#807): the tree whose every crate is marked `g4`, bootstrapped by the previous blob below, built this blob (sha256 `a1e77df918ec71e4408628f3f81e981509130257cc422c51880b4d15b4ed1338`), and `fixpoint` holds on it from two clean clones (#504). This is the blob doc 142 §7 says the retirement verifies. Before it, refreshed from the crossing and post-crossing trees by #695's successors (`fe7735d4`, `a60df6e6`, `b6f42464`, `af0350d4`, `2bf52bc7`); the first refresh was `v4/integrate-1`'s `fix: integration` commit (2026-12-29), because #745's parser reads a labelled construction as ending at `and` and its `record` rewrite writes that spelling, which the previous blob refused in the migrated `examples/borrows.vlt.md`. **Originally cut at T1** of the 4.0 turn (doc 142 §5.2), on `v4/t1` off `v4/g1-order` (`8c55cb28`): the tree as batch 6 left it, with every crate written in g2, `GENERATIONS` at `["g2", "g4"]` and `ACCEPTS` still `"g2"`, so that first blob was `built by: g2`. Built twice, from an emptied `target/wasm32-wasip1/release`, with the same sha256 (`a18bdae894e0de8d2f0377f99f0fe584ae5c44112fe3aa5fd202a3b0386873e0`) |
 | compiles | g4 |
-| built by | g2: the g2-written tree at the commit that carries this blob |
+| built by | g4: the g4 tree at the commit that carries this blob, bootstrapped by the previous blob below (a refresh, #32 Q1); the chain starts at the T1 blob, which the g2-written tree built |
+| previous blob | `dbb449dff9de5b6858ea8458ba120f19f3985ef6e157b9963b571db5e3cb9ba2` |
 | size | 3875253 bytes |
 | blake3 | `93713cdc229246580dc22239f574a68c7715e3fa97b97014696c26a1d0347380` |
 
-This is doc 100 §1.2's invariant in its **strict** form, as g2's own first table
-was: the compiler in the tree reads the 4.0 spelling beside the 3.x one, and every
-crate's source is still written in g2 at T1, so the g4 seed is produced *before*
-any g2 source is replaced. `blob.rs` accepts it without the `previous blob`
-refresh exception, and requires that it stay that way.
+At T1 this was doc 100 §1.2's invariant in its **strict** form, as g2's own first
+table was: the compiler in the tree read the 4.0 spelling beside the 3.x one, and
+every crate's source was still written in g2, so the g4 seed was produced *before*
+any g2 source was replaced. Every blob since is a refresh within the generation,
+legal as a chain under #32 Q1, so the table now names the `previous blob` and
+`blob.rs` requires it to.
 
 **No `g3` blob ever existed.** The generation after g2 was named `g4` to match
 Voltaic 4.0 (doc 142 Q1), so `seed-refresh-g4` is the task this file used to
 call `seed-refresh-g3`.
 
-From T1 until g2 retires the **g2 blob is frozen** (doc 142 §5.3): a g2 blob
-rebuilt from a tree with `g4` crates in it could not bootstrap that tree by
-itself. A defect found during the crossing that needs a compiler change is
-recorded and lands after batch 8 as a g4 chain refresh.
+From T1 until g2 retired the **g2 blob was frozen** (doc 142 §5.3): a g2 blob
+rebuilt from a tree with `g4` crates in it could not have bootstrapped that tree by
+itself. It retired with #504, and the g4 blob is now the only one.
 
 ## The toolchain input the bootstrap does not read (doc 138 R6)
 
@@ -274,10 +308,9 @@ install it:
 The three move together: a new nightly is a new format, a new `rustdoc-types` and a new
 std file, and every committed sidecar is regenerated against it in the same commit.
 
-## How to rebuild them
+## How to rebuild it
 
 ```bash
-moon run :seed-refresh-g2   # seed/voltaic-g2.wasm (frozen from T1, doc 142 §5.3)
 moon run :seed-refresh-g4   # seed/voltaic-g4.wasm
 ```
 
@@ -286,25 +319,26 @@ which is exactly:
 ```bash
 cargo build --release -p voltaic-seed --target wasm32-wasip1
 wasm-opt -Oz --enable-bulk-memory \
-  -o seed/voltaic-g2.wasm \
+  -o seed/voltaic-g4.wasm \
   target/wasm32-wasip1/release/voltaic-seed.wasm
 ```
 
-There was a `seed-refresh` beside it, which built g1, and it is gone with the
-blob. **The remaining task keeps its `-g2` suffix rather than taking the shorter
-name**, for the reason there were two in the first place: what a generation's
-task builds is not the same thing as another's, and one task with an argument
-would make refreshing the wrong one a typo away. Refreshing g1 from a
-generation-2 tree was precisely the invariant violation `blob.rs` exists to
-catch — and it would have caught it only *after* the bytes were replaced. The
-next generation added `seed-refresh-g4` (there was never a `g3`; see *Identity — g4*).
+There was a `seed-refresh` beside it, which built g1, and a `seed-refresh-g2`,
+which built g2; each went with its blob. **The remaining task keeps its `-g4`
+suffix rather than taking the shorter name**, for the reason there were two in the
+first place: what a generation's task builds is not the same thing as another's,
+and one task with an argument would make refreshing the wrong one a typo away.
+Refreshing g1 from a generation-2 tree was precisely the invariant violation
+`blob.rs` exists to catch, and it would have caught it only *after* the bytes were
+replaced. A next generation adds its own task (there was never a `g3`; see
+*Identity — g4*).
 
 `wasm-opt` is not optional and not cosmetic: the release build is 1,351,423
 bytes and `-Oz` takes it to 913,549, so a blob built without it is a third
 larger for no reason. `devenv.nix` pins both `binaryen` (for `wasm-opt`) and
 `wasmtime` (to run the result).
 
-## When to rebuild them
+## When to rebuild it
 
 **Whenever the seed can no longer parse this repository's own `.vlt`.** That is
 the version-skew rule, and `AGENTS.md` carries it:
@@ -321,10 +355,10 @@ unreleased, which is also the window in which Voltaic's surface still moves.
 Refreshing it for any other reason is churn: a new blob is ~900 KB of history
 that does not delta-compress, so the rule is a trigger and not a cadence.
 
-## Running them
+## Running it
 
 ```bash
-wasmtime run --dir . seed/voltaic-g2.wasm crates/voltaic-ast/vlt <out-dir>
+wasmtime run --dir . seed/voltaic-g4.wasm crates/voltaic-ast/vlt <out-dir>
 ```
 
 `--dir .` is required — WASI grants no filesystem access by default, so without

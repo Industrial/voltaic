@@ -193,7 +193,7 @@ emitter, formatter, diagnostics, driver, CLI, LSP server and MCP server are Volt
 27,600 lines of code, most of it in literate `.vlt.md` pages whose prose explains it. The Rust under each crate's `src/` is *generated*, `.gitignore`d, and not
 in the index.
 
-So a clean clone has no Rust in it at all. What bridges the gap is `seed/voltaic-g2.wasm` — a
+So a clean clone has no Rust in it at all. What bridges the gap is `seed/voltaic-g4.wasm` — a
 WebAssembly build of a previous Voltaic compiler, which `./bootstrap.sh` runs under `wasmtime` to
 regenerate every crate. These tests keep that honest:
 

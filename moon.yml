@@ -161,32 +161,13 @@ tasks:
   # `cache: false` because the output is a tracked file, not a build artifact
   # under `target/`: a cached no-op would leave a stale blob committed and
   # report success.
-  # `seed-refresh` rebuilt `voltaic-g1.wasm` and is gone with it — row 102 §3.1's
-  # retirement step. `seed-refresh-g2` is kept under its own name rather than
-  # renamed to `seed-refresh`, because `SEED.md` records why there were two: what
-  # they build is not the same thing, and a single task would make refreshing the
-  # wrong one a typo away. The next generation added `seed-refresh-g4` (doc 142
-  # §5.2; Q1 named it `g4`, and no `g3` blob ever existed). From T1 the g2 blob
-  # is frozen (§5.3): `seed-refresh-g2` must not run until g2 retires.
-  seed-refresh-g2:
-    description: 'Rebuild seed/voltaic-g2.wasm from crates/voltaic-seed'
-    command: 'bash'
-    args:
-      - '-c'
-      - |
-        set -e
-        cargo build --release -p voltaic-seed --target wasm32-wasip1
-        wasm-opt -Oz --enable-bulk-memory \
-          -o seed/voltaic-g2.wasm \
-          target/wasm32-wasip1/release/voltaic-seed.wasm
-        stat -c "seed/voltaic-g2.wasm is %s bytes" seed/voltaic-g2.wasm
-        echo "now: VOLTAIC_UPDATE=1 cargo test -p voltaic-seed --test blob"
-    inputs:
-      - 'crates/voltaic-seed/src/**/*'
-      - 'crates/voltaic-seed/Cargo.toml'
-    options:
-      cache: false
-      outputStyle: buffer-only-failure
+  # `seed-refresh` rebuilt `voltaic-g1.wasm` and went with it (row 102 §3.1);
+  # `seed-refresh-g2` rebuilt `voltaic-g2.wasm` and went with it (doc 142 §7,
+  # #504). The remaining task keeps its `-g4` suffix rather than taking the
+  # shorter name, because `SEED.md` records why there were two: what each builds
+  # is not the same thing, and a single task with an argument would make
+  # refreshing the wrong one a typo away. A next generation adds its own task
+  # (Q1 of doc 142 named this one `g4`, and no `g3` blob ever existed).
   seed-refresh-g4:
     description: 'Rebuild seed/voltaic-g4.wasm from crates/voltaic-seed'
     command: 'bash'

@@ -351,10 +351,10 @@ fn render(root: &Path) -> String {
      self-hosting language needs its previous-version compiler present on a clean \
      clone, and untracking thirteen generated trees left nothing able to build the \
      compiler that would regenerate them — plan 68 proved it by breaking the bootstrap \
-     within the hour. `seed/voltaic-g2.wasm` is that compiler, stored **once** instead \
-     of fourteen times, and row 102 §3.1 retired its predecessor only after `fixpoint` \
-     was green on it from clean clones. So the requirement held and the mechanism \
-     changed.\n",
+     within the hour. `seed/voltaic-g4.wasm` is that compiler, stored **once** instead \
+     of fourteen times, and row 102 §3.1 and doc 142 §7 retired each of its \
+     predecessors only after `fixpoint` was green on its successor from clean \
+     clones. So the requirement held and the mechanism changed.\n",
     heading = word(n),
     lower = word(n).to_lowercase(),
     list = and_list(&names),

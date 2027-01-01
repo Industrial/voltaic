@@ -21,23 +21,26 @@
 # with a reviewable state after each; a migration that had to land fourteen
 # crates atomically would have no reviewable intermediate state at all.
 #
-# **It is dispatched on, from doc 142 §5.2 (T1).** `bootstrap.sh` runs
-# `seed/voltaic-g2.wasm` for a crate marked `g2` and `seed/voltaic-g4.wasm` for
-# one marked `g4`, and rejects any other value. Until T1 this comment said the
-# opposite, *"validated, not dispatched on"*, and that was true then: with g1
-# retired there was one blob, so the column picked nothing. An earlier version
-# still claimed a per-crate g1/g2 dispatch that never happened — the script took
-# the newest blob present for every crate.
+# **It names the blob `bootstrap.sh` runs.** From doc 142 §5.2 (T1) until #504
+# it was a real dispatch, `seed/voltaic-g2.wasm` for a crate marked `g2` and
+# `seed/voltaic-g4.wasm` for one marked `g4`. With g2 retired there is one blob
+# again, so the column picks nothing and the script rejects any value but `g4`.
+# It stays because the next turn needs it again, which is what row 102 and the
+# 4.0 turn both found: a crate crosses a generation one commit at a time only if
+# its line can name either side. An earlier version of this comment claimed a
+# per-crate g1/g2 dispatch that never happened; the script took the newest blob
+# present for every crate.
 #
 # The column's other jobs: telling a reader which surface a given `.vlt` may
 # use, keeping the blob set honest through
 # `every_generation_named_in_the_list_has_its_blob`, and carrying `blob.rs`'s
-# invariant that a blob's `built by` may not name its own `compiles`.
+# invariant that a blob's `built by` may not name its own `compiles` without
+# the `previous blob` it was bootstrapped from.
 #
-# **Two generations are named, `g2` and `g4`; there is no `g3`.** Row 102 §3.1
-# retired `voltaic-g1.wasm`. The g4 blob was cut at T1 from a tree written
-# wholly in g2, and crates cross to `g4` one commit at a time (doc 142 §6), with
-# the g2 blob frozen until the last one has (§5.3).
+# **One generation is named, `g4`; there was never a `g3`.** Row 102 §3.1
+# retired `voltaic-g1.wasm`, and doc 142 §7 retired `voltaic-g2.wasm` (#504)
+# once every crate below had crossed to `g4` and `fixpoint` was green on the g4
+# blob from two clean clones.
 voltaic-diag 73 g4
 voltaic-lexer 74 g4
 voltaic-ast 68 g4

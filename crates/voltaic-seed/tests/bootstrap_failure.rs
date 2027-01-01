@@ -20,11 +20,11 @@ fn a_crate_the_seed_cannot_parse_fails_the_bootstrap_and_is_never_reported_regen
   std::fs::copy(root.join("bootstrap.sh"), clone.join("bootstrap.sh"))
     .expect("should copy bootstrap.sh");
   std::fs::copy(
-    root.join("seed/voltaic-g2.wasm"),
-    clone.join("seed/voltaic-g2.wasm"),
+    root.join("seed/voltaic-g4.wasm"),
+    clone.join("seed/voltaic-g4.wasm"),
   )
   .expect("should copy the seed");
-  std::fs::write(clone.join("seed/GENERATION"), "broken fixture g2\n")
+  std::fs::write(clone.join("seed/GENERATION"), "broken fixture g4\n")
     .expect("should write GENERATION");
   std::fs::copy(
     root.join("crates/voltaic-seed/tests/fixtures/broken_crate/bad.vlt"),

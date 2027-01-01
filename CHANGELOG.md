@@ -158,6 +158,14 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   acts on the hook's repository; `git_isolation.rs` reproduces the accident and fails on a
   test that starts git any other way.
 
+- **One seed again: `seed/voltaic-g2.wasm` is retired** (#504, doc 142 §7). Every
+  crate in `seed/GENERATION` is `g4`, and `fixpoint` was green on the g4 blob from two
+  clean clones before and after the deletion. `./bootstrap.sh` accepts only `g4`, the
+  `seed-refresh-g2` moon task is gone, `GENERATIONS` is `["g4"]`, and `seed/SEED.md`
+  records g2's provenance as history. The g4 table now reads `built by: g4` with its
+  `previous blob`, since every g4 blob after T1 was a refresh (#32 Q1), and `blob.rs`
+  has a test showing that its invariant check refuses a self-built blob with no
+  `previous blob`.
 - **An instance may live in any file, and more features cross files and crates** (#530,
   #523; the owner's ruling of 2026-12-28 lifts *an instance sits in its class's file*,
   doc 138 Q20). A top-level class block for a type the file does not declare — a type of
