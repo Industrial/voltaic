@@ -58,21 +58,23 @@ the parentheses a type needs in a signature and in argument position.
 
 ```voltaic
 bounds : Vec (&syn.TypeParamBound) -> Result String String
-bounds items = 'done
+bounds items =
   out : Vec String = Vec.new!
   it = items.into_iter!
   loop
     Some one = it.next! else break
-    | one is TypeParamBound.Trait t and t.paren_token.is_none! and t.lifetimes.is_none! and t.maybe.is_none! =
-      shown = type_path $ &t.path
-      out.push shown
-    | one is TypeParamBound.Lifetime l                                                                       = out.push (format "'{l.ident}")
-    | _                                                                                                      =
-      break 'done Err $ format "the bound `{(crate.text.shorten (&one.to_token_stream!))}` has no lifted form yet"
+    shown = lift_bound one
+    out.push shown
   Ok $ out.join " + "
 
+lift_bound : &syn.TypeParamBound -> Result String String
+lift_bound one =
+  | one is TypeParamBound.Trait t and t.paren_token.is_none! and t.lifetimes.is_none! and t.maybe.is_none! = type_path $ &t.path
+  | one is TypeParamBound.Lifetime l                                                                       = Ok $ format "'{l.ident}"
+  | _                                                                                                      = Err $ format "the bound `{(crate.text.shorten (&one.to_token_stream!))}` has no lifted form yet"
+
 pub type_path : &syn.Path -> Result String String
-type_path path = 'done
+type_path path =
   out = String.new!
   | path.leading_colon.is_some! = Err $ String.from "a path from the crate root, `::name`, has no Voltaic 4 spelling"
   | _                           =
@@ -87,42 +89,50 @@ type_path path = 'done
       | pair.0 > 0 = out.push '.'
 
       out.push_str (&segment.ident.to_string!)
-      | &segment.arguments is PathArguments.None                                     = ()
-      | &segment.arguments is PathArguments.AngleBracketed a and pair.0 + 1 == count =
-        each = a.args.iter!
-        loop
-          Some arg = each.next! else break
-          | arg is GenericArgument.Type t                              =
-            shown = lift_type t
-            args.push (atom $ &shown)
-          | arg is GenericArgument.Lifetime l                          = args.push (format "'{l.ident}")
-          | arg is GenericArgument.AssocType a and a.generics.is_none! =
-            shown = lift_type $ &a.ty
-            named.push (format "{a.ident} = {shown}")
-          | _                                                          =
-            break 'done Err $ format "the type argument `{(crate.text.shorten (&arg.to_token_stream!))}` has no lifted form yet"
-      | &segment.arguments is PathArguments.Parenthesized p and pair.0 + 1 == count  =
-        mut inputs : Vec String = Vec.new!
-        each = p.inputs.iter!
-        loop
-          Some input = each.next! else break
-          | input.name.is_some! or not input.attrs.is_empty! =
-            break 'done Err $ String.from "a named or attributed argument in a function trait has no lifted form yet"
-          shown = lift_type $ &input.ty
-          inputs.push shown
-        result =
-          | &p.output is ReturnType.Type _ result = lift_type result
-          | _                                     = String.from "()"
-        | inputs.is_empty! = inputs.push (String.from "()")
-        inputs.push result
-        called = format " ({(inputs.join " -> ")})"
-      | _                                                                            =
-        break 'done Err $ format "the path `{(crate.text.shorten (&path.to_token_stream!))}` has no lifted form yet"
+      step : Result () String =
+        | &segment.arguments is PathArguments.None                                     = Ok ()
+        | &segment.arguments is PathArguments.AngleBracketed a and pair.0 + 1 == count =
+          each = a.args.iter!
+          loop
+            Some arg = each.next! else break
+            lifted = generic_argument arg
+            | lifted.0 = named.push lifted.1
+            | _        = args.push lifted.1
+          Ok ()
+        | &segment.arguments is PathArguments.Parenthesized p and pair.0 + 1 == count  =
+          mut inputs : Vec String = Vec.new!
+          each = p.inputs.iter!
+          loop
+            Some input = each.next! else break
+            shown : Result String String =
+              | input.name.is_some! or not input.attrs.is_empty! = Err $ String.from "a named or attributed argument in a function trait has no lifted form yet"
+              | _                                                = ~lift_type $ &input.ty
+            inputs.push shown?
+          result =
+            | &p.output is ReturnType.Type _ result = lift_type result
+            | _                                     = String.from "()"
+          | inputs.is_empty! = inputs.push (String.from "()")
+          inputs.push result
+          called = format " ({(inputs.join " -> ")})"
+          Ok ()
+        | _                                                                            = Err $ format "the path `{(crate.text.shorten (&path.to_token_stream!))}` has no lifted form yet"
+      step?
     | not called.is_empty!                       = Ok $ format "{out}{called}"
     | not named.is_empty! and not args.is_empty! = Err $ format "the path `{(crate.text.shorten (&path.to_token_stream!))}` mixes type arguments and associated types, which has no lifted form yet"
     | not named.is_empty!                        = Ok $ format "{out}<{(named.join ", ")}>"
     | args.is_empty!                             = Ok out
     | _                                          = Ok $ format "{out} {(args.join " ")}"
+
+generic_argument : &GenericArgument -> Result (bool, String) String
+generic_argument arg =
+  | arg is GenericArgument.Type t                              =
+    shown = lift_type t
+    Ok (false, atom $ &shown)
+  | arg is GenericArgument.Lifetime l                          = Ok (false, format "'{l.ident}")
+  | arg is GenericArgument.AssocType a and a.generics.is_none! =
+    shown = lift_type $ &a.ty
+    Ok (true, format "{a.ident} = {shown}")
+  | _                                                          = Err $ format "the type argument `{(crate.text.shorten (&arg.to_token_stream!))}` has no lifted form yet"
 
 pub spine : &str -> String
 spine text =

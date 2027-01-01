@@ -57,7 +57,6 @@ lift_as source path verify idiomatic =
   file = (syn.parse_file source).map_err (e -> format "the input does not parse as Rust: {e}")
   count = file.items.len!
   forced : Vec (Option String) = ((0..count).map (_ -> None)).collect!
-  round = 0
   state = Forced
     idiomatic: idiomatic
     literal: Vec.new!
@@ -65,58 +64,67 @@ lift_as source path verify idiomatic =
     differ: Vec.new!
     broken: Vec.new!
     apart: Vec.new!
-  loop
-    rendered = (~render source (&file) forced.as_slice! $ &state)?
-    round += 1
-    | not verify =
-      break Ok $ finish rendered count false (Some $ String.from "the round trip was not checked") ""
+  settle source path verify (&file) (&mut forced) (&mut state) 1
 
-    | round > 4000 =
-      break Ok $ finish rendered count false (Some $ String.from "the round trip did not settle") ""
+settle : &str -> &Path -> bool -> &syn.File -> &mut Vec (Option String) -> &mut Forced -> usize -> Result Lifted String
+settle source path verify file forced state round =
+  outcome = attempt source path verify file forced state round
+  | outcome is Some lifted = Ok lifted
+  | _                      = settle source path verify file forced state $ round + 1
+
+attempt : &str -> &Path -> bool -> &syn.File -> &mut Vec (Option String) -> &mut Forced -> usize -> Result (Option Lifted) String
+attempt source path verify file forced state round =
+  count    = file.items.len!
+  rendered = (~render source file forced.as_slice! state)?
+  | not verify   = Ok $ Some $ finish rendered count false (Some $ String.from "the round trip was not checked") ""
+  | round > 4000 = Ok $ Some $ finish rendered count false (Some $ String.from "the round trip did not settle") ""
+  | _            =
     built = ~build (&rendered.text) path
-    | built is Err offset =
-      | narrow (&rendered.marks) offset $ &mut state = ()
-      | _                                            =
-        Some index = owner (&rendered.regions) offset $ forced.as_slice! else break Ok $ finish rendered count false (Some $ String.from "the lifted file does not build") ""
+    | built is Err offset   =
+      | narrow (&rendered.marks) offset state                           = Ok None
+      | owner (&rendered.regions) offset forced.as_slice! is Some index =
         range = file.items[index].span!.byte_range!
-        | not plain_range (&mut state) range.start range.end and not set_apart (&file) index (&mut state) =
+        | not plain_range state range.start range.end and not set_apart file index state =
           forced[index] = Some $ String.from "its lifted form does not build"
           ()
-    | _                   =
-      Ok generated = built else break Ok $ finish rendered count false None ""
-      Ok emitted = syn.parse_file $ &generated else break Ok $ finish rendered count false (Some $ String.from "the generated Rust does not parse") ""
-      found       = compare (&file) (&emitted)
-      mut changed = false
-      it = found.0.iter!
-      loop
-        Some index = it.next! else break
-        | forced[*index].is_some! = ()
-        | _                       =
-          mut moved = false
-          each = (crate.verify.refine (&file.items[*index]) (&emitted)).into_iter!
-          loop
-            Some start = each.next! else break
-            | escalate (&mut state) start false =
-              moved = true
+        Ok None
+      | _                                                               = Ok $ Some $ finish rendered count false (Some $ String.from "the lifted file does not build") ""
+    | built is Ok generated =
+      | syn.parse_file (&generated) is Ok emitted =
+        found       = compare file (&emitted)
+        mut changed = false
+        it = found.0.iter!
+        loop
+          Some index = it.next! else break
+          | forced[*index].is_some! = ()
+          | _                       =
+            mut moved = false
+            each = (crate.verify.refine (&file.items[*index]) (&emitted)).into_iter!
+            loop
+              Some start = each.next! else break
+              | escalate state start false =
+                moved = true
 
-          range = file.items[*index].span!.byte_range!
-          | not moved and not plain_range (&mut state) range.start range.end and not set_apart (&file) (*index) (&mut state) =
-            forced[*index] = Some $ String.from "its lifted form does not build to the same Rust"
-          changed = true
+            range = file.items[*index].span!.byte_range!
+            | not moved and not plain_range state range.start range.end and not set_apart file (*index) state =
+              forced[*index] = Some $ String.from "its lifted form does not build to the same Rust"
+            changed = true
 
-      | not changed =
-        verified = found.0.is_empty! and found.1 == 0
-        note =
-          | verified = None
-          | _        = Some $ format "{(found.0.len!)} item(s) differ and {found.1} item(s) were added by the build"
-        mut done = rendered
-        | verified and canonical (&done.text) (&generated) path is Some pretty =
-          done.text = pretty
+        | not changed =
+          verified = found.0.is_empty! and found.1 == 0
+          note =
+            | verified = None
+            | _        = Some $ format "{(found.0.len!)} item(s) differ and {found.1} item(s) were added by the build"
+          mut done = rendered
+          | verified and canonical (&done.text) (&generated) path is Some pretty =
+            done.text = pretty
 
-        | verified =
-          done.text = ~respelled (&done.text) (&generated) path
+          | verified =
+            done.text = ~respelled (&done.text) (&generated) path
 
-        break Ok $ finish done count verified note $ &generated
+          Ok $ Some $ finish done count verified note $ &generated
+        | _           = Ok None
+      | _                                         = Ok $ Some $ finish rendered count false (Some $ String.from "the generated Rust does not parse") ""
 ```
 
 `finish` sorts the hatches into source order and builds the `Lifted`. `narrow` and `owner`
@@ -139,24 +147,10 @@ finish rendered count verified note generated =
     generated: generated.to_string!
 
 narrow : &[(usize, usize, usize)] -> usize -> &mut Forced -> bool
-narrow marks offset state = 'done
-  it = marks.iter!
-  loop
-    Some held = it.next! else break
-    | offset >= held.0 and offset <= held.1 and escalate state held.2 true =
-      break 'done true
-
-  false
+narrow marks offset state = marks.iter!.any (held -> offset >= held.0 and offset <= held.1 and escalate state held.2 true)
 
 owner : &[(usize, usize, usize)] -> usize -> &[Option String] -> Option usize
-owner regions offset forced = 'done
-  it = regions.iter!
-  loop
-    Some region = it.next! else break
-    | offset >= region.1 and offset < region.2 and forced[region.0].is_none! =
-      break 'done Some region.0
-
-  None
+owner regions offset forced = (regions.iter!.find (region -> offset >= region.1 and offset < region.2 and forced[region.0].is_none!)).map (region -> region.0)
 
 set_apart : &syn.File -> usize -> &mut Forced -> bool
 set_apart file index state =
@@ -341,42 +335,33 @@ render source file forced stmts =
   Ok (Rendered text: text hatches: hatches marks: marks regions: regions kept: kept)
 
 first_impl : &syn.File -> &str -> Option usize
-first_impl file name = 'done
-  it = file.items.iter!.enumerate!
-  loop
-    Some pair = it.next! else break
-    | pair.1 is Item.Impl i and impl_type i == Some name.to_string! =
-      break 'done Some pair.0
+first_impl file name = file.items.iter!.position (item -> impl_named item name)
 
-  None
+impl_named : &syn.Item -> &str -> bool
+impl_named (Item.Impl i) name = impl_type i == Some name.to_string!
+impl_named _ _ = false
 
 constructor_import : &syn.Item -> &[String] -> bool
-constructor_import item types = 'done
+constructor_import item types =
   shown = (tokens item).replace " " ""
-  it = types.iter!
-  loop
-    Some name = it.next! else break
-    | shown == format "#[allow(unused_imports)]use{name}::*;" =
-      break 'done true
-
-  false
+  types.iter!.any (name -> shown == format "#[allow(unused_imports)]use{name}::*;")
 
 class_home : &syn.File -> &syn.ItemImpl -> Option (String, Vec (String, String))
-class_home file i = 'done
+class_home file i =
   | i.self_ty.as_ref! is Type.Path target =
     | target.qself.is_some! or target.path.segments.len! != 1 = None
     | _                                                       =
-      name = target.path.segments[0].ident.to_string!
-      it = file.items.iter!
-      loop
-        Some item = it.next! else break
-        | item is Item.Struct s and s.ident == name =
-          break 'done (crate.impls.type_vars (&s.generics)).ok!.map (vars -> (name.clone!, vars))
-        | item is Item.Enum e and e.ident == name   =
-          break 'done (crate.impls.type_vars (&e.generics)).ok!.map (vars -> (name.clone!, vars))
-        | _                                         = ()
-      None
+      name  = target.path.segments[0].ident.to_string!
+      found = file.items.iter!.find (item -> declares item $ &name)
+      | found is Item.Struct s = (crate.impls.type_vars (&s.generics)).ok!.map (vars -> (name.clone!, vars))
+      | found is Item.Enum e   = (crate.impls.type_vars (&e.generics)).ok!.map (vars -> (name.clone!, vars))
+      | _                      = None
   | _                                     = None
+
+declares : &syn.Item -> &str -> bool
+declares (Item.Struct s) name = s.ident == name
+declares (Item.Enum e) name = e.ident == name
+declares _ _ = false
 
 type ClassBlock = Option (String, Vec String, Vec Hatch)
 
