@@ -6752,9 +6752,11 @@ fn main() {
 //!
 //! `propagate` before `return` ([doc 141 §7.2](<../../../../../docs/141 - Names, Records and Declarations.md#72-return-culled-by-the-owners-ruling-of-2026-12-28>)):
 //! the census that decides `return` is taken after #513's switch, so `return` reads a file that
-//! already propagates. `propagate` arms the file and marks the call whose `?` is written with
-//! `~`, and the `return` guard becomes the ladder's first row with the rest under `| _ =`;
-//! neither edit reads the other's lines, so the order is the review's.
+//! already propagates. `propagate` arms the file, drops the `?` written on `(parse text)?` and
+//! marks with `~` the call `kept` binds and tests, and the `return` guard becomes the ladder's
+//! first row with the rest under `| _ =`; neither edit reads the other's lines, so the order is
+//! the review's. `kept`'s test is also what tells `propagate` the file is 3.x source: rustc
+//! accepts it only read as 3.x.
 
 fn parse(text: &str) -> Result<i32, String> {
     if text == "1" {
@@ -6768,15 +6770,24 @@ fn doubled(text: &str) -> Result<i32, String> {
     if text.is_empty() {
         return Ok(0);
     }
-    let n = parse(text?)?;
+    let n = parse(text)?;
     Ok(n * 2)
+}
+
+fn kept(a: &str) -> Result<i32, String> {
+    let r = parse(a)?;
+    match r {
+        Ok(v) => Ok(v + 100),
+        _ => Err("kept an error".to_string()),
+    }
 }
 
 fn main() {
     println!(
-        "{} {}",
+        "{} {} {}",
         doubled("1").unwrap_or(0),
-        doubled("x").unwrap_or(0)
+        doubled("x").unwrap_or(0),
+        kept("x").unwrap_or(0)
     );
 }
 === crates/voltaic-cli/tests/migrate4/commute/reassign_mut.vlt.md
@@ -9816,6 +9827,35 @@ fn f(n: i64) -> i64 {
 fn main() {
     println!("{}", f(5));
 }
+=== crates/voltaic-cli/tests/migrate4/propagate/ambiguous.vlt.md
+//! # A file both readings build
+//!
+//! `run` discards what `checked n` returns. Read as 3.x read it, with no
+//! `@!voltaic::propagate`, that is `let _ = checked(n);`, which rustc accepts; read as 4.0
+//! reads it, the call propagates, `let _ = checked(n)?;`, which rustc accepts too. Nothing in
+//! the file says which one it was written for, so `propagate` writes no `~`, which would fix
+//! the 3.x reading on a file that may already mean the 4.0 one, and reports the file for
+//! review instead.
+
+fn checked(n: i32) -> Result<(), String> {
+    if n >= 0 {
+        Ok(())
+    } else {
+        Err("negative".to_string())
+    }
+}
+
+fn run(n: i32) -> Result<i32, String> {
+    let _ = checked(n)?;
+    Ok(n * 2)
+}
+
+fn main() {
+    match run(2) {
+        Ok(n) => println!("{n}"),
+        _ => (),
+    };
+}
 === crates/voltaic-cli/tests/migrate4/propagate/calls.migrated.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # Propagation turned on
@@ -9888,9 +9928,10 @@ fn main() {
 //! the Rust would write it as a plain comment, so it goes above the first code line that
 //! nothing documents, `parse`.
 
-/// `twice` adds a parsed number to itself, propagating the failure with a written `?`.
+/// `twice` adds a parsed number to itself, propagating the failure with a written `?`. `kept`
+/// binds a `Result` and tests it, which rustc accepts only read as 3.x, so the file is armed.
 fn twice(a: &str) -> Result<i32, String> {
-    let x = parse(a?);
+    let x = parse(a)?;
     Ok(x * 2)
 }
 
@@ -9902,8 +9943,16 @@ fn parse(text: &str) -> Result<i32, String> {
     }
 }
 
+fn kept(a: &str) -> Result<i32, String> {
+    let r = parse(a);
+    match r {
+        Ok(v) => Ok(v + 100),
+        _ => Err("kept an error".to_string()),
+    }
+}
+
 fn main() {
-    println!("{}", twice("1").unwrap_or(0));
+    println!("{} {}", twice("1").unwrap_or(0), kept("x").unwrap_or(0));
 }
 === crates/voltaic-cli/tests/migrate4/propagate/documented.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -9915,9 +9964,10 @@ fn main() {
 //! the Rust would write it as a plain comment, so it goes above the first code line that
 //! nothing documents, `parse`.
 
-/// `twice` adds a parsed number to itself, propagating the failure with a written `?`.
+/// `twice` adds a parsed number to itself, propagating the failure with a written `?`. `kept`
+/// binds a `Result` and tests it, which rustc accepts only read as 3.x, so the file is armed.
 fn twice(a: &str) -> Result<i32, String> {
-    let x = parse(a?)?;
+    let x = parse(a)?;
     Ok(x * 2)
 }
 
@@ -9929,8 +9979,16 @@ fn parse(text: &str) -> Result<i32, String> {
     }
 }
 
+fn kept(a: &str) -> Result<i32, String> {
+    let r = parse(a)?;
+    match r {
+        Ok(v) => Ok(v + 100),
+        _ => Err("kept an error".to_string()),
+    }
+}
+
 fn main() {
-    println!("{}", twice("1").unwrap_or(0));
+    println!("{} {}", twice("1").unwrap_or(0), kept("x").unwrap_or(0));
 }
 === crates/voltaic-cli/tests/migrate4/propagate/relies.vlt.md
 //! # A file that already relies on propagation by default
@@ -10090,6 +10148,59 @@ fn kept(a: &str) -> Result<i32, String> {
 
 fn main() {
     println!("{} {}", twice("1").unwrap_or(0), kept("x").unwrap_or(0));
+}
+=== crates/voltaic-cli/tests/migrate4/propagate_default/supplied.migrated.vlt.md
+//! # Written `?` the default supplies
+//!
+//! A file written for 4.0, with no attribute, that still writes three `?`. On `h` the call is
+//! kept with `~` and then propagated by hand, which is the call with nothing written; on `q`
+//! the `?` is one the compiler supplies. Both go, and the Rust is the same. The third is a
+//! statement, whose value 4.0 does not propagate, so deleting it would change the Rust, and it
+//! stays.
+
+fn halved(n: i32) -> Option<i32> {
+    if n % 2 == 0 { Some(n / 2) } else { None }
+}
+
+fn quartered(n: i32) -> Option<i32> {
+    let h = halved(n)?;
+    let q = halved(h)?;
+    halved(q)?;
+    Some(q)
+}
+
+fn main() {
+    match quartered(8) {
+        Some(q) => println!("{q}"),
+        _ => (),
+    };
+}
+=== crates/voltaic-cli/tests/migrate4/propagate_default/supplied.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # Written `?` the default supplies
+//!
+//! A file written for 4.0, with no attribute, that still writes three `?`. On `h` the call is
+//! kept with `~` and then propagated by hand, which is the call with nothing written; on `q`
+//! the `?` is one the compiler supplies. Both go, and the Rust is the same. The third is a
+//! statement, whose value 4.0 does not propagate, so deleting it would change the Rust, and it
+//! stays.
+
+fn halved(n: i32) -> Option<i32> {
+    if n % 2 == 0 { Some(n / 2) } else { None }
+}
+
+fn quartered(n: i32) -> Option<i32> {
+    let h = halved(n)?;
+    let q = halved(h)?;
+    halved(q)?;
+    Some(q)
+}
+
+fn main() {
+    match quartered(8) {
+        Some(q) => println!("{q}"),
+        _ => (),
+    };
 }
 === crates/voltaic-cli/tests/migrate4/reassign/assigns.migrated.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it

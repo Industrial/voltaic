@@ -311,9 +311,11 @@ fn lambda_before_with() {
   );
 }
 
-/// Run first, `propagate_default` finds no attribute and changes nothing, and
-/// `propagate` then writes the attribute that nothing deletes, which the 4.0
-/// compiler refuses: the order matters.
+/// Run first, `propagate_default` reads the 3.x file as 4.0 and deletes the `?` of
+/// `(parse a)?`, which 4.0 supplies and 3.x does not. `propagate` then finds a file
+/// rustc rejects as much read either way, cannot tell which it was written for, and
+/// writes nothing, so the `Result` that `kept` tests is never marked with `~` and 4.0
+/// propagates it: the order matters.
 #[test]
 fn propagate_before_propagate_default() {
   let (stated, reversed) = differs("propagate/calls.vlt.md", "propagate", "propagate_default");
@@ -321,9 +323,10 @@ fn propagate_before_propagate_default() {
     !stated.contains("@!voltaic::propagate"),
     "the attribute is gone"
   );
+  assert!(stated.contains("r = ~parse a"), "{stated}");
   assert!(
-    reversed.contains("@!voltaic::propagate"),
-    "the attribute stays"
+    !reversed.contains("~parse a"),
+    "the kept value is not marked: {reversed}"
   );
 }
 

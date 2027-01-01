@@ -569,6 +569,7 @@ by a later owner ruling.
 | Always-`move` closures | — | **Declined 2026-12-23 (owner, doc 140 Q16).** It changes which captures the caller may still use, which the implicitness principle forbids. A closure is never written `move`; the emitter writes it only where the closure must own what it captures, and `x@owned` on a capture is the escape hatch (#519) |
 | `const fn` on a published function, and `#[must_use]` | — | **Declined 2026-12-23 (owner, doc 140 Q15).** `const` is inferred only for private items, because a published `const fn` is an API promise. `#[must_use]` is not emitted: it adds warnings to every program that ignores a pure result, and the compiler's own lint gate is `-D warnings` (#521) |
 | Field punning in record construction | — | **Declined for 4.0 2026-12-23 (owner, doc 141 §13 Q3).** `Point x: x` is written out and the emitter writes Rust's shorthand; the compiler's own source is mostly puns in *patterns*, where the braces already mark the binders, so a pun mark would be needed on nearly every field. It can be added later, as `Point x: y:`, without breaking a program |
+| Fallibility read from a call's type (doc 140 §7.2, change 1) | — | **Deferred to 4.x 2027-01-01 (owner, #513 Q3).** Propagation still decides a call can fail by name: the file's and its sidecars' signatures and the finder's `std` tables. A call whose `Result` or `Option` only Lattice's types show, a method on a `std` or foreign type outside the tables (`split_first!`, `.as_ref!`, `rsplit_once`), is not propagated, and a written `?` stays legal on it: 93 of the compiler's 371 written `?` at the 2027-01-01 census. Reading it from the type needs the "fresh binding later used as the payload" rule as a use analysis, and would put `~` across the corpora; #842 tracks it |
 
 ### Recorded exceptions
 
@@ -578,6 +579,7 @@ where the principle is told so.
 | Construct | Principle | Ruling |
 |---|---|---|
 | `<<<` reads right to left | #321 principle 1 (code reads left to right) | **Kept 2026-12-15 (owner, #503 ruling 8; recorded here under #517).** All four wiring operators stay, `\|>`, `$`, `>>>` and `<<<`. `<<<` is `Control.Category`'s spelling (doc 18, plan 66) and composes right to left; `>>>` and `\|>` read left to right and are what an author writes who wants that. This is the one place the surface reads against principle 1, and it is an exception, not a precedent |
+| A written `?` where the compiler does not propagate | #513's sharp ask (`?` is refused) | **Kept 2027-01-01 (owner, #513 Q1, Q2, Q3, Q4).** A written `?` stays legal on a statement whose value is discarded, on the scrutinee of `is` or a condition, on a bare name or field, and on a call the compiler cannot see is fallible, because no 4.0 spelling gives the same Rust there. Only a `?` the compiler supplies is refused (`VLT0118`), and #513's criterion reads *no `?` the compiler supplies remains*. Doc 140 §7.8 has the census |
 
 The research question on #517 (does this belong here or beside the principle?) is answered
 here: principle 1 lives in the body of #321, which is an issue and not a file, so the only

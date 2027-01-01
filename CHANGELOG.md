@@ -122,6 +122,21 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   (and the formatter keeps that block beneath it). Manual: a typed tuple lambda parameter,
   Rust's newline-less `print!`, and an instance whose class is declared below its type.
 
+- **`propagate` no longer writes `~` into a file written for 4.0, and `propagate_default`
+  deletes the `?` the default supplies** (#513). A file with no `@!voltaic::propagate` reads
+  the same as 3.x source and as 4.0 source, and `propagate` held it to the 3.x reading
+  alone, so on a file rustc rejects either way, such as a crate's file that does not build
+  alone, it wrote `~` before calls 4.0 already propagates and changed their Rust. It now
+  compares rustc's error counts for the two readings, with retired spellings let through,
+  and marks only a file that has more errors armed; otherwise it leaves the file and reports
+  it for review. `propagate_default`, the first rewrite that reads a file as 4.0, deletes each
+  written `?` whose deletion keeps the Rust and the sidecar byte-identical, with its brackets
+  and, in `(~f a)?`, the `~`. By the owner's ruling of 2027-01-01 on #513, a written `?`
+  stays legal where the compiler does not propagate: on a statement whose value is
+  discarded, on an `is` scrutinee or condition, on a bare name or field, and on a call the
+  compiler cannot see is fallible. #513's criterion is now *no `?` the compiler supplies
+  remains*. Reading a call's fallibility from its type (doc 140 §7.2) moves to 4.x (#842);
+  `docs/DECLINED.md` records both.
 - **`voltaic semver`, `voltaic refactor` and `voltaic diff --semantic`** (#531, #534, doc
   143 §2 and §4). `semver <old> <new>` compares two directories of interface files and
   names the smallest version bump doc 143 §2.1's rule table allows — a gained effect, a

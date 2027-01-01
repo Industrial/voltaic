@@ -96,3 +96,26 @@ fn a_file_that_already_relies_on_propagation_gets_no_tilde() {
     outcome.manual
   );
 }
+
+/// A file both readings build: the call it discards propagates under 4.0 and is kept
+/// under 3.x, and rustc accepts each. The rewrite cannot tell which the file was written
+/// for, so it writes no `~`, which would change the 4.0 Rust of a file that already
+/// means it, and reports the file for review. Before this, the gate held the file to
+/// the 3.x reading alone and wrote `_ = ~checked n` (#513).
+#[test]
+fn a_file_both_readings_build_gets_no_tilde() {
+  let path = fixture("ambiguous.vlt.md");
+  let page = read(&path);
+  let outcome = migrate_text(&path, &page, &[PROPAGATE], no_sidecar);
+  assert_eq!(outcome.stopped, None);
+  assert!(outcome.applied.is_empty(), "{}", outcome.text);
+  assert_eq!(outcome.text, page);
+  assert!(
+    outcome
+      .manual
+      .iter()
+      .any(|(_, site)| site.reason.contains("both readings")),
+    "{:?}",
+    outcome.manual
+  );
+}

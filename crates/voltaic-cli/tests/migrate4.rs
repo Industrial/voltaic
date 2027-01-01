@@ -654,6 +654,14 @@ fn propagate_default_deletes_an_attribute_alone_in_its_block() {
   respelled_by("propagate_default", "propagate_default/alone.vlt.md");
 }
 
+/// #513: a file written for 4.0 that still writes `?` where the default supplies it,
+/// `(halved h)?` and `(~halved n)?`, loses both with the Rust unchanged, and keeps the
+/// one on a statement, whose value 4.0 does not propagate.
+#[test]
+fn propagate_default_deletes_the_question_marks_the_default_supplies() {
+  respelled_by("propagate_default", "propagate_default/supplied.vlt.md");
+}
+
 /// #510 (doc 139 §7.4): `name! \-> a \-> b` becomes `name a b`, bracketing an
 /// argument that is not an atom; `println!` becomes `print`; a block argument
 /// below the call is written after `$`.
