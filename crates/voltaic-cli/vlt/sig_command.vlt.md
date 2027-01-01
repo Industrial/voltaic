@@ -60,17 +60,18 @@ Agreement.new = Agreement checked: 0 agreed: 0 differed: Vec.new!
 
 ```voltaic
 pub(crate) parse_sig_args : &[String] -> Result SigArgs String
-parse_sig_args args = 'done
-  inputs  = Vec.new!
-  why     = None
-  verify  = false
-  emit    = false
-  check   = false
+parse_sig_args args =
+  refused : Option String = None
+  inputs = Vec.new!
+  why = None
+  verify = false
+  emit = false
+  check = false
   require = false
   against = None
-  json    = false
-  deny    = Vec.new!
-  index   = 0
+  json = false
+  deny = Vec.new!
+  index = 0
   loop
     | not (index < args.len!) =
       break
@@ -80,18 +81,20 @@ parse_sig_args args = 'done
       index += 1
       ()
     | arg == "--deny"               =
-      | index + 1 >= args.len! =
-        break 'done Err $ "error: `--deny` needs the effects to refuse, such as `io` or `io,panic`".to_string!
-      it = args[index + 1].split ','
-      loop
-        Some named = it.next! else break
-        effect = named.trim!
-        | not DENIABLE.contains (&effect) =
-          break 'done Err $ format "error: `{effect}` is not an effect; `--deny` takes {(.join ", " DENIABLE)}"
-
-        | not deny.contains (&effect.to_string!) = deny.push effect.to_string!
-      index += 2
-      ()
+      | index + 1 >= args.len!                                                                                                =
+        refused = Some $ "error: `--deny` needs the effects to refuse, such as `io` or `io,panic`".to_string!
+        break
+      | ((args[index + 1].split ',').map (named -> named.trim!)).find (effect -> not DENIABLE.contains effect) is Some effect =
+        refused = Some $ format "error: `{effect}` is not an effect; `--deny` takes {(.join ", " DENIABLE)}"
+        break
+      | _                                                                                                                     =
+        it = args[index + 1].split ','
+        loop
+          Some named = it.next! else break
+          effect = named.trim!
+          | not deny.contains (&effect.to_string!) = deny.push effect.to_string!
+        index += 2
+        ()
     | arg == "--require-signatures" =
       require = true
       index += 1
@@ -103,23 +106,29 @@ parse_sig_args args = 'done
       index += 1
     | arg == "--semver"             =
       | index + 1 >= args.len! =
-        break 'done Err $ "error: `--semver` needs the sidecar to compare against".to_string!
-      against = Some $ PathBuf.from $ &args[index + 1]
-      index += 2
+        refused = Some $ "error: `--semver` needs the sidecar to compare against".to_string!
+        break
+      | _                      =
+        against = Some $ PathBuf.from $ &args[index + 1]
+        index += 2
     | arg == "--verify"             =
       verify = true
       index += 1
     | arg == "--why"                =
       | index + 1 >= args.len! =
-        break 'done Err $ "error: `--why` needs the name of a definition".to_string!
-      why = Some $ args[index + 1].clone!
-      index += 2
+        refused = Some $ "error: `--why` needs the name of a definition".to_string!
+        break
+      | _                      =
+        why = Some $ args[index + 1].clone!
+        index += 2
+    | arg.starts_with '-'           =
+      help    = usage!
+      refused = Some $ format "error: unknown flag `{arg}`\n\n{help}"
+      break
     | _                             =
-      | arg.starts_with '-' =
-        help = usage!
-        break 'done Err $ format "error: unknown flag `{arg}`\n\n{help}"
       inputs.push (PathBuf.from arg)
       index += 1
+  | refused is Some message                                                                        = Err message
   | json and (why.is_some! or verify or emit or require or against.is_some!)                       = Err $ "error: `--json` lists the judgements only, and does not combine with `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
   | not deny.is_empty! and (json or why.is_some! or verify or emit or require or against.is_some!) = Err $ "error: `--deny` is a gate of its own, and does not combine with `--json`, `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
   | inputs.is_empty!                                                                               =
@@ -448,7 +457,7 @@ verify_one input =
 
 ```voltaic
 report : &PathBuf -> Option (&str) -> Result () String
-report input why = 'done
+report input why =
   shown    = input.display!.to_string!
   raw      = (std.fs.read_to_string input).map_err (e -> format "error: cannot read {shown}: {e}")
   source   = voltaic_text input raw
@@ -484,31 +493,30 @@ report input why = 'done
       Some line = unread.next! else break
       print "note: {line}"
 
-    | why is Some name =
-      | found.find name is Some definition =
+    | why is Some name and (found.find name).is_none! = Err $ format "error: {shown} has no definition called `{name}`"
+    | _                                               =
+      | why is Some name and found.find name is Some definition =
         print "---"
         print "why {definition.name} : {(open.judgement definition (&outcome))}"
         mut it = (touching definition $ &found.store).into_iter!
         loop
           Some at = it.next! else break
           std.print "{(voltaic_lattice.rendered at (&found.store) (&source))}"
-      | _                                  =
-        break 'done Err $ format "error: {shown} has no definition called `{name}`"
 
-    | blanks > 0 = eprintln "note: `_` marks {blanks} position(s) Lattice left undecided, where an obligation was not discharged; it is not an inferred type"
+      | blanks > 0 = eprintln "note: `_` marks {blanks} position(s) Lattice left undecided, where an obligation was not discharged; it is not an inferred type"
 
-    conflicting = outcome.contradictions (&found.store)
-    it = conflicting.iter!
-    loop
-      Some failure = it.next! else break
-      held = (found.store.at failure.at).unwrap!
-      eprintln "error: {shown}: {(voltaic_lattice.contradicted (&held.obligation) (&failure.mismatch))}"
-      | why.is_none! = eprint "{(voltaic_lattice.rendered failure.at (&found.store) (&source))}"
-    undischarged = outcome.failures.len! - conflicting.len!
-    | undischarged > 0 = eprintln "note: {undischarged} obligation(s) Lattice could not discharge; none is a conflict it can show to be {shown}'s own, so each is a gap in Lattice or a question for rustc"
+      conflicting = outcome.contradictions (&found.store)
+      each = conflicting.iter!
+      loop
+        Some failure = each.next! else break
+        held = (found.store.at failure.at).unwrap!
+        eprintln "error: {shown}: {(voltaic_lattice.contradicted (&held.obligation) (&failure.mismatch))}"
+        | why.is_none! = eprint "{(voltaic_lattice.rendered failure.at (&found.store) (&source))}"
+      undischarged = outcome.failures.len! - conflicting.len!
+      | undischarged > 0 = eprintln "note: {undischarged} obligation(s) Lattice could not discharge; none is a conflict it can show to be {shown}'s own, so each is a gap in Lattice or a question for rustc"
 
-    | conflicting.is_empty! = Ok ()
-    | _                     = Err $ format "error: {shown}: {(.len conflicting)} contradiction(s)"
+      | conflicting.is_empty! = Ok ()
+      | _                     = Err $ format "error: {shown}: {(.len conflicting)} contradiction(s)"
 ```
 
 `listing` and `listed_one` write the `--json` document: per file, each definition's

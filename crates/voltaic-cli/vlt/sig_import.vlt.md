@@ -59,13 +59,14 @@ the standard library too, unless `--no-std` says not to (`default_std`).
 
 ```voltaic
 pub(crate) sig_import : &[String] -> Result () String
-sig_import args = 'done
+sig_import args =
   files : Vec PathBuf = Vec.new!
   out : Option PathBuf = None
   std_dir : Option PathBuf = None
   std_only = false
   plain = false
   with_std = true
+  refused : Option String = None
   index = 0
   loop
     | not (index < args.len!) =
@@ -73,9 +74,11 @@ sig_import args = 'done
     arg = &args[index]
     | arg == "--out"      =
       | index + 1 >= args.len! =
-        break 'done Err $ "error: `--out` needs the directory to write the signature files to".to_string!
-      out = Some $ PathBuf.from $ &args[index + 1]
-      index += 2
+        refused = Some $ "error: `--out` needs the directory to write the signature files to".to_string!
+        break
+      | _                      =
+        out = Some $ PathBuf.from $ &args[index + 1]
+        index += 2
     | arg == "--std"      =
       std_only = true
       | index + 1 < args.len! and not args[index + 1].starts_with '-' =
@@ -89,33 +92,37 @@ sig_import args = 'done
       plain = true
       index += 1
     | arg.starts_with '-' =
-      break 'done Err $ format "error: unknown flag `{arg}` for `sig --import`"
+      refused = Some $ format "error: unknown flag `{arg}` for `sig --import`"
+      break
     | _                   =
       files.push (PathBuf.from arg)
       index += 1
-  here = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
-  root = voltaic_driver.lock_root $ &here
-  target =
-    | &out is Some chosen = chosen.clone!
-    | &root is Some at    = voltaic_driver.sigs_dir at
-    | _                   =
-      break 'done Err $ "error: no Cargo.lock above the current directory, so there is no target/ to cache signatures in; pass `--out <dir>`".to_string!
-  ((std.fs.create_dir_all $ &target).map_err (e -> format "error: cannot create {(.display target)}: {e}"))?
-  | std_only            =
-    chosen =
-      | std_dir.is_some! = std_dir
-      | _                = std_json_dir!
-    | chosen is Some dir =
-      written = import_std (&dir) (&target) plain
-      print "{written}"
-      Ok ()
-    | _                  = Err $ "error: `sig --import --std` reads the `rust-docs-json` component of the nightly the devenv shell pins (VOLTAIC_RUSTDOC_TOOLCHAIN), or the directory you name: `--std <dir>` holding core.json, alloc.json and std.json. The import is optional: without it a call into the standard library stays unresolved.".to_string!
-  | not files.is_empty! = ~convert_files files.as_slice! (&target) plain
-  | _                   =
-    | root is Some at =
-      | with_std = default_std (&target) plain
-      ~import_locked (&at) (&target) plain
-    | _               = Err $ "error: no Cargo.lock above the current directory, so there are no dependencies to import".to_string!
+  | refused is Some message = Err message
+  | _                       =
+    here = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
+    root = voltaic_driver.lock_root $ &here
+    cache : Option PathBuf =
+      | &out is Some chosen = Some chosen.clone!
+      | &root is Some at    = Some $ voltaic_driver.sigs_dir at
+      | _                   = None
+    | cache is Some target =
+      ((std.fs.create_dir_all $ &target).map_err (e -> format "error: cannot create {(.display target)}: {e}"))?
+      | std_only            =
+        chosen =
+          | std_dir.is_some! = std_dir
+          | _                = std_json_dir!
+        | chosen is Some dir =
+          written = import_std (&dir) (&target) plain
+          print "{written}"
+          Ok ()
+        | _                  = Err $ "error: `sig --import --std` reads the `rust-docs-json` component of the nightly the devenv shell pins (VOLTAIC_RUSTDOC_TOOLCHAIN), or the directory you name: `--std <dir>` holding core.json, alloc.json and std.json. The import is optional: without it a call into the standard library stays unresolved.".to_string!
+      | not files.is_empty! = ~convert_files files.as_slice! (&target) plain
+      | _                   =
+        | root is Some at =
+          | with_std = default_std (&target) plain
+          ~import_locked (&at) (&target) plain
+        | _               = Err $ "error: no Cargo.lock above the current directory, so there are no dependencies to import".to_string!
+    | _                    = Err $ "error: no Cargo.lock above the current directory, so there is no target/ to cache signatures in; pass `--out <dir>`".to_string!
 ```
 
 `convert_files` converts the files named, and reports how many were refused.
@@ -577,28 +584,21 @@ method_rows path methods =
   rows
 
 positions_of : &Type -> Vec String
-positions_of for_ = 'done
+positions_of for_ =
   found = Vec.new!
-  | for_ is Type.Slice inner and inner.as_ref! is Type.Generic n =
+  | for_ is Type.Slice inner and inner.as_ref! is Type.Generic n                                                           =
     found.push n.clone!
     found
-  | _                                                            =
-    | for_ is Type.ResolvedPath p =
-      | &p.args is Some written =
-        GenericArgs.AngleBracketed {
-          args,
-          ..
-        } = written.as_ref! else break 'done found
-        it = args.iter!
-        loop
-          Some arg = it.next! else break
-          | arg is GenericArg.Lifetime _ = ()
-          | _                            =
-            | arg is GenericArg.Type (Type.Generic n) = found.push n.clone!
-            | _                                       = found.push String.new!
-        found
-      | _                       = found
-    | _                           = found
+  | for_ is Type.ResolvedPath p and &p.args is Some written and written.as_ref! is GenericArgs.AngleBracketed { args, .. } =
+    it = args.iter!
+    loop
+      Some arg = it.next! else break
+      | arg is GenericArg.Lifetime _ = ()
+      | _                            =
+        | arg is GenericArg.Type (Type.Generic n) = found.push n.clone!
+        | _                                       = found.push String.new!
+    found
+  | _                                                                                                                      = found
 ```
 
 A **member scheme** is the row of a method whose return type names a variable of its own,
@@ -682,20 +682,12 @@ equated_of generics variables placed =
   found
 
 item_equation : &GenericBound -> Option (&Type)
-item_equation bound = 'done
-  GenericBound.TraitBound {
-    trait_,
-    ..
-  } = bound else break 'done None
-  | not (trait_.path.rsplit "::").next!.is_some_and (last -> last.ends_with "Iterator") = None
-  | _                                                                                   =
-    GenericArgs.AngleBracketed {
-      constraints,
-      ..
-    } = trait_.args.as_deref!? else break 'done None
+item_equation bound =
+  | bound is GenericBound.TraitBound { trait_, .. } and (trait_.path.rsplit "::").next!.is_some_and (last -> last.ends_with "Iterator") and trait_.args.as_deref! is Some (GenericArgs.AngleBracketed { constraints, .. }) =
     held = constraints.iter!.find (c -> c.name == "Item")
     | &held.binding is AssocItemConstraintKind.Equality (Term.Type ty) = Some ty
     | _                                                                = None
+  | _                                                                                                                                                                                                                      = None
 
 equated_variable : &Type -> Option (String, bool)
 equated_variable ty =
@@ -745,9 +737,10 @@ is_word : char -> bool
 is_word c = c.is_alphanumeric! or c == '_'
 
 pub(crate) shifted : &str -> usize -> Option String
-shifted text by = 'done
+shifted text by =
   present : Vec &str = (text.split (c -> not is_word c)).collect!
   mut table = Vec.new!
+  clash = false
   at = 0
   loop
     | not (at < LETTERS.len!) =
@@ -755,25 +748,29 @@ shifted text by = 'done
     letter = &LETTERS[at..at + 1]
     | at + by < LETTERS.len!     = table.push (letter.to_string!, LETTERS[at + by..at + by + 1].to_string!)
     | present.contains (&letter) =
-      break 'done None
+      clash = true
+      break
     at += 1
-  Some $ lettered text $ table.as_slice!
+  | clash = None
+  | _     = Some $ lettered text $ table.as_slice!
 
 pub(crate) is_scheme : &str -> bool
-is_scheme text = 'done
+is_scheme text =
   depth : i32 = 0
   previous    = ' '
+  found       = false
   it = text.chars!
   loop
     Some c = it.next! else break
     | c == '>' and previous == '-' and depth == 0 =
-      break 'done true
+      found = true
+      break
     | c == '>' and previous == '-'                = ()
     | c == '(' or c == '<' or c == '['            = depth += 1
     | c == ')' or c == ']' or c == '>'            = depth -= 1
     | _                                           = ()
     previous = c
-  false
+  found
 ```
 
 A type that dereferences to another gets that type's methods, as `Vec<T>` gets those of
@@ -791,14 +788,16 @@ is_deref : &Crate -> &rustdoc_types.Path -> bool
 is_deref krate named = (krate.paths.get (&named.id)).is_some_and (s -> s.path.join "::" == DEREF)
 
 deref_row : &Crate -> &rustdoc_types.Impl -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
-deref_row krate block placed own reached crate_name family = 'done
+deref_row krate block placed own reached crate_name family =
+  found = None
   it = block.items.iter!
   loop
     Some member_id = it.next! else break
     | krate.index.get member_id is Some member and &member.inner is ItemEnum.AssocType { type_, .. } and member.name.as_deref! == Some "Target" and type_ is Some ty =
       shown = map_type krate ty placed own reached crate_name family
-      break 'done Some shown
-  None
+      found = Some shown
+      break
+  found
 
 pub(crate) derefed : &[String] -> Vec String
 derefed rows =

@@ -129,7 +129,7 @@ test "handles a name with no extension"
 
 ```voltaic
 pub(crate) parse_build_args : &[String] -> Result BuildArgs String
-parse_build_args args = 'done
+parse_build_args args =
   input : Option PathBuf = None
   output : Option PathBuf = None
   plain = false
@@ -138,6 +138,7 @@ parse_build_args args = 'done
   kani = false
   json = false
   bound = voltaic_driver.KANI_BOUND
+  refused : Option String = None
   i = 0
   loop
     | not (i < args.len!) =
@@ -164,19 +165,26 @@ parse_build_args args = 'done
       i += 1
     | args[i].as_str! is "--kani-bound"                =
       asked : Option usize = ((args.get (i + 1)).and_then (n -> n.parse!.ok!)).filter (n -> *n > 0)
-      Some length = asked else break 'done Err $ String.from "error: --kani-bound requires a length of at least 1, as in `--kani-bound 8`"
-      bound = length
-      kani  = true
-      i += 2
+      | asked is Some length =
+        bound = length
+        kani  = true
+        i += 2
+      | _                    =
+        refused = Some $ String.from "error: --kani-bound requires a length of at least 1, as in `--kani-bound 8`"
+        break
     | args[i].as_str! is flag and flag.starts_with '-' =
-      help = usage!
-      break 'done Err $ format "error: unknown flag `{flag}`\n\n{help}"
+      help    = usage!
+      refused = Some $ format "error: unknown flag `{flag}`\n\n{help}"
+      break
     | args[i].as_str! is path                          =
       | input.is_some! =
-        break 'done Err $ format "error: unexpected second input `{path}`"
-      input = Some $ PathBuf.from path
-      i += 1
-  | input is Some resolved =
+        refused = Some $ format "error: unexpected second input `{path}`"
+        break
+      | _              =
+        input = Some $ PathBuf.from path
+        i += 1
+  | refused is Some message = Err message
+  | input is Some resolved  =
     out = output.unwrap_or_else (-> default_output $ &resolved)
     Ok (BuildArgs
       input: resolved
@@ -187,7 +195,7 @@ parse_build_args args = 'done
       kani: kani
       json: json
       bound: bound)
-  | _                      =
+  | _                       =
     help = usage!
     Err $ format "error: no input file\n\n{help}"
 

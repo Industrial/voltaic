@@ -46,21 +46,24 @@ work tree, so a definition is hashed with the siblings it reaches on both sides.
 
 ```voltaic
 pub(crate) diff_command : &[String] -> Result () String
-diff_command args = 'done
+diff_command args =
   semantic = args.iter!.any (a -> a == "--semantic")
   json = args.iter!.any (a -> a == "--json")
   words : Vec String = Vec.new!
+  refused : Option String = None
   it = args.iter!
   loop
     Some arg = it.next! else break
     | arg == "--semantic" or arg == "--json" = ()
     | arg.starts_with '-'                    =
-      help = usage!
-      break 'done Err $ format "error: unknown flag `{arg}`\n\n{help}"
+      help    = usage!
+      refused = Some $ format "error: unknown flag `{arg}`\n\n{help}"
+      break
     | _                                      = words.push arg.clone!
-  | not semantic    = Err $ "error: `voltaic diff` compares by meaning only: pass `--semantic <base>`; a textual diff is git's".to_string!
-  | words.is_empty! = Err $ "error: `diff --semantic` needs the base revision to compare with".to_string!
-  | _               =
+  | refused is Some message = Err message
+  | not semantic            = Err $ "error: `voltaic diff` compares by meaning only: pass `--semantic <base>`; a textual diff is git's".to_string!
+  | words.is_empty!         = Err $ "error: `diff --semantic` needs the base revision to compare with".to_string!
+  | _                       =
     base = words.remove 0
     here = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
     root = repository_root $ &here
@@ -93,15 +96,19 @@ the base or are new and untracked, sorted.
 
 ```voltaic
 narrowing : &Path -> &Path -> &[String] -> Result (Vec String) String
-narrowing root here named = 'done
+narrowing root here named =
   out = Vec.new!
+  refused : Option String = None
   it = named.iter!
   loop
     Some one = it.next! else break
     full = (here.join one).canonicalize!.unwrap_or_else (_ -> here.join one)
-    Ok inside = full.strip_prefix root else break 'done Err $ format "error: {one} is outside the repository"
-    out.push (inside.display!.to_string!)
-  Ok out
+    | full.strip_prefix root is Ok inside = out.push (inside.display!.to_string!)
+    | _                                   =
+      refused = Some $ format "error: {one} is outside the repository"
+      break
+  | refused is Some message = Err message
+  | _                       = Ok out
 
 changed_files : &Path -> &str -> &[String] -> Result (Vec String) String
 changed_files root base wanted =

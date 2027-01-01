@@ -140,15 +140,9 @@ signature_parts line =
   | _                                                      = Some (Head pad: pad.to_string! exported: exported.to_string! name: rest[0..end].to_string!)
 
 in_instance : &[&str] -> usize -> bool
-in_instance lines index = 'done
-  it = (0..index).rev!
-  loop
-    Some back = it.next! else break
-    line = lines[back]
-    | line.trim!.is_empty! or line.starts_with ' ' or line.starts_with "--" or line.starts_with "#[" or line.starts_with '@' = ()
-    | _                                                                                                                      =
-      break 'done line.starts_with "instance " or line.starts_with "pub instance "
-  false
+in_instance lines index =
+  found = ((0..index).rev!.map (back -> lines[back])).find (line -> not (line.trim!.is_empty! or line.starts_with ' ' or line.starts_with "--" or line.starts_with "#[" or line.starts_with '@'))
+  found.is_some_and (line -> line.starts_with "instance " or line.starts_with "pub instance ")
 
 pub(crate) without_signature : &str -> usize -> String
 without_signature text at =

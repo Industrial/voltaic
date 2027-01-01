@@ -8,7 +8,7 @@ equations : &str -> Vec<Equation> ! mut at + mut captured + mut depth + mut eq +
 head_at : &[Token] -> usize -> usize ! mut h + diverge @ tokens shared, i shared
 string_edits : &str -> usize -> usize -> Vec<(usize, usize, String)> ! mut at + diverge @ source shared, from shared, to shared
 named : &Token -> bool @ token shared
-has_self : &[Token] -> usize -> usize -> bool ! mut j + diverge @ tokens shared, from shared, to shared
+has_self : &[Token] -> usize -> usize -> bool @ tokens shared, from shared, to shared
 structural : &Token -> bool @ token shared
 ends_line : &Token -> bool @ token owned
 opens_line : &[Token] -> usize -> bool @ tokens shared, i shared
@@ -18,7 +18,7 @@ column : &str -> usize -> usize @ source shared, at owned
 Equation.name field
 Equation.edits field
 Equation.captured field
-hash vh1:c0426776cca4f9c515f324d606a7fbcf5505e4a15ab0afde1299d3fdbd00ce27 it_command
+hash vh1:bbd4cdd539472e324e51ab9160638d0bda12c00c8aeb64593771ff99866d54ce it_command
 hash vh1:890cdfcefd3b3eca8f5c97a2be5c9b8f1375434c2de2646adc78868033643369 splice
 hash vh1:49e33bc5ed8171b1086250e984684d069264b63bbb022c5dcc56d5e4cb52acd0 string_edits
 hash vh1:b0284feb08ae711d77d52e3228d04b917dc8faaa78dd98864f0fd5a5fcf321e8 named

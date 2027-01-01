@@ -35,17 +35,17 @@ pub(crate) data Context
   path_of name = (imports.iter!.find (pair -> pair.1 == name and pair.0 != name)).map (pair -> pair.0.clone!)
 
   pub(crate) span_of : Span -> Value
-  span_of at = 'done
-    | at.1 > source.len! or at.0 > at.1 =
-      break 'done Value.Null
-    start = voltaic_diag.line_col (&source) at.0
-    end   = voltaic_diag.line_col (&source) at.1
-    place = Map.new!
-    put (&mut place) "line" $ Value.from start.0
-    put (&mut place) "column" $ Value.from start.1
-    put (&mut place) "end_line" $ Value.from end.0
-    put (&mut place) "end_column" $ Value.from end.1
-    Value.Object place
+  span_of at =
+    | at.1 > source.len! or at.0 > at.1 = Value.Null
+    | _                                      =
+      start = voltaic_diag.line_col (&source) at.0
+      end   = voltaic_diag.line_col (&source) at.1
+      place = Map.new!
+      put (&mut place) "line" $ Value.from start.0
+      put (&mut place) "column" $ Value.from start.1
+      put (&mut place) "end_line" $ Value.from end.0
+      put (&mut place) "end_column" $ Value.from end.1
+      Value.Object place
 ```
 
 A `Scope` is what is bound at a point in a function: its arguments, its values, local

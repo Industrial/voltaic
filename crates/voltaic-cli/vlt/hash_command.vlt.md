@@ -30,11 +30,12 @@ pub(crate) data HashArgs
   pub(crate) normalised bool
 
 pub(crate) parse_hash_args : &[String] -> Result HashArgs String
-parse_hash_args args = 'done
-  inputs     = Vec.new!
-  emit       = false
-  check      = false
-  json       = false
+parse_hash_args args =
+  refused : Option String = None
+  inputs = Vec.new!
+  emit = false
+  check = false
+  json = false
   normalised = false
   it = args.iter!
   loop
@@ -48,9 +49,11 @@ parse_hash_args args = 'done
     | arg == "--normalised" =
       normalised = true
     | arg.starts_with '-'   =
-      help = usage!
-      break 'done Err $ format "error: unknown flag `{arg}`\n\n{help}"
+      help    = usage!
+      refused = Some $ format "error: unknown flag `{arg}`\n\n{help}"
+      break
     | _                     = inputs.push (PathBuf.from arg)
+  | refused is Some message                                                          = Err message
   | usize.from emit + usize.from check + usize.from json + usize.from normalised > 1 = Err $ "error: `--emit`, `--check`, `--json` and `--normalised` are separate modes; pass one of them".to_string!
   | inputs.is_empty!                                                                 =
     help = usage!

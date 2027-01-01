@@ -81,9 +81,10 @@ was asked for. `par` is the one hint there is, so any other name is refused.
 
 ```voltaic
 pub(crate) take_hints : &[String] -> Result (Vec String, bool) String
-take_hints args = 'done
+take_hints args =
   rest : Vec String = Vec.new!
   par = false
+  refused : Option String = None
   i = 0
   loop
     | not (i < args.len!) =
@@ -92,13 +93,16 @@ take_hints args = 'done
     | args[i].as_str! is "--hints" =
       name = (args.get (i + 1)).ok_or_else (-> "error: --hints requires a name, as in `--hints par`".to_string!)
       | name.as_str! != "par" =
-        break 'done Err $ format "error: unknown hint `{name}`; the one hint is `par`"
-      par = true
-      i += 2
+        refused = Some $ format "error: unknown hint `{name}`; the one hint is `par`"
+        break
+      | _                     =
+        par = true
+        i += 2
     | _                            =
       rest.push $ args[i].clone!
       i += 1
-  Ok (rest, par)
+  | refused is Some message = Err message
+  | _                       = Ok (rest, par)
 
 test "takes the par hint out of the arguments"
   args  = ["--hints".to_string!, "par".to_string!, "a.vlt".to_string!]
@@ -127,10 +131,11 @@ or `--sidecars` asks for it. Sidecars are
 
 ```voltaic
 pub(crate) fmt_command : &[String] -> Result () String
-fmt_command args = 'done
+fmt_command args =
   parsed = parse_fmt_args args
   unformatted : Vec String = Vec.new!
   stale : Vec voltaic_diag.Diagnostic = Vec.new!
+  refused : Option String = None
 
   files = fmt_sources $ parsed.inputs.as_slice!
   it = files.iter!
@@ -145,19 +150,21 @@ fmt_command args = 'done
     _        = voltaic_driver.reassign $ &mut read
     shadows  = voltaic_driver.field_shadows $ &mut read
     | not shadows.is_empty! =
-      break 'done Err $ crate.diagnostics_json.refuse (&voltaic_driver.refusals path (&text) shadows.as_slice!) parsed.plain parsed.json
+      refused = Some $ crate.diagnostics_json.refuse (&voltaic_driver.refusals path (&text) shadows.as_slice!) parsed.plain parsed.json
+      break
+    | _                     =
+      formatted =
+        | voltaic_driver.is_literate path = format_literate $ &source
+        | _                               = voltaic_fmt.format (&program) (&text)
+      | parsed.check                                                              =
+        | (crate.sig_command.sidecar_disagreement path (&text))? is Some found = stale.push found
+      | not parsed.sidecars and not (crate.sig_command.sidecar_path path).exists! = ()
+      | _                                                                         = crate.sig_command.write_sidecar path
+      | formatted == source = ()
+      | parsed.check        = unformatted.push shown
+      | _                   = (std.fs.write path (&formatted)).map_err (e -> format "error: cannot write {shown}: {e}")
 
-    formatted =
-      | voltaic_driver.is_literate path = format_literate $ &source
-      | _                               = voltaic_fmt.format (&program) (&text)
-    | parsed.check                                                              =
-      | (crate.sig_command.sidecar_disagreement path (&text))? is Some found = stale.push found
-    | not parsed.sidecars and not (crate.sig_command.sidecar_path path).exists! = ()
-    | _                                                                         = crate.sig_command.write_sidecar path
-    | formatted == source = ()
-    | parsed.check        = unformatted.push shown
-    | _                   = (std.fs.write path (&formatted)).map_err (e -> format "error: cannot write {shown}: {e}")
-
+  | refused is Some message                   = Err message
   | parsed.json                               =
     crate.diagnostics_json.show $ &crate.diagnostics_json.document_with (&stale) "unformatted" unformatted.clone!
     | unformatted.is_empty! and stale.is_empty! = Ok ()
@@ -239,12 +246,13 @@ pub(crate) data FmtArgs
   pub(crate) json     bool
 
 pub(crate) parse_fmt_args : &[String] -> Result FmtArgs String
-parse_fmt_args args = 'done
-  inputs   = Vec.new!
-  check    = false
-  plain    = false
+parse_fmt_args args =
+  refused : Option String = None
+  inputs = Vec.new!
+  check = false
+  plain = false
   sidecars = false
-  json     = false
+  json = false
 
   it = args.into_iter!
   loop
@@ -259,12 +267,14 @@ parse_fmt_args args = 'done
     | arg.as_str! is "--json"                      =
       json = true
     | arg.as_str! is flag and flag.starts_with '-' =
-      help = usage!
-      break 'done Err $ format "error: unknown flag `{flag}`\n\n{help}"
+      help    = usage!
+      refused = Some $ format "error: unknown flag `{flag}`\n\n{help}"
+      break
     | arg.as_str! is path                          = inputs.push (PathBuf.from path)
 
-  | inputs.is_empty! =
+  | refused is Some message = Err message
+  | inputs.is_empty!        =
     help = usage!
     Err $ format "error: fmt needs at least one .vlt\n\n{help}"
-  | _                = Ok (FmtArgs inputs: inputs check: check plain: plain sidecars: sidecars json: json)
+  | _                       = Ok (FmtArgs inputs: inputs check: check plain: plain sidecars: sidecars json: json)
 ```

@@ -65,12 +65,13 @@ pub(crate) data TsArgs
   pub(crate) json  bool
 
 pub(crate) parse_ts_args : &[String] -> Result TsArgs String
-parse_ts_args args = 'done
+parse_ts_args args =
   input : Option PathBuf = None
   out : Option PathBuf = None
   plain = false
   json = false
   wants_out = false
+  refused : Option String = None
 
   it = args.into_iter!
   loop
@@ -87,13 +88,15 @@ parse_ts_args args = 'done
       | arg.as_str! is "--json"                      =
         json = true
       | arg.as_str! is flag and flag.starts_with '-' =
-        help = usage!
-        break 'done Err $ format "error: unknown flag `{flag}`\n\n{help}"
+        help    = usage!
+        refused = Some $ format "error: unknown flag `{flag}`\n\n{help}"
+        break
       | arg.as_str! is path                          =
         input = Some $ PathBuf.from path
 
-  | wants_out = Err $ String.from "error: --out needs a path"
-  | _         = Ok (TsArgs input: input out: out plain: plain json: json)
+  | refused is Some message = Err message
+  | wants_out               = Err $ String.from "error: --out needs a path"
+  | _                       = Ok (TsArgs input: input out: out plain: plain json: json)
 
 test "reads an input and an output"
   parsed = .expect "should parse" $ parse_ts_args $ &[String.from "a.vlt", String.from "--out", String.from "a.ts"]

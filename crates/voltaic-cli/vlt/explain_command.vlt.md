@@ -26,11 +26,12 @@ pub(crate) data ExplainArgs
   pub(crate) all    bool
 
 pub(crate) parse_explain_args : &[String] -> Result ExplainArgs String
-parse_explain_args args = 'done
+parse_explain_args args =
   name : Option String = None
   inputs = Vec.new!
   json = false
   all = false
+  refused : Option String = None
   it = args.iter!
   loop
     Some arg = it.next! else break
@@ -42,24 +43,27 @@ parse_explain_args args = 'done
       name = Some $ String.new!
       inputs.push (PathBuf.from arg)
     | arg.starts_with '-'                               =
-      help = usage!
-      break 'done Err $ format "error: unknown flag `{arg}`\n\n{help}"
+      help    = usage!
+      refused = Some $ format "error: unknown flag `{arg}`\n\n{help}"
+      break
     | name.is_none!                                     =
       name = Some $ arg.clone!
     | _                                                 = inputs.push (PathBuf.from arg)
-  | all and name.is_none!                                                                                        =
-    name = Some $ String.new!
-  | not all and inputs.is_empty! and name.as_ref!.is_some_and (n -> n.ends_with ".vlt" or n.ends_with ".vlt.md") =
-    inputs.push (PathBuf.from $ name.clone!.unwrap_or_default!)
-    name = Some $ String.new!
-    all  = true
+  | refused is Some message = Err message
+  | _                       =
+    | all and name.is_none!                                                                                        =
+      name = Some $ String.new!
+    | not all and inputs.is_empty! and name.as_ref!.is_some_and (n -> n.ends_with ".vlt" or n.ends_with ".vlt.md") =
+      inputs.push (PathBuf.from $ name.clone!.unwrap_or_default!)
+      name = Some $ String.new!
+      all  = true
 
-  | name is Some named =
-    | inputs.is_empty! = inputs.push (PathBuf.from ".")
-    Ok (ExplainArgs name: named inputs: inputs json: json all: all)
-  | _                  =
-    help = usage!
-    Err $ format "error: explain needs the name of a function\n\n{help}"
+    | name is Some named =
+      | inputs.is_empty! = inputs.push (PathBuf.from ".")
+      Ok (ExplainArgs name: named inputs: inputs json: json all: all)
+    | _                  =
+      help = usage!
+      Err $ format "error: explain needs the name of a function\n\n{help}"
 ```
 
 `explain_command` gathers the sources under the inputs, builds each one's skeleton, and

@@ -44,14 +44,7 @@ pub(crate) data Project
 
 ```voltaic
 pub(crate) find_root : &Path -> Option PathBuf
-find_root start = 'done
-  at = Some start
-  loop
-    Some dir = at else break
-    | (dir.join "Cargo.toml").is_file! =
-      break 'done Some $ dir.to_path_buf!
-    at = dir.parent!
-  None
+find_root start = (start.ancestors!.find (dir -> (dir.join "Cargo.toml").is_file!)).map (dir -> dir.to_path_buf!)
 ```
 
 `Project::read` runs `cargo metadata --offline --no-deps` on the manifest, finds the

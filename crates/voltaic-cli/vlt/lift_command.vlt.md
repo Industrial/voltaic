@@ -95,7 +95,7 @@ pub(crate) data LiftArgs
   pub(crate) json       bool
 
 pub(crate) parse_lift_args : &[String] -> Result LiftArgs String
-parse_lift_args args = 'done
+parse_lift_args args =
   input : Option PathBuf = None
   out : Option PathBuf = None
   check = false
@@ -103,6 +103,7 @@ parse_lift_args args = 'done
   idiomatic = false
   json = false
   wants_out = false
+  refused : Option String = None
 
   it = args.into_iter!
   loop
@@ -123,11 +124,13 @@ parse_lift_args args = 'done
       | arg.as_str! is "--json"                      =
         json = true
       | arg.as_str! is flag and flag.starts_with '-' =
-        help = usage!
-        break 'done Err $ format "error: unknown flag `{flag}`\n\n{help}"
+        help    = usage!
+        refused = Some $ format "error: unknown flag `{flag}`\n\n{help}"
+        break
       | arg.as_str! is path                          =
         input = Some $ PathBuf.from path
 
+  | refused is Some message  = Err message
   | idiomatic and unverified = Err $ String.from "error: --idiomatic needs the round trip, so it cannot be combined with --unverified"
   | wants_out                = Err $ String.from "error: --out needs a path"
   | _                        = Ok (LiftArgs input: input out: out check: check unverified: unverified idiomatic: idiomatic json: json)

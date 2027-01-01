@@ -12,7 +12,7 @@ import serde_json.Value
 import crate.run.usage
 
 pub(crate) new_command : &[String] -> Result () String
-new_command raw = 'done
+new_command raw =
   json = raw.iter!.any (a -> a == "--json")
   plain = raw.iter!.any (a -> a == "--plain")
   args : Vec String = (raw.iter!.filter (a -> a.as_str! != "--json" and a.as_str! != "--plain")).cloned!.collect!
@@ -30,6 +30,7 @@ new_command raw = 'done
           | _                   =
             version = env "CARGO_PKG_VERSION"
             program = (template plain)[3].0
+            refused : Option String = None
             it = (template plain).into_iter!
             loop
               Some file = it.next! else break
@@ -37,15 +38,19 @@ new_command raw = 'done
               path             = root.join relative
               written          = path.display!.to_string!
               | path.parent! is Some parent and (std.fs.create_dir_all parent).is_err! =
-                break 'done Err $ format "error: cannot create the directory of {written}"
-              filled = ((text.replace "{{{{name}}}}" name).replace "{{{{voltaic_version}}}}" version).replace "{{{{program}}}}" program
-              | std.fs.write (&path) filled is Err e =
-                break 'done Err $ format "error: cannot write {written}: {e}"
-            | json =
+                refused = Some $ format "error: cannot create the directory of {written}"
+                break
+              | _                                                                      =
+                filled = ((text.replace "{{{{name}}}}" name).replace "{{{{voltaic_version}}}}" version).replace "{{{{program}}}}" program
+                | std.fs.write (&path) filled is Err e =
+                  refused = Some $ format "error: cannot write {written}: {e}"
+                  break
+            | refused is Some message = Err message
+            | json                    =
               files : Vec Value = ((template plain).iter!.map (f -> Value.String $ f.0.to_string!)).collect!
               crate.diagnostics_json.show $ &crate.diagnostics_json.answer Vec.new! (vec ("created", Value.String $ shown.clone!) ("files", Value.Array files))
               Ok ()
-            | _    =
+            | _                       =
               print "created {shown}; run it with: cd {shown} && cargo run"
               Ok ()
         | _                                                      = Err $ format "error: cannot name a project after {shown}"

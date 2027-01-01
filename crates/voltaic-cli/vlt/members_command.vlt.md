@@ -51,7 +51,7 @@ before anything moves.
 
 ```voltaic
 members_one : &PathBuf -> &str -> bool -> Result (usize, Vec String) String
-members_one path source dry_run = 'done
+members_one path source dry_run =
   program = (voltaic_parser.parse_source_accepting_self source).map_err (_ -> String.from "does not parse")
   all     = voltaic_driver.members $ &program
   | all.moved == 0     = Ok (0, all.kept)
@@ -86,18 +86,20 @@ members_one path source dry_run = 'done
                 break
               extra.push $ format "moving it is refused: {why}"
               each += 1
+
     | allowed.is_empty! =
       mut left = all.kept.clone!
       left.extend extra
-      break 'done Ok (0, left)
-    found    = voltaic_driver.members_among (&program) true (&allowed)
-    migrated = gated path source $ &found
-    | not dry_run =
-      (replace path (&migrated))?
-      | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
-    left = all.kept.clone!
-    left.extend extra
-    Ok (found.moved, left)
+      Ok (0, left)
+    | _                 =
+      found    = voltaic_driver.members_among (&program) true (&allowed)
+      migrated = gated path source $ &found
+      | not dry_run =
+        (replace path (&migrated))?
+        | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
+      left = all.kept.clone!
+      left.extend extra
+      Ok (found.moved, left)
 ```
 
 `gated` formats the rewritten program and checks it is canonical, parses, and keeps the
