@@ -135,7 +135,7 @@ fn while_is_refused_with_its_replacement_named() {
   assert_eq!(errors[0].code, voltaic_diag::Code::RetiredSpelling);
   let help = errors[0].help.as_deref().expect("a help line");
   assert!(
-    help.contains("`loop`") && help.contains("| !(c) ="),
+    help.contains("`loop`") && help.contains("| not (c) ="),
     "{help}"
   );
 }

@@ -78,7 +78,7 @@ settle =
 ```
 
 A `loop` whose first statement leaves on a negated condition is Rust's `while`: the
-emitter folds `| !(n > 0)` and `break` into `while n > 0`. `p = e else break` folds into
+emitter folds `| not (n > 0)` and `break` into `while n > 0`. `p = e else break` folds into
 `while let` the same way.
 
 ```voltaic

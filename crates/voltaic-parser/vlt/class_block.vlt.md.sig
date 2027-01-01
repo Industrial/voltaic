@@ -37,10 +37,10 @@ match_field : &TokenKind -> &[FieldDecl] -> bool @ __vlt_a0 shared, fields share
 signature_line : &Parser -> bool @ p shared
 lower_member : &mut Parser -> &[FieldDecl] -> &[String] -> () ! mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut head + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut parens + mut public + mut public_start + mut seen + mut shown + mut sub + mut typed + diverge @ p shared, fields shared, args shared
 hash vh1:2824afe86a79df8a13cccc2ed7cd368f0518b1f1437fe2636f57f6a64955fd69 class_line
-hash vh1:bc63effdd8bccb1b8ffa17eb4d16a8aa28e3e7d90c2cae358cd67f403551c53c class_block
+hash vh1:a76c6ad92ee192c21d621e2f65a73cc6a033c07973dad721aba786ffc38dfba8 class_block
 hash vh1:bb4529cbd16a74e8b9b948e62d1f1fb41897207fd08256e175308897e560daaa take_member
 hash vh1:88b145675d88a6409edb9f31007d7c907b39fa2315f17a849e40bad1652357c7 synthetic
 hash vh1:1527c6a112ad7e21848a2f561c1da96e9b9b19c6b794980ab77e7b140cad0d45 field_args
 hash vh1:39d8885a709b78c95835efdcc805e59918632e8c4d410269e63fb3c62d6f1e41 constructor_args
 hash vh1:fc0854b559ec918aa51355bd66850cbf595f2599aca3b8819194a4f23ce6558e signature_line
-hash vh1:9afc9b54514b982920f8a8fe3a03ae00ba6667ae7befe7fd84b35e033e7fc466 lower_member
+hash vh1:01b1dc28201f88f1263e8025eaa34b6c83a40d2551822aaa8555a27ea44fdfd0 lower_member
