@@ -610,7 +610,12 @@ voltaic-driver/vlt/migrate4/page.vlt.md	step	diverge
 voltaic-driver/vlt/migrate4/propagate.vlt.md	first_code	diverge
 voltaic-driver/vlt/migrate4/propagate.vlt.md	first_undocumented	diverge
 voltaic-driver/vlt/migrate4/propagate.vlt.md	propagate_rewrite	diverge
-voltaic-driver/vlt/migrate4/propagate.vlt.md	relies_on_default	diverge
+voltaic-driver/vlt/migrate4/propagate.vlt.md	read_as	diverge
+voltaic-driver/vlt/migrate4/propagate_default.vlt.md	on_line	diverge
+voltaic-driver/vlt/migrate4/propagate_default.vlt.md	opening	diverge
+voltaic-driver/vlt/migrate4/propagate_default.vlt.md	questions	diverge
+voltaic-driver/vlt/migrate4/propagate_default.vlt.md	spelled	diverge
+voltaic-driver/vlt/migrate4/propagate_default.vlt.md	unsupplied	diverge
 voltaic-driver/vlt/migrate4/record.vlt.md	constructs	diverge
 voltaic-driver/vlt/migrate4/record.vlt.md	field_text	diverge
 voltaic-driver/vlt/migrate4/record.vlt.md	laid_out	diverge

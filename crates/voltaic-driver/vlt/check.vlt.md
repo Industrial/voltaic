@@ -50,26 +50,50 @@ check_skipping path source skip =
 [`annotate`](annotate.vlt.md) is final, and there is nothing to give rustc. Otherwise it
 returns the lint warnings and a `Ready` holding the emitted Rust and its source map.
 
+`retired_admitted` is both verdicts with every retired spelling (`VLT0118`) let through, as
+the migrator's build lets them through ([`transpile`](migrate.vlt.md)): it is how the
+[`propagate`](migrate4/propagate.vlt.md) rewrite asks rustc about a 3.x file, whose
+spellings the front end would otherwise refuse before rustc saw anything. It never skips
+rustc.
+
 ```voltaic
 pub provisional : &Path -> &str -> Provisional
-provisional path source = 'done
+provisional path source = provisional_with path source false
+
+pub(crate) retired_admitted : &Path -> &str -> Option CheckOutcome
+retired_admitted path source =
+  pass = provisional_with path source true
+  | pass.is_final!                     = Some (CheckOutcome diagnostics: pass.diagnostics failed: pass.failed)
+  | RustcPass.start pass is Ok started =
+    running = started
+    (~running.wait!).ok!
+  | _                                  = None
+
+parse_for : &Path -> &str -> bool -> Result voltaic_ast.Program voltaic_parser.ParseFailure
+parse_for path source retired =
+  | retired = ~crate.edition.parse_at_accepting path source
+  | _       = ~crate.edition.parse_at path source
+
+provisional_with : &Path -> &str -> bool -> Provisional
+provisional_with path source retired = 'done
   vlt_path = path.display!.to_string!
   program =
-    | crate.edition.parse_at path source is Ok parsed   = parsed
-    | crate.edition.parse_at path source is Err failure =
+    | parse_for path source retired is Ok parsed   = parsed
+    | parse_for path source retired is Err failure =
       break 'done Provisional
         diagnostics: diagnose path source $ &failure
         failed: true
         ready: None
 
   analysis = crate.annotate.analyse_at (&mut program) path
-  | not analysis.open.is_empty! =
+  open : Vec crate.annotate.Unresolved = (analysis.open.iter!.filter (one -> not retired or one.code != voltaic_diag.Code.RetiredSpelling)).cloned!.collect!
+  | not open.is_empty! =
     break 'done Provisional
-      diagnostics: crate.annotate.refusals path source analysis.open.as_slice!
+      diagnostics: crate.annotate.refusals path source open.as_slice!
       failed: true
       ready: None
   propagated = crate.lint.propagation_refusals path source (&program)
-  | not propagated.is_empty! =
+  | not retired and not propagated.is_empty! =
     break 'done Provisional diagnostics: propagated failed: true ready: None
 
   diagnostics = crate.lint path source (Some $ &program)

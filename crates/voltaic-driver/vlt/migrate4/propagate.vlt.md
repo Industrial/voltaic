@@ -31,11 +31,20 @@ unarmed file, where `~` changes nothing; `dropped` deletes each written `?` on a
 now propagates, held to the armed file.
 
 A file written after #513 with no attribute may already rely on its calls propagating, and
-the 3.x reading the gate holds it to is then a program rustc rejects, so a `~` that
-"keeps" that reading would stop the propagation the file needs and change its 4.0 Rust
-(#785). `relies_on_default` asks rustc, only when there is a site to mark: a file it
-rejects as 3.x read it and accepts armed is left unchanged and reported for review. A file
-rustc rejects either way, one that does not build alone, is marked as before.
+the 3.x reading the gate holds it to is then not the reading it was written for, so a `~`
+that "keeps" that reading would stop the propagation the file needs and change its 4.0 Rust
+(#785). Nothing in the text tells the two apart, so `read_as` asks rustc, only when there is
+a site to mark, how many errors each reading has: the file as 3.x read it, and armed, each
+checked with its retired spellings let through ([`retired_admitted`](../check.vlt.md)), as
+the gate builds them, so that rustc sees a 3.x file at all. Fewer errors armed, and the file
+is read as already relying on the default (`RELIES`). As many, and neither reading is the
+more plausible (`EITHER`): a file that builds both ways, because what it does with the call
+fits the `Result` and the payload alike, and a file that does not build alone and fails the
+same way read either way. In both cases the file is left unchanged and reported for review.
+Only a file with more errors armed is read as 3.x and marked. Before `EITHER`, such a file
+was marked, and the compiler's own crates, which do not build alone, had `~` written before
+calls 4.0 already propagates, `self.step!` becoming `~self.step!`, with the 3.x gate seeing
+no change (#513).
 
 ```voltaic
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
@@ -57,13 +66,16 @@ propagate_rewrite path text =
     | voltaic_parser.parse_source text is Ok program =
       edits = crate.discharge.propagation_edits (&program) path
       armed = text.lines!.any (l -> l.trim! == ATTRIBUTE)
-      | armed                                                     = Ok $ unchanged_renames $ dropped path text edits.drops.as_slice! $ &was
-      | not edits.marks.is_empty! and relies_on_default path text = Ok (Rewritten
+      review =
+        | armed or edits.marks.is_empty! = None
+        | _                              = read_as path text
+      | armed                 = Ok $ unchanged_renames $ dropped path text edits.drops.as_slice! $ &was
+      | review is Some reason = Ok (Rewritten
         text: text.to_string!
         renames: Vec.new!
         dropped: Vec.new!
-        manual: vec $ refused RELIES)
-      | _                                                         =
+        manual: vec $ refused reason)
+      | _                     =
         marks = marked path text edits.marks.as_slice! $ &was
         | (voltaic_parser.parse_source $ &marks) is Ok again =
           later  = crate.discharge.propagation_edits (&again) path
@@ -119,13 +131,23 @@ documented : &str -> usize -> bool
 documented text at = text[0..at].lines!.next_back!.is_some_and (line -> line.trim_start!.starts_with "-- |")
 
 RELIES : &str
-RELIES = "review: rustc rejects this file as 3.x read it, with no propagation, and accepts it armed, so it is read as already relying on #513's propagation and no `~` is written (#785)"
+RELIES = "review: rustc reports fewer errors for this file armed than as 3.x read it, with no propagation, so it is read as already relying on #513's propagation and no `~` is written (#785)"
 
-relies_on_default : &Path -> &str -> bool
-relies_on_default path text = rejected path text and not (rejected path $ &armed_text text (first_code text))
+EITHER : &str
+EITHER = "review: rustc reports as many errors for this file read as 3.x read it, with no propagation, as armed, where its calls propagate, so both readings are as plausible and no `~` is written; if the file is 3.x source, write `~` before each call whose `Result` it keeps (#513)"
 
-rejected : &Path -> &str -> bool
-rejected path text = (crate.check.check path text).is_ok_and (outcome -> outcome.failed)
+read_as : &Path -> &str -> Option (&'static str)
+read_as path text =
+  legacy = errors_in path text
+  armed  = errors_in path $ &armed_text text (first_code text)
+  | armed < legacy  = Some RELIES
+  | armed == legacy = Some EITHER
+  | _               = None
+
+errors_in : &Path -> &str -> usize
+errors_in path text =
+  | crate.check.retired_admitted path text is Some outcome and outcome.failed = usize.max 1 $ (outcome.diagnostics.iter!.filter (d -> d.severity == voltaic_diag.Severity.Error)).count!
+  | _                                                                         = 0
 
 refused : &str -> Refusal
 refused reason = Refusal line: None reason: reason.to_string!

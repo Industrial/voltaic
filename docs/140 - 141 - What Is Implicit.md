@@ -689,7 +689,8 @@ test of the error, not of silence.
 - The six existing `run/propagate_*` fixtures keep their outputs; at refusal their attribute
   lines are deleted by the rewrite.
 - `migrate4/propagate/`, `migrate4/propagate_default/`.
-- AC 1, *"no `?` remains … byte-identical"*, is measured at G2, after the crossing.
+- AC 1, *"no `?` remains … byte-identical"*, is measured at G2, after the crossing. Since
+  the ruling of 2027-01-01 (§7.8) it reads *no `?` the compiler supplies remains*.
 
 ### 7.7 Risks
 
@@ -702,6 +703,27 @@ test of the error, not of silence.
 - **#510**: macro argument positions are ambiguous unless `typed_macro.vlt.md` knows the
   macro; once macros look like calls the line is easy to misread, so `VLT0717`'s help should
   name the macro.
+
+### 7.8 Where a written `?` stays (owner's ruling, 2027-01-01)
+
+The census behind #840 deleted each written `?` in `crates/*/vlt` and `examples/` alone and
+rebuilt. Of 371, 31 went with byte-identical Rust, and `voltaic migrate --only
+propagate_default` deletes them. The other 340 change the Rust when deleted, because the
+compiler does not propagate there. The owner ruled on each shape on #513:
+
+| Shape | Sites | Ruling |
+|---|---:|---|
+| a statement or tail whose value is discarded, `(p.expect t "…")?` | 195 | **Q1 (a):** a written `?` stays legal |
+| the scrutinee of `is`, or a condition, `(postfix p e)? is Ok grown` | 19 | **Q2 (a):** stays legal |
+| a bare name or field, `split = arrow?` | 32 | **Q4 (a):** stays legal; Q-D stands, and a fresh untyped binding copies |
+| a call the compiler cannot see is fallible, `split = body.stmts.split_first!?` | 93 | **Q3 (c):** stays legal; reading fallibility from the call's type, §7.2's first change, moves to 4.x (#842) |
+| other | 1 | |
+
+So #513's first acceptance criterion reads *no `?` the compiler supplies remains in
+`examples/` or the compiler's crates, and the generated Rust is byte-identical*. A `?` the
+compiler supplies stays `VLT0118` (§7.5). The kept positions are recorded as an exception
+in `docs/DECLINED.md` and the deferral as a row there; `docs/MIGRATION.md`'s #513 section
+says the same to a migrating reader.
 
 ---
 

@@ -1296,11 +1296,38 @@ propagates. An unsigned function gets its inferred error union.
 | a call whose type Lattice cannot see, used as the payload | a signed helper or an imported signature | **manual**: no `?` can be inferred |
 | a value used only in `{x:?}` or passed to `assert_eq!` (`VLT0717`, a warning) | `~` or a typed binding | **manual**: a type changes the Rust |
 | `@!voltaic::propagate` | deleted (it is the error `VLT0118`) | `migrate4/propagate_default`, after `propagate`, identical Rust |
-| `h = (halved n)?`, where the compiler supplies the `?` | `h = halved n` (the written `?` is the error `VLT0118`) | `migrate4/propagate` |
+| `h = (halved n)?`, where the compiler supplies the `?` | `h = halved n` (the written `?` is the error `VLT0118`) | `migrate4/propagate` in a file it arms; `migrate4/propagate_default` in a file written for 4.0 |
+| `h = (~halved n)?` | `h = halved n` | `migrate4/propagate_default`, identical Rust |
+| a file with no attribute that rustc builds as well read as 3.x as armed | unchanged, reported for review | **manual**: nothing says which reading it was written for, so no `~` is written |
 
-Fixtures: `crates/voltaic-cli/tests/migrate4/propagate/calls.vlt.md` and
-`propagate_default/armed.vlt.md`, each beside its `.migrated.vlt.md`; `propagate/relies.vlt.md`
-is the manual case. The two refusals are `retired/retired_propagate_attribute.vlt.md` and
+`propagate` reads a file with no attribute as 3.x, and a file written for 4.0 looks the
+same. It writes `~` only where rustc reports more errors for the file armed than read as
+3.x; with fewer it reports the file as already relying on the default (#785), and with as
+many, which is what a file that fits either reading gives and what a crate's file that does
+not build alone gives, it reports that both readings are as plausible and writes nothing.
+It used to mark those, which put `~` before calls 4.0 already propagates. A `?` the default
+supplies in a file written for 4.0 is deleted by `propagate_default`, the first rewrite that
+reads the file as 4.0 does: each written `?` is tried, with its brackets and a `~` just
+inside them, and kept out only where the Rust and the sidecar are byte-identical without it.
+
+A written `?` stays legal where no 4.0 spelling gives the same Rust, by the owner's ruling
+of 2027-01-01 on #513 (doc 140 §7.8):
+
+- on a statement, `(p.expect t "…")?`, whose value 4.0 discards (Q1);
+- on the scrutinee of `is` or the left of `else`, `(postfix p e)? is Ok grown`, where 4.0
+  keeps the value (Q2);
+- on a bare name or field, `split = arrow?`, which 4.0 copies (Q4; doc 140 §7.1, Q-D);
+- on a call whose fallibility the finder does not see, a method on a foreign or `std` type
+  outside its tables, `body.stmts.split_first!?` (Q3). Reading a call's fallibility from
+  its type, doc 140 §7.2, moves to 4.x (#842).
+
+Only a `?` the compiler supplies is an error, so a migrated file is done when none is left.
+In the compiler's own crates that was 31 of 371 at the 2027-01-01 census.
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/propagate/calls.vlt.md`,
+`propagate_default/armed.vlt.md` and `propagate_default/supplied.vlt.md`, each beside its
+`.migrated.vlt.md`; `propagate/relies.vlt.md` and `propagate/ambiguous.vlt.md` are the
+files left for review. The two refusals are `retired/retired_propagate_attribute.vlt.md` and
 `retired/retired_written_question.vlt.md`.
 
 #### `async` is inferred (#520)

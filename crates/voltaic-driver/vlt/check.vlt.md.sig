@@ -3,6 +3,9 @@ edition 4.0
 check : &Path -> &str -> Result<CheckOutcome, String> ! fail String + io + mut failed + mut keyed + diverge @ path shared, source shared
 check_skipping : &Path -> &str -> Skip -> Result<(CheckOutcome, bool), String> ! fail String + io + mut failed + mut keyed + diverge @ path shared, source shared, skip shared
 provisional : &Path -> &str -> Provisional ! io @ path owned, source owned
+retired_admitted : &Path -> &str -> Option<CheckOutcome> ! none + io + mut failed @ path shared, source shared
+parse_for : &Path -> &str -> bool -> Result<voltaic_ast::Program, voltaic_parser::ParseFailure> ! fail voltaic_parser::ParseFailure @ path shared, source shared, retired shared
+provisional_with : &Path -> &str -> bool -> Provisional ! io @ path owned, source owned, retired shared
 is_provisional : &Diagnostic -> bool @ diagnostic shared
 confirmed : &[Diagnostic] -> &CheckOutcome -> Vec<Diagnostic> ! io + mut failed @ lattice shared, verdict shared
 standing : &[Diagnostic] -> &CheckOutcome -> Vec<Diagnostic> @ lattice shared, verdict shared
@@ -66,9 +69,10 @@ ScratchDir.path method
 ScratchDir.new method
 ScratchDir.drop method
 instance Drop ScratchDir
-hash vh1:4c230e9e18f691479bd15161b0582107168dc4d525f82557bf02bafc6fd3cdbc check
-hash vh1:b2785f69379ee433abc95042fc780dd3df67f7db631fa3d57f94ecf6e23c27c2 check_skipping
-hash vh1:613ede821aa9dbcee247758c5487f67fc94a96325f207c24200654aff2383756 provisional
+hash vh1:438d054e802a4d72d4e8b99f3985d1180244f60ca08e6f15c077a6e948f3b414 check
+hash vh1:27161937091ec678d975bada127deb988d899da6ac933ccae94ef87a410aa326 check_skipping
+hash vh1:781df0db029af30ecd4a6523e1f0674d2cf1fd40dae5b5b358c6bfceff46aeb6 provisional
+hash vh1:682b65739146e280798d94b45b767ee26fa2992f0432b53ecb6d2b14ea4b48f1 retired_admitted
 hash vh1:f9bec55e897abf9d0745eeccd2ad123d16a71e28f36aa6b8449e33b217bc91a9 is_provisional
 hash vh1:b2c70df8f71bf63fc22eafd6fa23150af8892bc18d448bf8ff920336b69744fd confirmed
 hash vh1:40cdf145c21a988e30f8176b5abd934ee8db6cb70c8192618296fe324a920c60 standing
