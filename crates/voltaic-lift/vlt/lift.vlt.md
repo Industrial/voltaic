@@ -64,21 +64,18 @@ lift_as source path verify idiomatic =
     differ: Vec.new!
     broken: Vec.new!
     apart: Vec.new!
-  settle source path verify (&file) (&mut forced) (&mut state) 1
+  settled = (0..4000).find_map (_ -> (~attempt source path verify (&file) (&mut forced) (&mut state)).transpose!)
+  | settled is Some outcome = outcome
+  | _                       =
+    rendered = (~render source (&file) forced.as_slice! $ &state)?
+    Ok $ finish rendered count false (Some $ String.from "the round trip did not settle") ""
 
-settle : &str -> &Path -> bool -> &syn.File -> &mut Vec (Option String) -> &mut Forced -> usize -> Result Lifted String
-settle source path verify file forced state round =
-  outcome = attempt source path verify file forced state round
-  | outcome is Some lifted = Ok lifted
-  | _                      = settle source path verify file forced state $ round + 1
-
-attempt : &str -> &Path -> bool -> &syn.File -> &mut Vec (Option String) -> &mut Forced -> usize -> Result (Option Lifted) String
-attempt source path verify file forced state round =
+attempt : &str -> &Path -> bool -> &syn.File -> &mut Vec (Option String) -> &mut Forced -> Result (Option Lifted) String
+attempt source path verify file forced state =
   count    = file.items.len!
   rendered = (~render source file forced.as_slice! state)?
-  | not verify   = Ok $ Some $ finish rendered count false (Some $ String.from "the round trip was not checked") ""
-  | round > 4000 = Ok $ Some $ finish rendered count false (Some $ String.from "the round trip did not settle") ""
-  | _            =
+  | not verify = Ok $ Some $ finish rendered count false (Some $ String.from "the round trip was not checked") ""
+  | _          =
     built = ~build (&rendered.text) path
     | built is Err offset   =
       | narrow (&rendered.marks) offset state                           = Ok None

@@ -1,10 +1,9 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-lift : &str -> &Path -> Result<Lifted, String> ! fail String + mut absorbed + mut changed + mut classes + mut data_classes + mut data_impl + mut data_reasons + mut data_text + mut done + mut forced + mut from + mut impl_reasons + mut kept + mut lifted_impls + mut moved + diverge @ source owned, path owned
-lift_with : &str -> &Path -> bool -> Result<Lifted, String> ! fail String + mut absorbed + mut changed + mut classes + mut data_classes + mut data_impl + mut data_reasons + mut data_text + mut done + mut forced + mut from + mut impl_reasons + mut kept + mut lifted_impls + mut moved + diverge @ source owned, path owned, verify owned
-lift_as : &str -> &Path -> bool -> bool -> Result<Lifted, String> ! fail String + mut absorbed + mut changed + mut classes + mut data_classes + mut data_impl + mut data_reasons + mut data_text + mut done + mut forced + mut from + mut impl_reasons + mut kept + mut lifted_impls + mut moved + diverge @ source owned, path owned, verify owned, idiomatic owned
-settle : &str -> &Path -> bool -> &syn::File -> &mut Vec<Option<String>> -> &mut Forced -> usize -> Result<Lifted, String> ! fail String + mut absorbed + mut changed + mut classes + mut data_classes + mut data_impl + mut data_reasons + mut data_text + mut done + mut forced + mut from + mut impl_reasons + mut kept + mut lifted_impls + mut moved + diverge @ source shared, path shared, verify shared, file shared, forced shared, state shared, round shared
-attempt : &str -> &Path -> bool -> &syn::File -> &mut Vec<Option<String>> -> &mut Forced -> usize -> Result<Option<Lifted>, String> ! fail String + mut absorbed + mut changed + mut classes + mut data_classes + mut data_impl + mut data_reasons + mut data_text + mut done + mut forced + mut from + mut impl_reasons + mut kept + mut lifted_impls + mut moved @ source shared, path shared, verify shared, file shared, forced unique, state shared, round shared
+lift : &str -> &Path -> Result<Lifted, String> ! fail String + mut absorbed + mut classes + mut data_classes + mut data_impl + mut data_reasons + mut data_text + mut from + mut impl_reasons + mut kept + mut lifted_impls @ source owned, path owned
+lift_with : &str -> &Path -> bool -> Result<Lifted, String> ! fail String + mut absorbed + mut classes + mut data_classes + mut data_impl + mut data_reasons + mut data_text + mut from + mut impl_reasons + mut kept + mut lifted_impls @ source owned, path owned, verify owned
+lift_as : &str -> &Path -> bool -> bool -> Result<Lifted, String> ! fail String + mut absorbed + mut classes + mut data_classes + mut data_impl + mut data_reasons + mut data_text + mut from + mut impl_reasons + mut kept + mut lifted_impls @ source shared, path shared, verify shared, idiomatic owned
+attempt : &str -> &Path -> bool -> &syn::File -> &mut Vec<Option<String>> -> &mut Forced -> Result<Option<Lifted>, String> ! fail String + mut absorbed + mut changed + mut classes + mut data_classes + mut data_impl + mut data_reasons + mut data_text + mut done + mut forced + mut from + mut impl_reasons + mut kept + mut lifted_impls + mut moved @ source shared, path shared, verify shared, file shared, forced unique, state shared
 finish : Rendered -> usize -> bool -> Option<String> -> &str -> Lifted @ rendered shared, count owned, verified owned, note owned, generated shared
 narrow : &[(usize, usize, usize)] -> usize -> &mut Forced -> bool @ marks shared, offset shared, state shared
 owner : &[(usize, usize, usize)] -> usize -> &[Option<String>] -> Option<usize> ! none @ regions shared, offset shared, forced shared
@@ -37,6 +36,6 @@ Rendered.marks field
 Rendered.kept field
 hash vh1:249fad62c48a3d446d086df7d499478ad1112d89184f076dd569753f91acaaa2 Lifted
 hash vh1:2eaf1ff6a10281d7da49b5ad82658911fc278af91f25d1fc0dba2ad35ed5562b Rendered
-hash vh1:739a00f0c3aa5c63f1145c80f29cd176e992f7bb0611166039affaec2a10dd9b lift
-hash vh1:0dd996bd400b994300e31d71889a6bfd2894c183b54757718a7c6f82fe647ba0 lift_with
-hash vh1:3de2c09a6d3fea1d2feda644aed0ed7425c363ab93bdecd8d19ac98f5a4bbe4b lift_as
+hash vh1:e9d9945d5a3eae6208209c76b914a84a7b4f9ec76d1aa047bc59e8cc2f26058b lift
+hash vh1:0a8bb6e8c7909c4560aa8a84a37a1b36720c6c51304802330196f215cde950fc lift_with
+hash vh1:e6c1dd3ba32fea0544f8b1176c5e4f498c052a8ebbf78975df5d21542afca6c3 lift_as
