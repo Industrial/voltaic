@@ -18,7 +18,8 @@ import crate.semver_rules.{Bump, Finding, bump_of, bump_word, compare_interfaces
 ```
 
 `SemverArgs` is the parsed command line: the two directories, or the revision and the one
-directory, the declared bump and `--json`.
+directory, the declared bump and `--json`. `semver_flag` reads one argument, answering the
+flag still waiting for its value.
 
 ```voltaic
 @derive Debug Clone PartialEq Eq
@@ -30,45 +31,40 @@ pub(crate) data SemverArgs
 
 pub(crate) parse_semver_args : &[String] -> Result SemverArgs String
 parse_semver_args args =
-  inputs   = Vec.new!
-  base     = None
-  declared = None
-  json     = false
-  mut it   = args.iter!
+  parsed = SemverArgs inputs: Vec.new! base: None declared: None json: false
+  read   = ~(args.iter!.try_fold None (wants arg -> semver_flag (&mut parsed) wants arg))
+  | read is Err message = Err message
+  | read is Ok pending  =
+    wanted =
+      | parsed.base.is_some! = 1
+      | _                    = 2
+    | pending.as_deref! == Some "--base"                    = Err $ "error: `--base` needs a git revision".to_string!
+    | pending.as_deref! == Some "--check"                   = Err $ "error: `--check` needs the declared bump: major, minor, patch or none".to_string!
+    | parsed.inputs.len! != wanted and parsed.base.is_some! = Err $ "error: `semver --base <revision>` takes one directory of sources".to_string!
+    | parsed.inputs.len! != wanted                          = Err $ "error: semver compares two directories of interface files, the old then the new".to_string!
+    | _                                                     = Ok parsed
 
-  bad : Option String = None
-  loop
-    Some arg = it.next! else break
-    | arg == "--json"     =
-      json = true
-    | arg == "--base"     =
-      | it.next! is Some revision =
-        base = Some $ revision.clone!
-      | _                         =
-        bad = Some $ "error: `--base` needs a git revision".to_string!
-        break
-    | arg == "--check"    =
-      | it.next! is Some word =
-        | bump_of word is Some bump =
-          declared = Some bump
-        | _                         =
-          bad = Some $ format "error: `{word}` is not a bump; declare major, minor, patch or none"
-          break
-      | _                     =
-        bad = Some $ "error: `--check` needs the declared bump: major, minor, patch or none".to_string!
-        break
-    | arg.starts_with '-' =
-      help = usage!
-      bad  = Some $ format "error: unknown flag `{arg}`\n\n{help}"
-      break
-    | _                   = inputs.push (PathBuf.from arg)
-  wanted =
-    | base.is_some! = 1
-    | _             = 2
-  | bad is Some message                     = Err message
-  | inputs.len! != wanted and base.is_some! = Err $ "error: `semver --base <revision>` takes one directory of sources".to_string!
-  | inputs.len! != wanted                   = Err $ "error: semver compares two directories of interface files, the old then the new".to_string!
-  | _                                       = Ok (SemverArgs inputs: inputs base: base declared: declared json: json)
+semver_flag : &mut SemverArgs -> Option String -> &str -> Result (Option String) String
+semver_flag parsed wants arg =
+  waiting = wants.as_deref!
+  | waiting == Some "--base"            =
+    parsed.base = Some $ arg.to_string!
+    Ok None
+  | waiting == Some "--check"           =
+    | bump_of arg is Some bump =
+      parsed.declared = Some bump
+      Ok None
+    | _                        = Err $ format "error: `{arg}` is not a bump; declare major, minor, patch or none"
+  | arg == "--json"                     =
+    parsed.json = true
+    Ok None
+  | arg == "--base" or arg == "--check" = Ok $ Some $ arg.to_string!
+  | arg.starts_with '-'                 =
+    help = usage!
+    Err $ format "error: unknown flag `{arg}`\n\n{help}"
+  | _                                   =
+    parsed.inputs.push (PathBuf.from arg)
+    Ok None
 
 test "semver takes two directories"
   args   = vec "old".to_string! "new".to_string! "--check".to_string! "minor".to_string!

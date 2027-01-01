@@ -1,6 +1,6 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut bad + mut dry_run + mut from + mut headers + mut imports + mut interpolation + mut json + mut last + mut left + mut members + mut only + mut original + mut partly + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut upto + mut wants_crates + mut wants_only + mut wants_original + mut wants_review + mut wants_until + mut whole + mut written + diverge @ args shared
+migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut from + mut last + mut left + mut partly + mut whole + mut written + diverge @ args shared
 written_and_partly : &[Value] -> (usize, usize) ! mut partly + mut whole @ entries shared
 checked : &Path -> &Verdict -> String @ path shared, verdict shared
 file_json : &str -> &Verdict -> Map<String, Value> @ shown shared, verdict shared
@@ -45,11 +45,12 @@ replace : &Path -> &str -> Result<(), String> ! fail String + io @ target shared
 sources : &[PathBuf] -> Result<Vec<PathBuf>, String> ! fail String + io + diverge @ inputs shared
 walk_into : &Path -> &mut Vec<PathBuf> -> Result<(), String> ! fail String + io + diverge @ dir shared, found shared
 uncrossed : &[PathBuf] -> Vec<PathBuf> -> Vec<PathBuf> @ inputs shared, files shared
-crossed : &Path -> bool ! io + mut answer @ path shared
+crossed : &Path -> bool @ path shared
 crossed_row : &str -> &str -> bool @ line shared, name shared
 is_source : &Path -> bool @ path shared
 sdx_note : &Path -> Option<String> ! none @ path shared
-parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String + mut bad + mut dry_run + mut headers + mut imports + mut interpolation + mut json + mut members + mut only + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut upto + mut wants_crates + mut wants_only + mut wants_original + mut wants_review + mut wants_until @ args shared
+parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String @ args shared
+migrate_flag : &mut MigrateArgs -> Option<String> -> &String -> Result<Option<String>, String> ! fail String + mut parsed @ parsed unique, wants shared, arg shared
 crate_name : &str -> Option<String> ! none @ name shared
 REMOVED_IN : &str
 RELOWERED : &str
@@ -72,7 +73,7 @@ MigrateArgs.upto field
 MigrateArgs.crates field
 hash vh1:c89c9a9aed89582ed8528c0d4bfb1396b1cd1c5922adb554c7ddfb8ff0f64054 REMOVED_IN
 hash vh1:5306e12a566689840e7f16440539a7438adf9a8c961ab4b6397832ff66cfd00e MigrateArgs
-hash vh1:7700ee0b9d277bdeb52474b140c22e974467f1fd403bf0d4a67f5735603a8785 migrate_command
+hash vh1:216fd0fdee03494d54cbfa475466f84687c6170b8216933c6269b9227be53c5c migrate_command
 hash vh1:5283ded0cda3fcf5c067511c3e12d2f84dfd8138bfad9449619bf55386179b9e checked
 hash vh1:a8eefe0e8823020f4fb2917ebee70802644172090258326986558a09064ebb72 RELOWERED
 hash vh1:cb7284a2ab1edd55182cf0ff92219f869f75aa37fe40811da82ed8cb1c7c7a37 rewritten
@@ -84,7 +85,7 @@ hash vh1:f4d49f8424263be0534696488dd9173eedad168052f7549da1063d731f719d4a settle
 hash vh1:50d771a5f73fb0ad580cb46411066964020b9e0babb0cd4343e9487ba8f6c89f recorded_beside
 hash vh1:7583b1d8c48f7425dfe5212b7fee3044be3e3c28376a3e80c1999f4b1d7d9c04 replace
 hash vh1:5ef101e026efe655d1efeec138a860ab49bdd32ca5241fd48570af7179db9fca sources
-hash vh1:7a6cd3bf23d4db184dcccb150038cd86aec6561d687a6ea576b350e9f1dfbe85 crossed
+hash vh1:518ad34d9c5473774180ba38ea3e046aef046c267d241173d07104d5e6d21e91 crossed
 hash vh1:512094ceb1ddff5a2469db27ad3c14e9bf3e91b982b2414be23b3593547dd7a9 is_source
 hash vh1:46224863066b029d2293c3aa15f38f645cb939ae6c09ece7b4b5e60db2f75a14 sdx_note
-hash vh1:db8f0daf4b1a9acae9ec13cba6e77daf65ddf60ea759cfc270df34ca9c1c7990 parse_migrate_args
+hash vh1:f96748ee24d45040ceff9fdc6af0ec8205eed36a187f7569fb417c3f0386c987 parse_migrate_args

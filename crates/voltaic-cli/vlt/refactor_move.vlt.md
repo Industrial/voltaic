@@ -57,22 +57,13 @@ module_file root segments =
   stems : Vec PathBuf =
     | segments.is_empty! = vec (root.join "lib") (root.join "main")
     | _                  = vec $ root.join (segments.join "/")
-  found : Option PathBuf = None
-  it = stems.iter!
-  loop
-    Some stem = it.next! else break
-    it2 = [".vlt.md", ".vlt"].into_iter!
-    loop
-      Some suffix = it2.next! else break
-      mut shown = stem.as_os_str!.to_os_string!
-      shown.push suffix
-      candidate = PathBuf.from shown
-      | candidate.is_file! =
-        found = Some candidate
-        break
-    | found.is_some! =
-      break
-  found
+  (stems.iter!.flat_map (stem -> [".vlt.md", ".vlt"].map (suffix -> suffixed stem suffix))).find (candidate -> candidate.is_file!)
+
+suffixed : &Path -> &str -> PathBuf
+suffixed stem suffix =
+  mut shown = stem.as_os_str!.to_os_string!
+  shown.push suffix
+  PathBuf.from shown
 
 test "a module path names a module and a name"
   assert $ is_module_path "crate::shapes::double"
@@ -402,18 +393,9 @@ with_imports path raw added =
 
 first_code_line : &Path -> &[&str] -> usize
 first_code_line path lines =
-  | not voltaic_driver.is_literate path = 0
-  | _                                   =
-    i  = 0
-    at = 0
-    loop
-      | i >= lines.len!                    =
-        break
-      | lines[i].trim_end! == "```voltaic" =
-        at = i + 1
-        break
-      i += 1
-    at
+  | not voltaic_driver.is_literate path                                     = 0
+  | lines.iter!.position (line -> line.trim_end! == "```voltaic") is Some i = i + 1
+  | _                                                                       = 0
 
 appended : &Path -> &str -> &str -> String
 appended path raw piece =

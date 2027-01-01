@@ -76,9 +76,10 @@ verdict found = (found.iter!.map (f -> f.bump)).max!.unwrap_or Bump.Nothing
 ```
 
 `compare_sets` compares two sets of interfaces, file by file; a file on one side only is
-compared with an empty interface. Two interface files of different majors are not compared,
-because a fact can mean different things in each
-([doc 143 §2.2](<../../../docs/143 - The Workspace and the Freeze.md#22-the-command-and-what-happens-to-sig---semver>)).
+compared with an empty interface, which `side` gives. Two interface files of different
+majors are not compared, because a fact can mean different things in each
+([doc 143 §2.2](<../../../docs/143 - The Workspace and the Freeze.md#22-the-command-and-what-happens-to-sig---semver>)),
+and `across` is the refusal for such a pair.
 
 ```voltaic
 pub(crate) compare_sets : &[(String, Interface)] -> &[(String, Interface)] -> Result (Vec Finding) String
@@ -90,19 +91,16 @@ compare_sets before after =
     Some pair = later.next! else break
     | not files.contains (&pair.0) = files.push pair.0.clone!
   files.sort!
-  out = Vec.new!
-  refusal : Option String = None
-  it = files.iter!
-  loop
-    Some file = it.next! else break
-    was = (before.iter!.find (p -> &p.0 == file)).map_or (&empty) (p -> &p.1)
-    now = (after.iter!.find (p -> &p.0 == file)).map_or (&empty) (p -> &p.1)
-    | was.version is Some old and now.version is Some new and old.0 != new.0 =
-      refusal = Some $ format "error: {file} is interface {old.0}.{old.1} on one side and {new.0}.{new.1} on the other; there is no comparison across a migration, so regenerate both with this voltaic (`voltaic semver --base`)"
-      break
-    out.extend (compare_interfaces file was now)
-  | refusal is Some message = Err message
-  | _                       = Ok out
+  | files.iter!.find_map (file -> across (side before (&empty) file) (side after (&empty) file) file) is Some message = Err message
+  | _                                                                                                                 = Ok (files.iter!.flat_map (file -> compare_interfaces file (side before (&empty) file) (side after (&empty) file))).collect!
+
+side : &'a [(String, Interface)] -> &'a Interface -> &str -> &'a Interface
+side interfaces empty file = (interfaces.iter!.find (p -> p.0 == file)).map_or empty (p -> &p.1)
+
+across : &Interface -> &Interface -> &str -> Option String
+across was now file =
+  | was.version is Some old and now.version is Some new and old.0 != new.0 = Some $ format "error: {file} is interface {old.0}.{old.1} on one side and {new.0}.{new.1} on the other; there is no comparison across a migration, so regenerate both with this voltaic (`voltaic semver --base`)"
+  | _                                                                      = None
 ```
 
 `compare_interfaces` applies every row to one file. Each kind of fact has its own pass
