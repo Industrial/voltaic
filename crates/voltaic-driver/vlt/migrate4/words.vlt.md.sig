@@ -13,4 +13,4 @@ bracket_test : &[Token] -> usize -> &mut Vec<(usize, usize, String)> -> () ! mut
 bounds_an_operand : &Token -> bool @ t shared
 applied : &str -> Vec<(usize, usize, String)> -> String @ text shared, edits shared
 WORDS : Rewrite
-hash vh1:35948b0b43e420c0aa3b0c2a66c69482669800162316243b07e37274147ff193 WORDS
+hash vh1:1062fdf74830a876f799e92a887f07bb9ed977a1ff8d9044295757fb500400eb WORDS

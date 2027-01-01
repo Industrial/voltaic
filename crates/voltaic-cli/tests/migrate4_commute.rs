@@ -15,9 +15,9 @@
 //!
 //! The fixtures are `migrate4/commute/<row>.vlt.md`, each saying in its prose what
 //! the order protects; `propagate` then `propagate_default` reads `propagate`'s own
-//! fixture. Two rows have no test yet: `propagate` then `return` and
-//! `shadow_rename` then `return`, which `return` (now outside the pass, after
-//! `continue`) still needs fixtures for; `shadow_rename`'s `continue` half is tested.
+//! fixture. Every row has a test: `shadow_rename` then `return` and
+//! `propagate` then `return` were the last two (#505), since `return` is outside
+//! the default pass and is run by `--only`.
 
 use std::path::{Path, PathBuf};
 
@@ -144,6 +144,39 @@ fn shadow_rename_before_continue() {
     "shadow_rename",
     "continue",
     &["shadow_rename", "continue"],
+  );
+}
+
+/// The shadow is at the outer `label`'s depth until `return` moves it, so run
+/// first `shadow_rename` renames nothing and the moved binding keeps `mut`;
+/// run after, it renames the moved binding. The order matters, and both texts
+/// build: the stated one keeps `mut label`, which `mut` then cannot delete.
+#[test]
+fn shadow_rename_before_return() {
+  let (stated, reversed) = both_orders("commute/shadow_return.vlt.md", "shadow_rename", "return");
+  assert_eq!(stated.applied, ["return"]);
+  assert!(
+    stated
+      .text
+      .contains("  | found is Some n =\n    mut label = n * 2"),
+    "{}",
+    stated.text
+  );
+  assert_eq!(reversed.stopped, None);
+  assert!(
+    reversed.text.contains("    mut label_inner = n * 2"),
+    "{}",
+    reversed.text
+  );
+}
+
+#[test]
+fn propagate_before_return() {
+  commutes(
+    "commute/propagate_return.vlt.md",
+    "propagate",
+    "return",
+    &["propagate", "return"],
   );
 }
 

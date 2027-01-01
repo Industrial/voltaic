@@ -51,6 +51,32 @@ fn a_file_is_armed_with_its_question_marks_dropped_and_its_kept_value_marked() {
   );
 }
 
+/// #505: when the first code line has a doc of its own, as on a page whose first
+/// block `synonym` emptied, the attribute goes above the first code line nothing
+/// documents, and `propagate_default` then deletes it with the Rust unchanged.
+#[test]
+fn the_attribute_does_not_part_a_doc_from_its_item() {
+  let path = fixture("documented.vlt.md");
+  let page = read(&path);
+  let outcome = migrate_text(&path, &page, &[PROPAGATE], no_sidecar);
+  assert_eq!(outcome.stopped, None, "the rewrite should pass its gate");
+  assert_eq!(outcome.applied, vec!["propagate"]);
+  let expected = fixture("documented.migrated.vlt.md");
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&expected, &outcome.text).expect("should write the expectation");
+    panic!("rewrote {}: review it", expected.display());
+  }
+  assert_eq!(outcome.text, read(&expected));
+  let pass = voltaic_driver::selected(Some("propagate_default"), None).expect("registered");
+  let cleared = migrate_text(&path, &outcome.text, &pass, no_sidecar);
+  assert_eq!(cleared.stopped, None, "propagate_default deletes it again");
+  assert!(
+    !cleared.text.contains("@!voltaic::propagate"),
+    "{}",
+    cleared.text
+  );
+}
+
 /// #785: a file rustc rejects as 3.x read it, and accepts armed, already relies on
 /// #513's propagation, so the rewrite writes no `~` and leaves it for review.
 #[test]

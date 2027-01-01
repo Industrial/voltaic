@@ -4,7 +4,9 @@
 retires the verbatim binder. Each entry of a signature's `given <…>` becomes one of three
 spellings (doc 141 §4.1's table): a bound becomes a clause entry with the variable last,
 `T: Into<String>` being `Into String t =>`; a lifetime bound goes in the signature's own
-`where`, `'b: 'a`; and a bare lifetime, a bare type parameter and a `const N: usize` whose
+`where`, `'b: 'a`, and so does one on a type parameter, `F: Send + 'static` being
+`Send f =>` with `where f: 'static`, since a clause entry is a trait; and a bare lifetime,
+a bare type parameter and a `const N: usize` whose
 name is in an array length are synthesized, so they are not written at all. The type
 parameters are renamed to the lowercase variables synthesis reads.
 
@@ -12,6 +14,11 @@ The Rust differs only in where the bounds sit: `given` wrote them inline,
 `fn f<T: Into<String>>`, and the clause writes a `where`. So the gate is `BoundsHoisted`,
 which compares the two after moving every bound into the `where` clause
 ([doc 141 Q7](<../../../../docs/141 - Names, Records and Declarations.md#13-open-questions-each-with-a-recommendation>)).
+Synthesis also orders the parameters as the spine meets them, where `given` wrote its own
+order: `given <B, F: FnOnce(A) -> Effect<B, E>> Self -> F -> Effect B E` synthesizes
+`<F, B>`. Only a call that names the parameters, `f::<X, Y>`, can see that order, so the
+gate forgives it for a private function no call in the file names that way
+([`bounds_hoisted`](../hoisted.vlt.md)), and holds a published one to its order.
 
 **Manual**, refused by name: a body that names a type parameter (`U::from t`), which the
 rename would not reach; a `const` parameter of another type or with no array length to
@@ -87,7 +94,8 @@ given_line lines at = 'done
               each = bounds.split '+'
               loop
                 Some bound = each.next! else break
-                clause.push (clause_entry bound.trim! (&name.to_lowercase!) at)
+                | bound.trim!.starts_with '\'' = lifetimes.push $ format "{(name.to_lowercase!)}: {(bound.trim!)}"
+                | _                            = clause.push (clause_entry bound.trim! (&name.to_lowercase!) at)
         | body_names lines at vars.as_slice! is Some named = Err $ manual at $ format "the body names the type parameter `{named}`, which the rename to a lowercase variable would not reach"
         | _                                                =
           spine = rest.to_string!

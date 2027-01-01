@@ -27,7 +27,9 @@ is such a block already, and is passed over.
 type variable, or a `given` header; an instance of a class this file declares below the
 type, since a block under the type reads only the classes above it and its members would
 read as the type's methods; a header whose type arguments are not the type's own
-parameters; a `given` bound with type arguments; and an instance of a class that carries an
+parameters; a `given` bound with type arguments; a bound on an inherent block,
+`instance given <T: Clone, U> (Pair T U)`, since 4.0 has no constrained `Self` block and the
+header writing `Self` dropped the bound; and an instance of a class that carries an
 attribute (`@cfg test instance CacheReporter Collect` in `driver/cache`), whose attribute a
 block under the type does not pass to its `impl` (doc 142 §6.4, found by the dry run). A
 member of a class this file declares
@@ -223,7 +225,11 @@ header_of decl at = 'done
     | clause.is_empty!           =
       break 'done Ok named
     Ok $ format "{(clause.join ", ")} => {named}"
+  | bounded decl                      = Err $ manual at "a bound on an inherent block: 4.0 has no constrained `Self` block, and a bound moved onto each member would change the `impl`, so the `instance` header stays"
   | _                                 = Ok $ String.from "Self"
+
+bounded : &InstanceDecl -> bool
+bounded decl = not decl.constraints.is_empty! or decl.r#given.as_ref!.is_some_and (list -> list.contains ':')
 
 given_clause : &str -> usize -> Result (Vec String) Refusal
 given_clause list at = 'done

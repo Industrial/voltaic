@@ -56,7 +56,12 @@ synonym_rewrite _path text = 'done
     loop
       | at >= tokens.len!                                                    =
         break
-      | synonym_use text tokens.as_slice! at synonyms.as_slice! is Some edit = edits.push edit
+      | synonym_use text tokens.as_slice! at synonyms.as_slice! is Some edit =
+        | synonym_binary (&edit.2) and not synonym_alone text edit.0 =
+          break 'done Err (Refusal
+            line: Some $ (text[0..edit.0].matches '\n').count! + 1
+            reason: "manual: a binary-pattern synonym is used inside another pattern or as a parameter, and `<<…>>` stands only as the whole pattern of an `is` test: match it in a row of its own by hand".to_string!)
+        edits.push edit
       at += 1
     each = synonyms.iter!
     loop
@@ -133,7 +138,11 @@ synonym_argument tokens at = 'done
 ```
 
 `synonym_substituted` replaces each parameter name in the pattern with its argument, and
-`synonym_grouped` is a pattern that is one bracketed group.
+`synonym_grouped` is a pattern that is one bracketed group. A binary pattern, `<<6:4, t:8,
+..>>` (`synonym_binary`), counts as one: it stands alone, and bracketed it is `VLT0138`,
+which is how the rewrite once wrote `examples/binary_pattern.vlt.md` at 3.1.0 into a file
+that did not build. Since it may only be the whole pattern of an `is` test, a use anywhere
+else is refused by name (`synonym_alone`).
 
 ```voltaic
 synonym_substituted : &str -> &[String] -> &[String] -> String
@@ -155,6 +164,7 @@ synonym_substituted body params arguments =
 
 synonym_grouped : &str -> bool
 synonym_grouped pattern = 'done
+  | synonym_binary pattern                                   = true
   | not (pattern.starts_with '(' or pattern.starts_with '[') = false
   | _                                                        =
     depth = 0
@@ -168,6 +178,14 @@ synonym_grouped pattern = 'done
         | depth == 0 =
           break 'done pair.0 + 1 == pattern.len!
     false
+
+synonym_binary : &str -> bool
+synonym_binary pattern = pattern.starts_with "<<" and pattern.ends_with ">>"
+
+synonym_alone : &str -> usize -> bool
+synonym_alone text at =
+  before = text[0..at].trim_end!
+  before.ends_with " is" or before.ends_with "\tis"
 ```
 
 `synonym_line` empties a declaration's line and keeps it, for the reason

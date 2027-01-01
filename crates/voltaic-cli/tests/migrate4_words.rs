@@ -84,6 +84,14 @@ fn words_brackets_a_pattern_test_before_or() {
   idempotent("words/test_before_or.vlt.md", WORDS);
 }
 
+/// #505: a `!` glued after a keyword is a method call, `s.with!`, and is left
+/// alone, where it was once respelled `s.withnot`.
+#[test]
+fn words_leaves_a_call_of_a_method_named_for_a_keyword() {
+  migrates("words/keyword_methods.vlt.md", WORDS);
+  idempotent("words/keyword_methods.vlt.md", WORDS);
+}
+
 #[test]
 fn words_refuses_a_name_it_cannot_rename_identically() {
   refuses("words/named_not.vlt.md", WORDS, "rename it by hand");

@@ -80,6 +80,7 @@ module nested
 module open_record
 module parallel
 module members
+module hoisted
 module migrate
 module migrate4
 module mode_help
@@ -125,6 +126,7 @@ pub import discharge.{Edits, propagation_edits}
 pub import edition.{crate_edition, edition_key, manifest_edition, metadata_edition, parse_at, parse_at_accepting}
 pub import fold.fold_dollars
 pub import hash.{DefinitionHash, HASH_TAG, Normalised, definition_spans, hash_file, hash_files, hash_sidecar_path, hash_sidecar_text, hash_source, normalise, normalise_at}
+pub import hoisted.bounds_hoisted
 pub import interface.{complete_interface, interface_hashes, interface_paths, interface_refusals, interface_text, interface_warnings}
 pub import json_schema.{json_builtin, read_json_schema}
 pub import judge.{judge, judgements}
@@ -152,7 +154,7 @@ pub import migrate4.synonym_inlined.SYNONYM_INLINED
 pub import migrate4.with_do.WITH_DO
 pub import migrate4.words.WORDS
 pub import migrate4.{DEFAULT_PASS, OUTSIDE_THE_PASS}
-pub import migrate.{Gate, Side, alpha_identical, alpha_renamed, apply, bounds_hoisted, compare, compare_with, first_difference, gate, gate_alpha, gate_recorded, gate_recorded_with, gate_with, item_set, named_difference, normalised, transpile, transpile_admitting, transpiled, transpiled_admitting}
+pub import migrate.{Gate, Side, alpha_identical, alpha_renamed, apply, compare, compare_with, first_difference, gate, gate_alpha, gate_recorded, gate_recorded_with, gate_with, item_set, named_difference, normalised, transpile, transpile_admitting, transpiled, transpiled_admitting}
 pub import packages.{PACKAGES_FORMAT, crate_interfaces, crate_vlt_dir, package_dirs, packages_cache, refresh_packages}
 pub import parallel.{PAR_HINT_HELP, PAR_HINT_MESSAGE, par_hint_diagnostics, par_hints}
 pub import provide.{Provision, is_schema, module_listing, provide, provided_by, provided_paths, provision_of, watched_by}
