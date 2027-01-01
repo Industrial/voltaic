@@ -36,7 +36,7 @@ check program = (laziness program).refused
 
 pub laziness : &Program -> Laziness
 laziness program =
-  mut found = Laziness.default!
+  found = Laziness.default!
   items found $ program.items.as_slice!
   found
 ```
@@ -174,13 +174,13 @@ mark_imports program from =
       Some pair = it.next! else break
       head = (pair.0.split "::").next!.unwrap_or ""
       last = (pair.0.rsplit "::").next!.unwrap_or ""
-      mut paths : Vec PathBuf = Vec.new!
+      paths : Vec PathBuf = Vec.new!
       | head == "crate"                                =
         | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut paths
       | crate.resolve.crate_of (&pair.0) is Some named =
         paths = crate.packages.crate_interfaces from $ named.as_str!
-      mut lazy  = false
-      mut plain = false
+      lazy  = false
+      plain = false
       each = paths.iter!
       loop
         Some path = each.next! else break

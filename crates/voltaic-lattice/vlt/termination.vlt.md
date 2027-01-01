@@ -88,11 +88,11 @@ witnesses program = witnesses_with program $ &[]
 pub witnesses_with : &Program -> &[(Span, String)] -> Vec Witness
 witnesses_with program receivers =
   functions = functions_of program
-  mut walks = Vec.new!
+  walks     = Vec.new!
   it = functions.iter!
   loop
     Some held = it.next! else break
-    mut walk = walked held.0 held.1 $ &held.2
+    walk = walked held.0 held.1 $ &held.2
     settled (&mut walk) receivers
     walks.push walk
   edges = edges_of walks.as_slice! receivers
@@ -158,7 +158,7 @@ functions_of program =
 walked : &FnDecl -> bool -> &str -> Walk
 walked f member owner =
   implicit = member and not f.clauses.iter!.any (c -> c.patterns.first!.is_some_and explicit_receiver)
-  mut walk = Walk
+  walk = Walk
     name: f.name.text.clone!
     member: member
     owner: owner.to_string!
@@ -295,7 +295,7 @@ edges_of walks receivers =
   it = walks.iter!
   loop
     Some walk = it.next! else break
-    mut callees = Vec.new!
+    callees = Vec.new!
     it1 = (calls_of walk).into_iter!
     loop
       Some call = it1.next! else break
@@ -548,7 +548,7 @@ and `last_segment` takes the final segment of a path.
 ```voltaic
 recursive_call : &mut Walk -> Span -> usize -> Vec (&Expr) -> ()
 recursive_call walk span offset actual =
-  mut shrinking = Vec.new!
+  shrinking = Vec.new!
   it = actual.iter!.enumerate!
   loop
     Some pair = it.next! else break

@@ -376,7 +376,7 @@ valid_attribute_path path = (path.split "::").all (segment -> segment.chars!.nex
 
 tokenise_attribute : &str -> Option (Vec String)
 tokenise_attribute tail =
-  mut cur            = Cursor.new tail
+  cur = Cursor.new tail
   out : (Vec String) = Vec.new!
   'done
     loop

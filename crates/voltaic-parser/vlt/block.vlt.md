@@ -216,7 +216,7 @@ expression or a pattern test.
 ```voltaic
 pub(crate) check_callback_tails : &Program -> Vec ParseError
 check_callback_tails program =
-  mut found = Vec.new!
+  found = Vec.new!
   it = (&program.items).into_iter!
   loop
     Some item = it.next! else break
@@ -577,7 +577,7 @@ reaches_a_fat_arrow p =
 
 pub(crate) return_in_tail : &Block -> Vec ParseError
 return_in_tail block =
-  mut found = Vec.new!
+  found = Vec.new!
   scan_run (&block.stmts) false found
   found
 ```
@@ -680,7 +680,7 @@ cursor_loop first second after p =
               shadows = not held.is_mut and bound_outside p.tokens! (&cursor.text) first.span.0
               | p.mentions_within (&cursor.text) second.span != 1 or not unused_after after (&cursor.text) p or shadows = None
               | _                                                                                                       =
-                mut rest = split.1.to_vec!
+                rest = split.1.to_vec!
                 | not head.leading.is_empty! and not rest.is_empty! =
                   mut moved = head.leading.clone!
                   moved.append (&mut rest[0].leading)

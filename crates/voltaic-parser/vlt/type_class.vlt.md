@@ -39,9 +39,9 @@ class_body p ctx =
 pub(crate) class_decl : &mut Parser -> Vec Trivia -> usize -> Visibility -> Result ClassDecl ParseError
 class_decl p leading start visibility =
   (p.expect (&TokenKind.Kw Keyword.Class) "expected `class`")?
-  supers     = class_supers p
-  name       = p.ident "expected the class's name"
-  mut params = Vec.new!
+  supers = class_supers p
+  name   = p.ident "expected the class's name"
+  params = Vec.new!
   loop
     Some param = p.try_ident! else break
     params.push param
@@ -108,8 +108,8 @@ class_member p ctx =
       name          = Ident text: peeked.clone! span: p.peek_span!
       has_signature = (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Colon)
       | not has_signature =
-        taken        = p.peeked_name "expected a member's name"
-        mut inferred = p.unsigned_equations taken leading start (&reserved) false
+        taken    = p.peeked_name "expected a member's name"
+        inferred = p.unsigned_equations taken leading start (&reserved) false
         inferred.visibility = member_visibility
         receiver $ &mut inferred.sig
         Ok (ClassMember.Method inferred, None)
@@ -117,7 +117,7 @@ class_member p ctx =
         declared = p.ident "expected a member's name"
         head     = p.signature_head (&declared)
         self_receiver $ &mut head
-        mut decl = p.equations name leading start (&head) (&reserved) true
+        decl = p.equations name leading start (&head) (&reserved) true
         decl.visibility = member_visibility
         receiver $ &mut decl.sig
         it = (&ctx.vars).into_iter!
@@ -337,7 +337,7 @@ entry_constraint toks =
         first = body.first!
         | not crate.signature.names_a_segment (&first.kind) = None
         | _                                                 =
-          mut text = String.new!
+          text = String.new!
           it = body.iter!
           loop
             Some t = it.next! else break

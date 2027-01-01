@@ -42,7 +42,7 @@ async_rewrite path text = 'done
 
 kept_edits : &Path -> &[String] -> &[(usize, Vec (Vec String))] -> &(String, String) -> String
 kept_edits path lines found was =
-  mut first = lines.to_vec!
+  first = lines.to_vec!
   it = found.iter!.rev!
   loop
     Some edit = it.next! else break
@@ -56,7 +56,7 @@ kept_edits path lines found was =
       spellings = edit.1.iter!
       loop
         Some spelling = spellings.next! else break
-        mut trial = now.clone!
+        trial = now.clone!
         trial.splice (edit.0..edit.0 + 1) spelling.clone!
         | held path (&trial.join "\n") was =
           now = trial

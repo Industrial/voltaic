@@ -52,5 +52,5 @@ pub data Diagnostic
     fmt : &Self -> &mut Formatter<'_> -> Result
     fmt it f = write f "{it.message}"
 
-instance Error Diagnostic
+Error Diagnostic
 ```

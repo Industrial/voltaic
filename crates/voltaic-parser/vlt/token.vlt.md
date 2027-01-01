@@ -15,7 +15,7 @@ import crate.item.rewritten
 
 pub(crate) expr_from_tokens : &[Token] -> Span -> &mut crate.unit.UnitTable -> &mut Vec crate.label.LabelUse -> Result Expr ParseError
 expr_from_tokens tokens span units labels =
-  mut toks = tokens.to_vec!
+  toks = tokens.to_vec!
   toks.push (Token
     kind: TokenKind.Eof
     span: span
@@ -252,7 +252,7 @@ test "respells every operator the lexer produces"
   source : &str = "... ..= ??= >>> <<< .. .( .+ .- .* ./ .% ?? |> &: :: := -> <- => == != <= >= && || += -= *= /= %= ^= &= |= <<= >>= << >> ( ) [ ] {{ }} @@ @ ? : \\\\ $ , . ; = + - * / % < > ! & | ^ ~"
   @voltaic::allow unwrap
   toks = (voltaic_lexer.lex source).expect "the operator source should lex"
-  mut checked = 0
+  checked = 0
   it = (&toks).into_iter!
   loop
     Some tok = it.next! else break

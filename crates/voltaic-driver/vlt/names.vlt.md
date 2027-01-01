@@ -111,9 +111,9 @@ carry them, and the generated Rust does not put a `use` above the `//!` (E0753).
 ```voltaic
 inner_trivia : &mut Vec Trivia -> Vec Trivia
 inner_trivia leading =
-  taken    = Vec.new!
-  mut kept = Vec.new!
-  old      = std.mem.take leading
+  taken = Vec.new!
+  kept  = Vec.new!
+  old   = std.mem.take leading
   it = old.into_iter!
   loop
     Some t = it.next! else break
@@ -268,7 +268,7 @@ after_visibility line =
 
 declared_head : &str -> Vec String
 declared_head rest =
-  mut words = rest.split_whitespace!
+  words = rest.split_whitespace!
   | words.next! is Some first =
     | words.next! is Some second =
       name = ident_prefix second

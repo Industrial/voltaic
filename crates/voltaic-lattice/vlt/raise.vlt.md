@@ -69,7 +69,7 @@ raise_rows definitions program outcome unions receivers =
       it1 = (methods_of item).into_iter!
       loop
         Some f = it1.next! else break
-        mut local = parameters_of parameters.as_slice! $ &f.name.text
+        local = parameters_of parameters.as_slice! $ &f.name.text
         local.extend (known.iter!.cloned!)
         plain = crate.infer_row.clause_row_with f.clauses.as_slice! local.as_slice!
         reached =
@@ -101,9 +101,9 @@ effect_parameters definitions program outcome =
     loop
       Some f = it1.next! else break
       | definitions.iter!.find (d -> d.name == f.name.text) is Some definition =
-        mut rest    = definition.judged outcome
-        mut entries = Vec.new!
-        mut rank    = 0
+        rest    = definition.judged outcome
+        entries = Vec.new!
+        rank    = 0
         it2 = f.sig.params.iter!.enumerate!
         loop
           Some p = it2.next! else break

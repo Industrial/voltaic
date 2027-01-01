@@ -371,14 +371,14 @@ blank_number e =
     *text = "9".to_string!
 
 test "a leaf has no children, so descending it is a no-op"
-  mut e  = Expr.Bool value: true span: (0, 1)
+  e      = Expr.Bool value: true span: (0, 1)
   before = e.clone!
   rewrite_expr (&mut e) Pass.BlankNumbers
   assert_eq e before
 
 test "the traversal reaches a numeral in every expression position"
-  source      = "f : u64 -> u64\nf n =\n  m = n + 1\n  xs = [2, 3] : Vec u64\n  | m is 4 = 5\n  | _ = m * 6\n"
-  mut program = (voltaic_parser.parse_source source).expect "should parse"
+  source  = "f : u64 -> u64\nf n =\n  m = n + 1\n  xs = [2, 3] : Vec u64\n  | m is 4 = 5\n  | _ = m * 6\n"
+  program = (voltaic_parser.parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass.BlankNumbers
   shown = format "{program | ?}"
   it = (&["\"1\"", "\"2\"", "\"3\"", "\"5\"", "\"6\""]).into_iter!
@@ -387,8 +387,8 @@ test "the traversal reaches a numeral in every expression position"
     assert $ not shown.as_str!.contains (*digit)
 
 test "a numeral in a pattern is left alone, because a pass must not change what matches"
-  source      = "f : u64 -> u64\nf n =\n  | n is 4 = 5\n  | _ = 6\n"
-  mut program = (voltaic_parser.parse_source source).expect "should parse"
+  source  = "f : u64 -> u64\nf n =\n  | n is 4 = 5\n  | _ = 6\n"
+  program = (voltaic_parser.parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass.BlankNumbers
   shown = format "{program | ?}"
   assert $ shown.as_str!.contains "\"4\""
@@ -396,9 +396,9 @@ test "a numeral in a pattern is left alone, because a pass must not change what 
   assert $ not shown.as_str!.contains "\"6\""
 
 test "a numeral the traversal cannot reach would survive, which is what this pins"
-  source      = "f : u64 -> u64\nf n = n + 7\n"
-  mut program = (voltaic_parser.parse_source source).expect "should parse"
-  before      = format "{program | ?}"
+  source  = "f : u64 -> u64\nf n = n + 7\n"
+  program = (voltaic_parser.parse_source source).expect "should parse"
+  before  = format "{program | ?}"
   assert $ before.as_str!.contains "\"7\""
   rewrite_program (&mut program) Pass.BlankNumbers
   after = format "{program | ?}"

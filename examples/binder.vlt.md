@@ -63,16 +63,15 @@ trimmed : f -> String where for<'a> f: Fn(&'a str) -> &'a str
 trimmed f = (f "  x  ").to_string!
 ```
 
-The binder on an instance head, for a blanket implementation: the generic list declares
-the target's variable, which synthesis cannot see because it is the target's head. This
-block keeps the 3.x `instance given` header: its 4.0 spelling, the top-level block
-`Display t => Describe t`, drops the bound today (#782).
+A blanket implementation: a top-level class block whose target is a type variable, the
+bound written as a `=>` clause on its header. The 3.x spelling was an `instance given`
+header; since #782 the clause reaches the `impl`'s generic list.
 
 ```voltaic
 class Describe
   describe : &Self -> String
 
-instance given <T: Display> Describe T
+Display t => Describe t
   describe : &Self -> String
   describe it = format "<{it}>"
 

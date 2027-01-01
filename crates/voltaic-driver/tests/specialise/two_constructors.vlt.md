@@ -11,13 +11,13 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering statement
-instance Monad Option
+Monad Option
   pure a = Some a
 
   bind m f = f m?
 
 @voltaic::lowering statement
-instance Monad (Result e)
+Monad (Result e)
   pure a = Ok a
 
   bind m f = f m?

@@ -61,7 +61,7 @@ resync old i new j = 'done
   loop
     | not (total <= 2 * WINDOW) =
       break
-    mut skip_old = 0
+    skip_old = 0
     loop
       | not (skip_old <= total) =
         break

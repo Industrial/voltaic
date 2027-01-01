@@ -39,7 +39,7 @@ test "every unescapable word is a rust keyword, or the list is wrong"
     assert $ not RUST_KEYWORDS.contains word
 
 test "the list holds no duplicate"
-  mut seen : Vec (&str) = Vec.new!
+  seen : Vec (&str) = Vec.new!
   it = RUST_KEYWORDS.into_iter!
   loop
     Some word = it.next! else break

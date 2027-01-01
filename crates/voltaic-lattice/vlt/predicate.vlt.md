@@ -57,7 +57,7 @@ An application prints as its function and its arguments, parenthesising any argu
 a space in it.
 
 ```voltaic
-instance Display Application
+Display Application
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
     parts = vec $ it.function.clone!
@@ -153,7 +153,7 @@ pub data Term
   pub scaled : &Self -> i64 -> Self
   scaled factor =
     | factor == 0 =
-      mut kept = it.fits.clone!
+      kept = it.fits.clone!
       each = it.applied.keys!
       loop
         Some call = each.next! else break
@@ -194,7 +194,7 @@ pub data Term
 
   pub trusted : Self
   trusted =
-    mut out = Term
+    out = Term
       weights: it.weights.clone!
       applied: BTreeMap.new!
       constant: it.constant
@@ -221,7 +221,7 @@ pub data Term
   pub typed : &Self -> &[(String, String)] -> &str -> Self
   typed env fallback =
     own = (it.kind_in env).unwrap_or_else (-> fallback.to_string!)
-    mut out = Term
+    out = Term
       weights: it.weights.clone!
       applied: BTreeMap.new!
       constant: it.constant
@@ -352,12 +352,12 @@ Term.application function args =
 A term prints as its parts joined with ` + `, a weight other than one written in front.
 
 ```voltaic
-instance Display Term
+Display Term
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
     | it.is_constant! = write f "{it.constant}"
     | _               =
-      mut parts = Vec.new!
+      parts = Vec.new!
       each = it.weights.iter!
       loop
         Some pair = each.next! else break
@@ -447,7 +447,7 @@ Bits.of_term term =
 Bits print in Rust's spelling, a wrapping operation as a method call.
 
 ```voltaic
-instance Display Bits
+Display Bits
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
     | it is Bits.Word name                                            = write f "{name}"
@@ -627,7 +627,7 @@ A predicate prints with `and` and `or`, and `conjunct` parenthesises a disjuncti
 a conjunction.
 
 ```voltaic
-instance Display Predicate
+Display Predicate
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
     | it is Predicate.Compare { left, op, right } = write f "{left} {(.label (*op))} {right}"

@@ -8,7 +8,7 @@ shaped : &Dimension -> Ty -> Ty @ dimension shared, number owned
 binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty @ op shared, left owned, right owned, span shared, store shared
 is_comparison : BinaryOp -> bool @ __vlt_a0 shared
 is_arithmetic : BinaryOp -> bool @ __vlt_a0 shared
-hash vh1:d5fb5a1f99feead0099b286aee215b059dd3a7ae4aca15dbda0875fd95e58f4d quantity_type
+hash vh1:7fcc80cb012cc66398bd5e66237b9309b89b17d8da7d89aa36fc85bf49b1a1c9 quantity_type
 hash vh1:dd993cef6e14c30cc86792c90e51bae9e3a5294b0f64e51bfc99d7a1731ce2f8 arithmetic
-hash vh1:c7ad4980a5a32215ead4ea36e817418224506ba49d89dd33c5e4010b75fee82b settled
+hash vh1:3ce538ceb99639702c6993bdec77e7a445beb79e978e5f943aadc871589b32ae settled
 hash vh1:85fc30a5ffa9395dba42ce8c83df01b30217ed9fa1505d27d9e43c495655e681 binary_type

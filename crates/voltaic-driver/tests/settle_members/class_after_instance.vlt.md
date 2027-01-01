@@ -6,7 +6,7 @@ The `Square` instance is written above the `Shape` class. `settle_members.rs` ch
 data Square
   side f64
 
-instance Shape Square
+Shape Square
   area it = it.side * it.side
 
 class Shape

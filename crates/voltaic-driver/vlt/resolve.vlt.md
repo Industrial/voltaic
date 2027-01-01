@@ -123,9 +123,9 @@ unpublished_members from =
       Some path = it.next! else break
       | path.canonicalize!.unwrap_or_else (_ -> path.clone!) == own                                       = ()
       | (std.fs.read_to_string $ &path) is Ok text and (voltaic_parser.parse_source $ &text) is Ok parsed =
-        mut placed = parsed
-        _          = crate.attach.attach (&mut placed) (&[])
-        declared   = voltaic_lattice.collect $ &placed
+        placed   = parsed
+        _        = crate.attach.attach (&mut placed) (&[])
+        declared = voltaic_lattice.collect $ &placed
         it1 = declared.members.iter!
         loop
           Some m = it1.next! else break
@@ -211,7 +211,7 @@ type is what keeps a valid program from a false conflict.
 ```voltaic
 declared_in : &Path -> &str -> Option (Vec voltaic_lattice.Alias)
 declared_in dir name = 'done
-  mut sources : Vec PathBuf = Vec.new!
+  sources : Vec PathBuf = Vec.new!
   gather_all dir $ sources
   declared = false
   aliases  = Vec.new!
@@ -329,7 +329,7 @@ upstream program from =
     it0 = crates.into_iter!
     loop
       Some named = it0.next! else break
-      mut paths : Vec PathBuf = Vec.new!
+      paths : Vec PathBuf = Vec.new!
       | named == "crate" =
         | vlt_above from is Some dir = gather (&dir) $ &mut paths
         own = own_sidecar from
@@ -377,7 +377,7 @@ upstream program from =
       Some entry = it5.next! else break
       | entry.2 != 0 = known.fallible.push (entry.0, entry.2)
     known.fallible.extend (unpublished_members from)
-    mut own : Vec String = Vec.new!
+    own : Vec String = Vec.new!
     defined_fns (&program.items) $ own
     known.fallible.retain (k -> k.0.contains "::" or not own.contains (&k.0))
     known

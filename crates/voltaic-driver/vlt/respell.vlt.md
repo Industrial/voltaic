@@ -106,7 +106,7 @@ token_edits tokens source hole edits =
         edits.push edit
 
       | is_else_spelling tokens i =
-        mut made = else_edits tokens i
+        made = else_edits tokens i
         edits.append (&mut made)
 
       | not hole and until_loop source tokens i is Some edit = edits.push edit

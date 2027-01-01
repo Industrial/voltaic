@@ -223,8 +223,8 @@ planned_with program solver cache definitions upstream = 'done
   it = program.items.iter!
   loop
     Some item = it.next! else break
-    mut copy = item.clone!
-    found    = RefCell.new $ Vec.new!
+    copy  = item.clone!
+    found = RefCell.new $ Vec.new!
     rewrite_item (&mut copy) (Pass.Uses $ &found)
     uses = found.into_inner!
     called : Vec Span = ((uses.iter!.filter (u -> u.args.is_some!)).map (u -> u.span)).collect!
@@ -235,7 +235,7 @@ planned_with program solver cache definitions upstream = 'done
         | one.args.is_none! and called.contains (&one.span) = ()
         | _                                                 =
           fresh += 1
-          mut held =
+          held =
             | ~owner_at item one.at is Some f = hypotheses_known f one.at checks.as_slice! ensured.as_slice!
             | _                               = Vec.new!
           held.retain (p -> admits pure.as_slice! p)
@@ -477,14 +477,14 @@ reroot mention to = 'done
 
 placed : &Clause -> &Predicate -> Option Predicate
 placed clause predicate =
-  mut map = BTreeMap.new!
+  map = BTreeMap.new!
   it = predicate.mentions!.into_iter!
   loop
     Some mention = it.next! else break
     root = root_of $ &mention
     | is_constructor root = ()
     | _                   =
-      mut found = None
+      found = None
       it1 = clause.patterns.iter!.enumerate!
       loop
         Some pair = it1.next! else break
@@ -561,7 +561,7 @@ data Known
 
   instantiated : &Self -> &Predicate -> Vec Predicate
   instantiated wanted =
-    mut among = held.clone!
+    among = held.clone!
     among.push wanted.clone!
     out = held.clone!
     each = sizes.iter!
@@ -579,8 +579,8 @@ checked one refined known session fresh cache queries = 'done
   it = refined.goals.iter!.enumerate!
   loop
     Some pair = it.next! else break
-    goal    = pair.1
-    mut map = BTreeMap.new!
+    goal = pair.1
+    map  = BTreeMap.new!
     it1 = goal.mentions!.into_iter!
     loop
       Some mention = it1.next! else break
@@ -616,8 +616,8 @@ checked one refined known session fresh cache queries = 'done
 
 pub(crate) refuted_why : &[Predicate] -> &Predicate -> &mut Session -> Option (&Path) -> &mut Queries -> String
 refuted_why held wanted session cache queries = 'done
-  plain    = format "what is known here does not rule out `{(wanted.negated!)}`"
-  mut fits = wanted.fits!
+  plain = format "what is known here does not rule out `{(wanted.negated!)}`"
+  fits  = wanted.fits!
   it = held.iter!
   loop
     Some p = it.next! else break
@@ -659,8 +659,8 @@ bits_verdict held wanted width solver cache queries = 'done
 
 bits_at : &[Predicate] -> &Predicate -> (u32, bool) -> &Solver -> Option (&Path) -> &mut Queries -> Verdict
 bits_at held wanted width solver cache queries = 'done
-  words    = wanted.mentions!
-  mut kept = Vec.new!
+  words = wanted.mentions!
+  kept  = Vec.new!
   it = held.iter!
   loop
     Some p = it.next! else break

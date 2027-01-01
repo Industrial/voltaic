@@ -117,11 +117,11 @@ capabilities program store outcome =
   operations = operations_of program
   takers     = takers_of program
   reaches    = Vec.new!
-  mut scopes = Vec.new!
+  scopes     = Vec.new!
   it = program.items.iter!
   loop
     Some item = it.next! else break
-    mut walk = Walk.default!
+    walk = Walk.default!
     owner =
       | item is Item.Fn f =
         walk_fn f $ &mut walk
@@ -423,7 +423,7 @@ handlers_of program store outcome operations scopes =
   loop
     Some scope = it.next! else break
     shown = handled_type store outcome scope
-    mut effects : Vec String = Vec.new!
+    effects : Vec String = Vec.new!
     | &shown.0 is Some handled =
       each = implemented.iter!
       loop
@@ -490,7 +490,7 @@ settle : &[Operation] -> &[Handler] -> &mut Vec Reach -> &[String] -> Vec (Strin
 settle operations handlers reaches takers =
   needs : Vec (String, Vec String) = (takers.iter!.map (t -> (t.clone!, Vec.new!))).collect!
   loop
-    mut grew = false
+    grew = false
     it = reaches.iter_mut!
     loop
       Some reach = it.next! else break

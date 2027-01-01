@@ -232,8 +232,8 @@ placed t args = 'done
     | inner.is_empty! and position_of name is Some at = ~(args.get at).cloned!
     | hides name                                      = None
     | _                                               =
-      mut mapped = Vec.new!
-      at         = 0
+      mapped = Vec.new!
+      at     = 0
       loop
         | not (at < inner.len!) =
           break
@@ -251,8 +251,8 @@ placed t args = 'done
 
 position_of : &str -> Option usize
 position_of name =
-  mut letters = name.chars!
-  first       = letters.next!
+  letters = name.chars!
+  first   = letters.next!
   | letters.next!.is_some! or not first.is_ascii_lowercase! = None
   | _                                                       = Some $ first as usize - 'a' as usize
 
@@ -297,9 +297,9 @@ instantiated t generics args =
 
 respelled : &str -> &[String] -> &[Ty] -> String
 respelled name generics args =
-  out      = String.new!
-  mut word = String.new!
-  quoted   = false
+  out    = String.new!
+  word   = String.new!
+  quoted = false
   it = name.chars!
   loop
     Some c = it.next! else break

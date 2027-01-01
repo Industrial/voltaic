@@ -63,9 +63,9 @@ pub data Ensured
   at_call binder args = 'done
     | args.len! != arity = None
     | _                       =
-      mut map = BTreeMap.new!
-      _       = map.insert RESULT.to_string! (Term.variable binder)
-      _       = map.insert (format "{LEN}{RESULT}") (Term.length_of binder)
+      map = BTreeMap.new!
+      _   = map.insert RESULT.to_string! (Term.variable binder)
+      _   = map.insert (format "{LEN}{RESULT}") (Term.length_of binder)
       each = names.iter!
       loop
         Some pair = each.next! else break
@@ -98,7 +98,7 @@ ensured_of f =
         root = mention_root $ &mention
         | root == RESULT or names.iter!.any (n -> n.0 == root) = ()
         | _                                                    =
-          at = (~parameter_at f $ &root)?
+          at = parameter_at f $ &root
           names.push (root, at)
       predicate =
         | promise.checked = promise.predicate.typed $ (promise_kinds f).as_slice!
@@ -153,8 +153,8 @@ ensured_published sidecar =
     | parts.is_empty! or found.iter!.any (e -> e.function == row.name) = ()
     | _                                                                =
       predicate = Predicate.All parts
-      mut names : Vec (String, usize) = Vec.new!
-      mut known = true
+      names : Vec (String, usize) = Vec.new!
+      known = true
       it1 = predicate.mentions!.into_iter!
       loop
         Some mention = it1.next! else break
@@ -339,7 +339,7 @@ predicate into its conjuncts.
 ```voltaic
 pub stated_contracts : &Program -> Vec Stated
 stated_contracts program =
-  mut found = Vec.new!
+  found = Vec.new!
   it = program.items.iter!
   loop
     Some item = it.next! else break

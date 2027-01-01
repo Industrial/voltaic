@@ -824,11 +824,12 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "Blanket impls",
     // Plan 84 leaf 4 closed this, and it is the only one of that row's seven
-    // siblings that sits in §1.2 rather than §1.3 — an `instance` head rather
-    // than a signature. The witness is the head's own shape, because `given <`
-    // alone is satisfied by any of the signatures above it in the same file.
-    spelling: "`instance given <T: Display> Describe T`",
-    witness: Witness::Toks(&["instance", "given", "<"]),
+    // siblings that sits in §1.2 rather than §1.3 — a class block head rather
+    // than a signature. The witness is the head's own shape: since #782 the
+    // 4.0 top-level block, and the crossing of #523 moved `examples/binder`
+    // off the 3.x `instance given <…>` header that used to witness it.
+    spelling: "`Display t => Describe t`",
+    witness: Witness::Toks(&["Display", "t", "=>", "Describe", "t"]),
   },
   Covers {
     row: "Higher-kinded classes",

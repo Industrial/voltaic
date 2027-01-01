@@ -59,7 +59,7 @@ reassign_rewrite _path text = 'done
     | colon_eq text site.0.1 is Some at =
       edits.push (at, at + 2, "=".to_string!)
       | row_split text starts.as_slice! site.0.0 is Some split = edits.push split
-  mut out = text.to_string!
+  out = text.to_string!
   edits.sort_by_key (edit -> std.cmp.Reverse edit.0)
   edits.dedup!
   it = edits.into_iter!

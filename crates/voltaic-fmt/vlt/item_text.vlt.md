@@ -23,7 +23,7 @@ item_text_led item lead indent source =
     names : Vec (&str) = (decl.derives.iter!.map (d -> d.text.as_str!)).collect!
     mut moved          = decl.clone!
     moved.derives = Vec.new!
-    mut led = lead.to_vec!
+    led = lead.to_vec!
     led.push (Trivia kind: TriviaKind.Attribute text: (format "derive({(.join ", " names)})") span: (0, 0))
     item_text_led (&Item.Data moved) led.as_slice! indent source
   | _                                                     =
@@ -317,7 +317,7 @@ data_body decl indent source =
       lead =
         | i == 0 = '='
         | _      = '|'
-      mut head = String.new!
+      head = String.new!
       it = (&constructor.leading).into_iter!
       loop
         Some trivium = it.next! else break
@@ -338,7 +338,7 @@ errors_text decl indent =
   | decl.variants.is_empty! = header
   | _                       =
     heads : Vec String = (decl.variants.iter!.map (variant ->
-      mut head =
+      head =
         | variant.from =
           path = variant.fields.first!.map_or String.new! tree_text
           format "from {path} as {variant.name.text}"
@@ -479,7 +479,7 @@ ladder_equations clause source =
         row = pair.1
         | (block_text (&row.body) 0 source).contains '\n' or mentions (&block_text (&row.body) 0 source) (&first.0) =
           break 'done None
-        mut next = clause.clone!
+        next = clause.clone!
         | pair.0 > 0 =
           next.leading = Vec.new!
           next.trailing = None
@@ -590,7 +590,7 @@ uneven_or pattern =
       it = alts.iter!
       loop
         Some alt = it.next! else break
-        mut names : Vec String = alt.binders!
+        names : Vec String = alt.binders!
         names.sort!
         | seen.as_ref!.is_some_and (before -> *before != names) =
           break 'done true

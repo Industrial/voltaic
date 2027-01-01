@@ -133,8 +133,8 @@ hatched_items program text lines =
       start =
         | item is Item.Fn f = span.0.min f.sig.span.0
         | _                 = span.0
-      first    = attributes_above lines $ line_of text start
-      mut last = line_of text $ span.1.max (start + 1) - 1
+      first = attributes_above lines $ line_of text start
+      last  = line_of text $ span.1.max (start + 1) - 1
       loop
         | last <= first or not (blank_or_comment lines[last]) =
           break
@@ -205,7 +205,7 @@ statement ends.
 ```voltaic
 emitted_item : &[&str] -> &[(usize, usize)] -> &Hatched -> Option (usize, usize)
 emitted_item emitted taken item =
-  key   = (~key_line emitted taken $ &item.kind)?
+  key   = key_line emitted taken $ &item.kind
   first = key
   loop
     | first == 0 or not emitted[first - 1].starts_with "#[" =
@@ -390,16 +390,16 @@ emitted_blocks emitted taken =
 block_text : &[&str] -> usize -> usize -> (String, usize)
 block_text emitted line column = 'done
   base        = hatch_indent_of emitted[line]
-  mut text    = String.new!
+  text        = String.new!
   depth : i64 = 0
   at          = line
   from        = column
   loop
     | at >= emitted.len! =
       break 'done (text, emitted.len! - 1)
-    piece       = &emitted[at][from..emitted[at].len!]
-    mut quoted  = false
-    mut escaped = false
+    piece   = &emitted[at][from..emitted[at].len!]
+    quoted  = false
+    escaped = false
     it = piece.char_indices!
     loop
       Some pair = it.next! else break

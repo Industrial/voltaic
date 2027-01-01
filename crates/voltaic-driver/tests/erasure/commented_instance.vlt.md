@@ -10,14 +10,14 @@ class Monad m
 
 -- Option binds with `?`, so its `do` rows become `let` statements.
 @voltaic::lowering statement
-instance Monad Option
+Monad Option
   pure a = Some a
 
   bind m f = f m?
 
 -- Result binds through `.and_then`, and keeps `e` as the copy's generic.
 @voltaic::lowering closure
-instance Monad (Result e)
+Monad (Result e)
   pure a = Ok a
 
   bind m f = m.and_then f

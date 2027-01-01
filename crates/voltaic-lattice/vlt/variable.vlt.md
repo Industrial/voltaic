@@ -27,7 +27,7 @@ A variable prints as `?` and its index, the spelling diagnostics and `voltaic si
 --explain` use for an unknown.
 
 ```voltaic
-instance Display Variable
+Display Variable
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f = write f "?{it.0}"
 
@@ -38,7 +38,7 @@ test "a variable reports the index it was made with"
   assert_eq (Variable.new 7).index! 7
 
 test "variables order by index"
-  mut vs = vec (Variable.new 2) (Variable.new 0) (Variable.new 1)
+  vs = vec (Variable.new 2) (Variable.new 0) (Variable.new 1)
   vs.sort!
   assert_eq vs (vec (Variable.new 0) (Variable.new 1) (Variable.new 2))
 ```

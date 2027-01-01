@@ -225,15 +225,15 @@ code_only source = blanked source is_literal
 blanked : &str -> (&TokenKind -> bool) -> String
 blanked source hidden =
   | (voltaic_lexer.lex source).map (lexed -> voltaic_parser.contextual_keywords $ &lexed) is Ok tokens =
-    mut bytes = source.as_bytes!.to_vec!
+    bytes = source.as_bytes!.to_vec!
     it = tokens.iter!
     loop
       Some token = it.next! else break
       | not hidden (&token.kind) = ()
       | _                        =
-        last  = token.span.1
-        end   = last.min bytes.len!
-        mut i = token.span.0
+        last = token.span.1
+        end  = last.min bytes.len!
+        i    = token.span.0
         loop
           | not (i < end) =
             break
@@ -384,7 +384,7 @@ test "a finding carries its line, counting from one"
   assert_eq found.findings[0].line 2
 
 test "a tally counts files per class and names the blocking number"
-  mut tally = Tally.new!
+  tally = Tally.new!
   tally.record Class.Auto
   tally.record Class.Auto
   tally.record Class.Manual
@@ -431,7 +431,7 @@ test "every marker names a construct, so a report can be read"
     assert $ not marker.construct.is_empty!
 
 test "the marker table covers all three classes"
-  mut seen = Vec.new!
+  seen = Vec.new!
   it = (markers!).iter!
   loop
     Some marker = it.next! else break

@@ -197,8 +197,8 @@ demands_of clauses = demands_with clauses false
 
 pub demands_with : &[voltaic_ast.Clause] -> bool -> Vec Demand
 demands_with clauses unit =
-  tail      = not unit
-  mut found = Vec.new!
+  tail  = not unit
+  found = Vec.new!
   it = clauses.iter!
   loop
     Some clause = it.next! else break
@@ -219,7 +219,7 @@ demands_with clauses unit =
 
 pub demands_in : &Expr -> Vec Demand
 demands_in e =
-  mut found = Vec.new!
+  found = Vec.new!
   walk_expr e found true
   found
 
@@ -376,7 +376,7 @@ binding `mut` too.
 ```voltaic
 pub mutations_of : &[voltaic_ast.Clause] -> Vec Mutation
 mutations_of clauses =
-  mut found = Vec.new!
+  found = Vec.new!
   it = clauses.iter!
   loop
     Some clause = it.next! else break
@@ -391,7 +391,7 @@ mutations_of clauses =
 
 pub mutations_in : &Expr -> Vec Mutation
 mutations_in e =
-  mut found = Vec.new!
+  found = Vec.new!
   mutated e $ found
   found
 
@@ -695,7 +695,7 @@ test "a name that is only read wants the cheapest mode"
   assert_eq demands[0].mode Mode.Shared
 
 test "join over several demands takes the greatest"
-  mut found = Mode.least!
+  found = Mode.least!
   it = [Mode.Shared, Mode.Unique, Mode.Shared].into_iter!
   loop
     Some mode = it.next! else break
@@ -703,8 +703,8 @@ test "join over several demands takes the greatest"
   assert_eq found Mode.Unique
 
 test "a demand for a name nobody asked about does not raise the mode"
-  demands   = [Demand name: "other".to_string! mode: Mode.Owned span: (0, 1)]
-  mut found = Mode.least!
+  demands = [Demand name: "other".to_string! mode: Mode.Owned span: (0, 1)]
+  found   = Mode.least!
   it = demands.into_iter!
   loop
     Some demand = it.next! else break

@@ -133,11 +133,11 @@ interface_set root =
     it = files.iter!
     loop
       Some file = it.next! else break
-      shown    = file.display!.to_string!
-      text     = (std.fs.read_to_string file).map_err (e -> format "error: cannot read {shown}: {e}")
-      mut read = read_interface $ &text
-      source   = file.with_extension ""
-      hashes   = PathBuf.from $ format "{(source.display!)}.hash"
+      shown  = file.display!.to_string!
+      text   = (std.fs.read_to_string file).map_err (e -> format "error: cannot read {shown}: {e}")
+      read   = read_interface $ &text
+      source = file.with_extension ""
+      hashes = PathBuf.from $ format "{(source.display!)}.hash"
       | read.hashes.is_empty! and (std.fs.read_to_string $ &hashes) is Ok recorded =
         read.hashes = read_hashes $ &recorded
       relative = (source.strip_prefix root).unwrap_or (&source)

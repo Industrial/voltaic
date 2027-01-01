@@ -38,8 +38,8 @@ Builds one line per number, so the output is easy to check by eye.
 ~~~vlt
 table : u64 -> String
 table count =
-  mut out = String.new!
-  n       = 1
+  out = String.new!
+  n   = 1
   loop
     | n > count =
       break

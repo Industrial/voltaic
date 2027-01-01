@@ -57,37 +57,37 @@ pub(crate) export : &mut Program -> &Path -> &[Inferred] -> &Outcome -> Vec Unre
 export program from definitions outcome =
   open = Vec.new!
   declared : Vec Seen = Vec.new!
-  mut exported : Vec Export = Vec.new!
-  mut methods : Vec (String, Item) = Vec.new!
+  exported : Vec Export = Vec.new!
+  methods : Vec (String, Item) = Vec.new!
   classes = classes_of program
   it = program.items.iter_mut!
   loop
     Some item = it.next! else break
     take_seen (crate.lowering.leading_mut item) declared true ""
     | item is Item.Fn f                          =
-      mut seen : Vec Seen = Vec.new!
+      seen : Vec Seen = Vec.new!
       take_seen (&mut f.leading) (&mut seen) false FUNCTION_MACRO
       | not seen.is_empty! = check_function f seen.as_slice! definitions outcome classes.as_slice! open $ exported
     | item is Item.Data d                        =
-      mut seen : Vec Seen = Vec.new!
+      seen : Vec Seen = Vec.new!
       take_seen (&mut d.leading) (&mut seen) false CLASS_MACRO
       | not seen.is_empty! = check_class d seen.as_slice! classes.as_slice! open exported $ methods
     | item is Item.Module m and m.items.is_some! = refuse_nested (m.items.as_mut!.unwrap!) $ open
     | _                                          =
-      mut stray : Vec Seen = Vec.new!
+      stray : Vec Seen = Vec.new!
       take_seen (crate.lowering.leading_mut item) (&mut stray) false ""
       refuse_site stray.as_slice! "`@voltaic::export` goes above a function or a `data`: it is what a Python module can call" $ open
   each = methods.into_iter!
   loop
     Some pair = each.next! else break
-    mut at = None
+    at = None
     scan = program.items.iter!.enumerate!
     loop
       Some entry = scan.next! else break
       | entry.1 is Item.Data d and d.name.text == pair.0 =
         at = Some entry.0
     | at is Some index = program.items.insert (index + 1) pair.1
-  mut trailing : Vec Seen = Vec.new!
+  trailing : Vec Seen = Vec.new!
   take_seen (&mut program.trailing) trailing true ""
   declared.extend trailing
   | not is_root from =
@@ -134,7 +134,7 @@ crate's other files, so the root file's module can name them.
 ```voltaic
 pub exported_names : &Program -> Vec String
 exported_names program =
-  mut found : Vec String = Vec.new!
+  found : Vec String = Vec.new!
   it = program.items.iter!
   loop
     Some item = it.next! else break
@@ -384,7 +384,7 @@ module_of words = 'done
 
 is_name : &str -> bool
 is_name text =
-  mut chars = text.chars!
+  chars = text.chars!
   | chars.next! is Some first = (first.is_alphabetic! or first == '_') and chars.all (c -> c.is_alphanumeric! or c == '_')
   | _                         = false
 
@@ -409,7 +409,7 @@ refuse_nested items open =
   it = items.iter_mut!
   loop
     Some item = it.next! else break
-    mut seen : Vec Seen = Vec.new!
+    seen : Vec Seen = Vec.new!
     take_seen (crate.lowering.leading_mut item) (&mut seen) false ""
     refuse_site seen.as_slice! "an export inside a module is not in the crate's root, which is where the one Python module is written" open
     | item is Item.Module m and m.items.is_some! = refuse_nested (m.items.as_mut!.unwrap!) open

@@ -67,13 +67,13 @@ solve store = solve_with store $ &crate.declarations.Declarations.empty!
 
 pub solve_with : &Store -> &crate.declarations.Declarations -> Outcome
 solve_with store known =
-  mut subst = Substitution.new!
-  failures  = Vec.new!
-  deferred  = Vec.new!
-  rounds    = 0
-  changed   = true
-  settle    = false
-  release   = false
+  subst    = Substitution.new!
+  failures = Vec.new!
+  deferred = Vec.new!
+  rounds   = 0
+  changed  = true
+  settle   = false
+  release  = false
   loop
     | not (changed and rounds < MAX_ROUNDS) =
       break
@@ -470,16 +470,16 @@ test "an empty store solves in one round with nothing bound"
   assert_eq outcome.rounds 1
 
 test "a single unify constraint is solved"
-  mut s = Store.new!
-  hole  = s.fresh_hole!
+  s    = Store.new!
+  hole = s.fresh_hole!
   s.require (Obligation.Unify left: hole.clone! right: (Ty.named "u64")) (0, 3) crate.reason.Reason.LiteralKind
   outcome = solve $ &s
   assert $ outcome.is_solved!
   assert_eq (outcome.resolved (&hole)) (Ty.named "u64")
 
 test "a contradiction is reported against the constraint that caused it"
-  mut s = Store.new!
-  hole  = s.fresh_hole!
+  s    = Store.new!
+  hole = s.fresh_hole!
   s.require (Obligation.Unify left: hole.clone! right: (Ty.named "u64")) (0, 3) crate.reason.Reason.LiteralKind
   bad     = s.require (Obligation.Unify left: hole.clone! right: (Ty.named "bool")) (9, 13) crate.reason.Reason.ReturnPosition
   outcome = solve $ &s
@@ -497,7 +497,7 @@ test "a nullary call's expected type is just its result"
   assert_eq (arrow_of args.as_slice! $ &Ty.named "u64") (Ty.named "u64")
 
 test "a callable constraint unifies the callee against the arrow its use implies"
-  mut s  = Store.new!
+  s      = Store.new!
   callee = s.fresh_hole!
   s.require (Obligation.Callable callee: callee.clone! args: (vec $ Ty.named "u64") result: (Ty.named "bool")) (0, 8) crate.reason.Reason.CallCallee
   outcome = solve $ &s
@@ -505,7 +505,7 @@ test "a callable constraint unifies the callee against the arrow its use implies
   assert_eq (outcome.resolved (&callee)).to_string! "u64 -> bool"
 
 test "a member constraint with no declarations is deferred rather than guessed at"
-  mut s = Store.new!
+  s = Store.new!
   at = s.require (Obligation.Member
     recv: Ty.named "Cursor"
     name: "pos".to_string!
@@ -516,8 +516,8 @@ test "a member constraint with no declarations is deferred rather than guessed a
   assert_eq outcome.deferred (vec at)
 
 test "a member constraint is discharged once the declarations are known"
-  mut s = Store.new!
-  slot  = s.fresh_hole!
+  s    = Store.new!
+  slot = s.fresh_hole!
   s.require (Obligation.Member recv: (Ty.named "Point") name: "x".to_string! args: Vec.new! result: slot.clone!) (0, 7) crate.reason.Reason.FieldAccess
   program = (voltaic_parser.parse_source "data Point = Point {{ x : f64, y : f64 }}\n").expect "should parse"
   known   = crate.declarations.collect $ &program
@@ -527,7 +527,7 @@ test "a member constraint is discharged once the declarations are known"
   assert_eq (outcome.resolved (&slot)) (Ty.named "f64")
 
 test "a member a type does not have is a reported mismatch, not a silence"
-  mut s = Store.new!
+  s = Store.new!
   s.require (Obligation.Member
     recv: Ty.named "Point"
     name: "x".to_string!
@@ -539,7 +539,7 @@ test "a member a type does not have is a reported mismatch, not a silence"
   assert (not outcome.is_solved!) "f64 is not String"
 
 test "the receiver's owner is readable at the access's span"
-  mut s = Store.new!
+  s = Store.new!
   at = s.require (Obligation.Member
     recv: Ty.named "Cursor"
     name: "pos".to_string!
@@ -550,7 +550,7 @@ test "the receiver's owner is readable at the access's span"
   assert_eq (receiver_owner (&s) (&outcome) (4, 11)) (Some $ "Cursor".to_string!)
 
 test "a span with no member obligation has no owner"
-  mut s = Store.new!
+  s = Store.new!
   _ = s.require (Obligation.Member
     recv: Ty.named "Cursor"
     name: "pos".to_string!
@@ -560,8 +560,8 @@ test "a span with no member obligation has no owner"
   assert_eq (receiver_owner (&s) (&outcome) (99, 100)) None
 
 test "a receiver that never resolved has no owner, rather than a guess"
-  mut s = Store.new!
-  hole  = s.fresh_hole!
+  s    = Store.new!
+  hole = s.fresh_hole!
   _ = s.require (Obligation.Member
     recv: hole.clone!
     name: "pos".to_string!
@@ -571,7 +571,7 @@ test "a receiver that never resolved has no owner, rather than a guess"
   assert_eq (receiver_owner (&s) (&outcome) (4, 11)) None
 
 test "the owner is seen through a reference, which is what owner_of is for"
-  mut s = Store.new!
+  s = Store.new!
   borrowed = Ty.Con
     name: "&".to_string!
     args: vec $ Ty.named "Cursor"
@@ -580,9 +580,9 @@ test "the owner is seen through a reference, which is what owner_of is for"
   assert_eq (receiver_owner (&s) (&outcome) (4, 11)) (Some $ "Cursor".to_string!)
 
 test "a field read through a reference resolves to the owner's field"
-  mut s = Store.new!
-  slot  = s.fresh_hole!
-  recv  = Ty.applied "&" (vec $ Ty.named "Point")
+  s    = Store.new!
+  slot = s.fresh_hole!
+  recv = Ty.applied "&" (vec $ Ty.named "Point")
   s.require (Obligation.Member recv: recv name: "y".to_string! args: Vec.new! result: slot.clone!) (0, 7) crate.reason.Reason.FieldAccess
   program = (voltaic_parser.parse_source "data Point = Point {{ x : f64, y : f64 }}\n").expect "should parse"
   known   = crate.declarations.collect $ &program
@@ -590,7 +590,7 @@ test "a field read through a reference resolves to the owner's field"
   assert_eq (outcome.resolved (&slot)) (Ty.named "f64")
 
 test "a callable obligation on a type Lattice cannot model reports nothing"
-  mut s  = Store.new!
+  s      = Store.new!
   callee = s.fresh_hole!
   s.require (Obligation.Unify left: callee.clone! right: (Ty.applied "&" (vec $ Ty.named "dyn Fn(i32) -> i32"))) (0, 5) crate.reason.Reason.Ascribed
   s.require (Obligation.Callable callee: callee.clone! args: (vec $ Ty.named "i32") result: (Ty.named "i32")) (6, 9) crate.reason.Reason.CallCallee
@@ -599,7 +599,7 @@ test "a callable obligation on a type Lattice cannot model reports nothing"
   assert (outcome.contradictions (&s)).is_empty! "a modelling gap is not a contradiction"
 
 test "a callable obligation whose nested comparison is ground still reports nothing"
-  mut s   = Store.new!
+  s       = Store.new!
   callee  = s.fresh_hole!
   written = Ty.arrow (Ty.named "impl Fn(u64)") (Ty.named "Tally")
   s.require (Obligation.Unify left: callee.clone! right: written) (0, 5) crate.reason.Reason.Ascribed
@@ -609,7 +609,7 @@ test "a callable obligation whose nested comparison is ground still reports noth
   assert (outcome.contradictions (&s)).is_empty! "the ground pair is inside Lattice's own derivation"
 
 test "two names that are the same type through an alias do not conflict"
-  mut s = Store.new!
+  s = Store.new!
   s.require (Obligation.Unify left: (Ty.named "Depth") right: (Ty.named "f64")) (0, 5) crate.reason.Reason.Ascribed
   program = (voltaic_parser.parse_source "type Depth = f64\n").expect "should parse"
   known   = crate.declarations.collect $ &program
@@ -617,7 +617,7 @@ test "two names that are the same type through an alias do not conflict"
   assert outcome.is_solved! "an alias is transparent, as it is to rustc"
 
 test "a written &str over a body's &String is a deref coercion, not a contradiction"
-  mut s = Store.new!
+  s = Store.new!
   s.require (Obligation.Unify
     left: Ty.applied "&" (vec $ Ty.named "String")
     right: Ty.applied "&" (vec $ Ty.named "str")) (0, 5) crate.reason.Reason.Ascribed
@@ -626,16 +626,16 @@ test "a written &str over a body's &String is a deref coercion, not a contradict
   assert (outcome.contradictions (&s)).is_empty! "rustc accepts &String where &str is written"
 
 test "a genuine ground conflict is reported as a contradiction"
-  mut s = Store.new!
-  hole  = s.fresh_hole!
+  s    = Store.new!
+  hole = s.fresh_hole!
   s.require (Obligation.Unify left: hole.clone! right: (Ty.named "u64")) (0, 3) crate.reason.Reason.Ascribed
   s.require (Obligation.Unify left: hole.clone! right: (Ty.named "bool")) (9, 13) crate.reason.Reason.EquationBody
   outcome = solve $ &s
   assert_eq (outcome.contradictions (&s)).len! 1
 
 test "the driver never exceeds its round bound"
-  mut s        = Store.new!
-  mut previous = s.fresh_hole!
+  s        = Store.new!
+  previous = s.fresh_hole!
   it = (0..64).into_iter!
   loop
     Some _step = it.next! else break
@@ -646,7 +646,7 @@ test "the driver never exceeds its round bound"
   assert (outcome.rounds <= MAX_ROUNDS) "{outcome.rounds} rounds"
 
 test "a chain of holes collapses to the concrete type at its end"
-  mut s  = Store.new!
+  s      = Store.new!
   first  = s.fresh_hole!
   middle = s.fresh_hole!
   s.require (Obligation.Unify left: first.clone! right: middle.clone!) (0, 1) crate.reason.Reason.EquationBody

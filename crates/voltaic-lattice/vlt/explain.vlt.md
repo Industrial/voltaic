@@ -103,7 +103,7 @@ test "rendering an unknown index says so rather than panicking"
   assert $ (rendered 0 (&s) "").contains "no constraint"
 
 test "an explanation names one line per step, newest first"
-  mut s = Store.new!
+  s     = Store.new!
   root  = s.require (Obligation.Unify left: (crate.ty.Ty.named "u64") right: (crate.ty.Ty.named "u64")) (0, 3) crate.reason.Reason.LiteralKind
   leaf  = s.require_from root (Obligation.Unify left: (crate.ty.Ty.named "u64") right: (crate.ty.Ty.named "u64")) (9, 12) crate.reason.Reason.ReturnPosition
   shown = explain leaf $ &s
@@ -113,7 +113,7 @@ test "an explanation names one line per step, newest first"
   assert (lines[1].contains "literal") "{shown}"
 
 test "a step's depth counts down to the root, so the root is one"
-  mut s  = Store.new!
+  s      = Store.new!
   root   = s.require (Obligation.Unify left: (crate.ty.Ty.named "u64") right: (crate.ty.Ty.named "u64")) (0, 3) crate.reason.Reason.LiteralKind
   leaf   = s.require_from root (Obligation.Unify left: (crate.ty.Ty.named "u64") right: (crate.ty.Ty.named "bool")) (9, 12) crate.reason.Reason.ReturnPosition
   walked = steps leaf $ &s
@@ -123,7 +123,7 @@ test "a step's depth counts down to the root, so the root is one"
 
 test "a rendered chain gives line and column rather than byte offsets"
   source = "a : u64\na = 1\nb = a\n"
-  mut s  = Store.new!
+  s      = Store.new!
   root   = s.require (Obligation.Unify left: (crate.ty.Ty.named "u64") right: (crate.ty.Ty.named "u64")) (8, 9) crate.reason.Reason.LiteralKind
   leaf   = s.require_from root (Obligation.Unify left: (crate.ty.Ty.named "u64") right: (crate.ty.Ty.named "bool")) (14, 15) crate.reason.Reason.ReturnPosition
   shown  = rendered leaf (&s) source
@@ -132,7 +132,7 @@ test "a rendered chain gives line and column rather than byte offsets"
   assert (shown.contains "u64 must equal bool") "{shown}"
 
 test "a rendered step carries its phrasing and its obligation on separate lines"
-  mut s = Store.new!
+  s     = Store.new!
   at    = s.require (Obligation.Unify left: (crate.ty.Ty.named "u64") right: (crate.ty.Ty.named "bool")) (0, 3) crate.reason.Reason.Ascribed
   shown = rendered at (&s) "ab\n"
   lines = shown.lines!.collect! : Vec (&str)
@@ -141,7 +141,7 @@ test "a rendered step carries its phrasing and its obligation on separate lines"
   assert (lines[1].contains "must equal") "{shown}"
 
 test "a call argument's step says which argument"
-  mut s  = Store.new!
+  s      = Store.new!
   at     = s.require (Obligation.Unify left: (crate.ty.Ty.named "u64") right: (crate.ty.Ty.named "bool")) (0, 3) (crate.reason.Reason.CallArgument 1)
   walked = steps at $ &s
   assert_eq walked[0].phrasing "passed as argument 2 here"

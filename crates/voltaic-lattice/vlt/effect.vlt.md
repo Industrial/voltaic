@@ -64,7 +64,7 @@ the receiver's region prints as `it`. The tests pin the alphabet's size, the lab
 effects are fallible and how each prints.
 
 ```voltaic
-instance Display Effect
+Display Effect
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
     | it is Effect.Fails t                   = write f "fail {t}"

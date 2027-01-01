@@ -50,7 +50,7 @@ pub DOTTED : Rewrite = Rewrite
 dotted_rewrite : &Path -> &str -> Result Rewritten Refusal
 dotted_rewrite path text =
   | voltaic_lexer.lex text is Ok tokens =
-    mut found : Vec (usize, usize) = Vec.new!
+    found : Vec (usize, usize) = Vec.new!
     separators tokens.as_slice! false $ found
     | found.is_empty! = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
     | _               =
@@ -93,7 +93,7 @@ glued_call tokens at =
 
 respelled : &str -> &[(usize, usize)] -> String
 respelled text found =
-  mut spans = found.to_vec!
+  spans = found.to_vec!
   spans.sort_by_key (span -> std.cmp.Reverse span.0)
   spans.dedup!
   out = text.to_string!

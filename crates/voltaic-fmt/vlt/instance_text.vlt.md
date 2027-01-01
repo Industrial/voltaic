@@ -32,7 +32,7 @@ owned_signature decl signature =
 pub(crate) instance_text : &InstanceDecl -> usize -> &str -> String
 instance_text decl indent source =
   | unwritten decl source and not indented decl source =
-    mut bare = decl.clone!
+    bare = decl.clone!
     bare.leading = Vec.new!
     class_block_text (&bare) indent source
   | _                                                  =
@@ -219,9 +219,9 @@ items_text items indent source =
     keys     = item_keys item (&lead) $ &text
     | item is Item.Data decl =
       names = field_names decl
-      mut owned : Vec (String, Option String, Option String) = Vec.new!
-      mut group : Vec (String, Option String, Option String) = Vec.new!
-      mut open : Option String = None
+      owned : Vec (String, Option String, Option String) = Vec.new!
+      group : Vec (String, Option String, Option String) = Vec.new!
+      open : Option String = None
       loop
         Some next = items.get at else break
         | next is Item.Instance block and class_block_instance block source =
@@ -346,7 +346,7 @@ receiver_name text owner =
       at += 1
       | *c != ' ' or not (chars.get at).is_some_and (n -> *n == '(') = ()
       | _                                                            =
-        mut end = at + 1
+        end = at + 1
         loop
           Some d = chars.get end else break
           | not ident_char (*d) =
@@ -391,8 +391,8 @@ unqualify written owner fields =
     | glued and tail.find ')' is Some close =
       out = format "{(&text[0..from])}{(&tail[close + 1..tail.len!])}"
   open : Vec String = (fields.iter!.filter (f -> not bare_use out f)).cloned!.collect!
-  mut done          = String.new!
-  rest : &str       = &out
+  done = String.new!
+  rest : &str = &out
   loop
     Some at = rest.find "self." else break
     done.push_str (&rest[0..at])

@@ -108,8 +108,8 @@ plain_one d =
   level =
     | d.severity is Severity.Error   = "error"
     | d.severity is Severity.Warning = "warning"
-  mut out = format "{level}[{(.text d.code)}]: {d.message}\n"
-  _       = writeln out "  --> {d.path}:{line}:{col}"
+  out = format "{level}[{(.text d.code)}]: {d.message}\n"
+  _   = writeln out "  --> {d.path}:{line}:{col}"
   | snippet_line (&d.source) line col is Some found =
     shown  = found.0
     text   = found.1
@@ -187,17 +187,17 @@ Reportable.new d = Reportable
   source: (miette.NamedSource.new (&d.path) d.source.clone!).with_language "Rust"
   severity: d.severity
 
-instance Display Reportable
+Display Reportable
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f = write f "{it.message}"
 
-instance Debug Reportable
+Debug Reportable
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f = write f "{it.message}"
 
-instance Error Reportable
+Error Reportable
 
-instance MietteDiagnostic Reportable
+MietteDiagnostic Reportable
   code : &Self -> Option (Box (dyn Display + '_))
   code it = Some $ Box.new $ &it.code
 

@@ -160,7 +160,7 @@ effect_site e plan = 'done
         called = name.clone!
         at     = *span
         plan.claimed.borrow_mut!.push reach.span
-        mut supplied = Vec.new!
+        supplied = Vec.new!
         it = reach.effects.iter!
         loop
           Some pair = it.next! else break

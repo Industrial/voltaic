@@ -159,7 +159,7 @@ other than its class's is reached by importing the class's name from that file,
 ```voltaic
 pub import_templates : &Program -> &Path -> Imported
 import_templates program from =
-  mut found = Imported items: Vec.new! erased: Vec.new! refused: Vec.new! text: String.new!
+  found = Imported items: Vec.new! erased: Vec.new! refused: Vec.new! text: String.new!
   root = crate_root from
   offset = end_of program
   own_kinded = crate.lowering.kinded_classes program
@@ -201,7 +201,7 @@ import_templates program from =
           related: Vec.new!)
         ()
       | _                                                                       =
-        mut text = String.new!
+        text = String.new!
         it1 = home.items.iter!
         loop
           Some one = it1.next! else break

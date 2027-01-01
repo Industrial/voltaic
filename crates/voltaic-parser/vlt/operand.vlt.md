@@ -86,7 +86,7 @@ binary_construction p =
       TokenKind.Int digits = &p.peek!.kind else break 'done Err $ ParseError.r#with Code.BinaryConstructionShape "expected the field's width in bits, a decimal integer" p.peek_span!
       width = digits.parse!.unwrap_or 0
       p.advance!
-      order = (crate.pattern.byte_order p Code.BinaryConstructionShape)?
+      order = crate.pattern.byte_order p Code.BinaryConstructionShape
       fields.push (BitValue value: value width: width order: order span: (at.0, p.prev_span!.1))
       | not p.check (&TokenKind.Comma) =
         break
@@ -282,7 +282,7 @@ fail to match. `bracketed_parameter` reads the typed form.
 ```voltaic
 pub(crate) interpolated_string : &[StrPart] -> Span -> &mut crate.unit.UnitTable -> &mut Vec crate.label.LabelUse -> Result Expr ParseError
 interpolated_string parts span units labels =
-  mut out = Vec.with_capacity $ parts.len!
+  out = Vec.with_capacity $ parts.len!
   it = parts.into_iter!
   loop
     Some part = it.next! else break
@@ -300,7 +300,7 @@ lambda p =
     | bare and (bare_lambda_arrow $ p.rest!).is_none! =
       break 'done Err $ ParseError.r#with Code.ExpectedToken "expected `\\` or a parameter list and `->` to open a lambda" p.peek_span!
     | not bare                                        = p.advance!
-    mut params = Vec.new!
+    params = Vec.new!
     loop
       | not (not p.check (&TokenKind.Arrow) and not p.at_eof!) =
         break
@@ -427,7 +427,7 @@ macro_call p =
       p.advance!
       Ok verbatim
     | _                                                             =
-      mut args = Vec.new!
+      args = Vec.new!
       loop
         | not (p.check (&TokenKind.Backslash) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Arrow)) =
           break
@@ -635,7 +635,7 @@ pub(crate) record_literal : &mut Parser -> Expr -> Result Expr ParseError
 record_literal p head =
   start = head.span!.0
   (p.expect (&TokenKind.LBrace) "expected `{{` to open a record")?
-  mut fields = Vec.new!
+  fields = Vec.new!
   base : Option (Box Expr) = None
   'done
     loop

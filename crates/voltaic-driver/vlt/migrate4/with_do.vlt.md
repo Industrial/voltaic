@@ -34,8 +34,8 @@ pub WITH_DO : Rewrite = Rewrite
 
 with_rewrite : &Path -> &str -> Result Rewritten Refusal
 with_rewrite _path text =
-  mut lines : Vec String = ((text.split '\n').map handler_respelled).collect!
-  cursor = lines.len!
+  lines : Vec String = ((text.split '\n').map handler_respelled).collect!
+  cursor             = lines.len!
   loop
     Some at = last_bind lines.as_slice! cursor else break
     lambda_bind lines at

@@ -186,9 +186,9 @@ unify_all left right subst =
     Ok ()
 
 test "a tuple meets a name it may be an alias of, and the name is kept"
-  mut s = Substitution.new!
-  h     = Ty.hole $ Variable.new 0
-  pair  = Ty.tuple $ vec (Ty.hole $ Variable.new 1) (Ty.hole $ Variable.new 2)
+  s    = Substitution.new!
+  h    = Ty.hole $ Variable.new 0
+  pair = Ty.tuple $ vec (Ty.hole $ Variable.new 1) (Ty.hole $ Variable.new 2)
   assert $ (unify (&h) (&pair) $ &mut s).is_ok!
   assert $ (unify (&h) (&Ty.named "Span") $ &mut s).is_ok!
   assert_eq (s.resolve (&h)) (Ty.named "Span")
@@ -196,7 +196,7 @@ test "a tuple meets a name it may be an alias of, and the name is kept"
   assert_eq (s.resolve (&h)) (Ty.named "Span")
 
 test "a tuple inside a constructor meets the alias the same way"
-  mut s   = Substitution.new!
+  s       = Substitution.new!
   h       = Ty.hole $ Variable.new 0
   wrapped = Ty.applied "Option" (vec $ Ty.tuple $ vec (Ty.named "usize") (Ty.named "usize"))
   named   = Ty.applied "Option" (vec $ Ty.named "Span")
@@ -241,41 +241,41 @@ test "a name that is not a scalar is never a scalar conflict"
   assert (not (Mismatch.between (&Ty.named "T") (&Ty.named "i32")).is_scalar_conflict!) "an uninstantiated parameter is Lattice's own"
 
 test "two identical concrete types unify with no binding"
-  mut s = Substitution.new!
+  s = Substitution.new!
   assert $ (unify (&Ty.named "u64") (&Ty.named "u64") $ &mut s).is_ok!
   assert $ s.is_empty!
 
 test "a hole unifies with a concrete type by binding"
-  mut s = Substitution.new!
+  s = Substitution.new!
   assert $ (unify (&Ty.hole (Variable.new 0)) (&Ty.named "u64") $ &mut s).is_ok!
   assert_eq (s.get (&Variable.new 0)) (Some $ &Ty.named "u64")
 
 test "a hole on the right binds just as well"
-  mut s = Substitution.new!
+  s = Substitution.new!
   assert $ (unify (&Ty.named "bool") (&Ty.hole (Variable.new 3)) $ &mut s).is_ok!
   assert_eq (s.get (&Variable.new 3)) (Some $ &Ty.named "bool")
 
 test "two different concrete types do not unify"
-  mut s   = Substitution.new!
+  s       = Substitution.new!
   outcome = unify (&Ty.named "u64") (&Ty.named "bool") $ &mut s
   assert $ outcome.is_err!
   assert $ not outcome.unwrap_err!.is_cycle!
 
 test "constructors unify argument by argument"
-  mut s = Substitution.new!
+  s     = Substitution.new!
   left  = Ty.applied "Option" (vec $ Ty.hole $ Variable.new 0)
   right = Ty.applied "Option" (vec $ Ty.named "char")
   assert $ (unify (&left) (&right) $ &mut s).is_ok!
   assert_eq (s.get (&Variable.new 0)) (Some $ &Ty.named "char")
 
 test "constructors of different arity do not unify"
-  mut s = Substitution.new!
+  s     = Substitution.new!
   left  = Ty.applied "Result" (vec (Ty.named "u64") (Ty.named "String"))
   right = Ty.applied "Result" (vec $ Ty.named "u64")
   assert $ (unify (&left) (&right) $ &mut s).is_err!
 
 test "an arrow unifies with an arrow, both sides"
-  mut s = Substitution.new!
+  s     = Substitution.new!
   left  = Ty.arrow (Ty.hole $ Variable.new 0) (Ty.hole $ Variable.new 1)
   right = Ty.arrow (Ty.named "u64") (Ty.named "bool")
   assert $ (unify (&left) (&right) $ &mut s).is_ok!
@@ -283,7 +283,7 @@ test "an arrow unifies with an arrow, both sides"
   assert_eq (s.get (&Variable.new 1)) (Some $ &Ty.named "bool")
 
 test "an application against a constructor binds the head to the rest and the argument to the first"
-  mut s    = Substitution.new!
+  s        = Substitution.new!
   applied  = Ty.apply (Variable.new 0) (vec $ Ty.hole $ Variable.new 1)
   concrete = Ty.applied "Result" (vec (Ty.named "u8") (Ty.named "E"))
   assert $ (unify (&applied) (&concrete) $ &mut s).is_ok!
@@ -292,19 +292,19 @@ test "an application against a constructor binds the head to the rest and the ar
   assert_eq (s.resolve (&applied)) concrete
 
 test "a constructor against an application unifies the same way round"
-  mut s    = Substitution.new!
+  s        = Substitution.new!
   applied  = Ty.apply (Variable.new 0) (vec $ Ty.named "char")
   concrete = Ty.applied "Option" (vec $ Ty.named "char")
   assert $ (unify (&concrete) (&applied) $ &mut s).is_ok!
   assert_eq (s.get (&Variable.new 0)) (Some $ &Ty.named "Option")
 
 test "an application against a nullary constructor does not unify"
-  mut s   = Substitution.new!
+  s       = Substitution.new!
   applied = Ty.apply (Variable.new 0) (vec $ Ty.named "u8")
   assert $ (unify (&applied) (&Ty.named "u8") $ &mut s).is_err!
 
 test "two applications unify head to head and argument to argument"
-  mut s = Substitution.new!
+  s     = Substitution.new!
   left  = Ty.apply (Variable.new 0) (vec $ Ty.hole $ Variable.new 2)
   right = Ty.apply (Variable.new 1) (vec $ Ty.named "u8")
   assert $ (unify (&left) (&right) $ &mut s).is_ok!
@@ -312,7 +312,7 @@ test "two applications unify head to head and argument to argument"
   assert_eq (s.resolve (&left)) (Ty.applied "Vec" (vec $ Ty.named "u8"))
 
 test "one variable applied twice must agree with itself"
-  mut s = Substitution.new!
+  s     = Substitution.new!
   left  = Ty.apply (Variable.new 0) (vec $ Ty.hole $ Variable.new 1)
   right = Ty.apply (Variable.new 0) (vec $ Ty.named "u8")
   assert $ (unify (&left) (&right) $ &mut s).is_ok!
@@ -320,27 +320,27 @@ test "one variable applied twice must agree with itself"
   assert_eq (s.get (&Variable.new 0)) None
 
 test "the occurs check refuses an infinite type"
-  mut s   = Substitution.new!
+  s       = Substitution.new!
   cyclic  = Ty.applied "Vec" (vec $ Ty.hole $ Variable.new 0)
   outcome = unify (&Ty.hole (Variable.new 0)) (&cyclic) $ &mut s
   assert $ outcome.is_err!
   assert $ outcome.unwrap_err!.is_cycle!
 
 test "unification is transitive through two holes"
-  mut s = Substitution.new!
+  s = Substitution.new!
   assert $ (unify (&Ty.hole (Variable.new 0)) (&Ty.hole (Variable.new 1)) $ &mut s).is_ok!
   assert $ (unify (&Ty.hole (Variable.new 1)) (&Ty.named "u64") $ &mut s).is_ok!
   assert_eq (s.resolve (&Ty.hole (Variable.new 0))) (Ty.named "u64")
 
 test "unifying two lists pairs them up"
-  mut s = Substitution.new!
+  s     = Substitution.new!
   left  = vec (Ty.hole $ Variable.new 0) (Ty.named "bool")
   right = vec (Ty.named "u64") (Ty.named "bool")
   assert $ (unify_all left.as_slice! right.as_slice! $ &mut s).is_ok!
   assert_eq (s.get (&Variable.new 0)) (Some $ &Ty.named "u64")
 
 test "unifying lists of different length fails"
-  mut s = Substitution.new!
+  s     = Substitution.new!
   left  = vec $ Ty.named "u64"
   right = vec (Ty.named "u64") (Ty.named "bool")
   assert (unify_all left.as_slice! right.as_slice! $ &mut s).is_err!

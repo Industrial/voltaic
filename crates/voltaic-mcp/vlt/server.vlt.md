@@ -86,7 +86,7 @@ diagnostics are positioned and where to start reading.
 
 ```voltaic
 @tool_handler
-instance ServerHandler Server
+ServerHandler Server
   get_info : &Self -> ServerConfig
   get_info it =
     config = ServerConfig.default!

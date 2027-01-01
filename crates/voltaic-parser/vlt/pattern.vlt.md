@@ -155,8 +155,8 @@ pub(crate) binary_pattern : &mut Parser -> Result Pattern ParseError
 binary_pattern p =
   start = p.peek_span!.0
   p.advance!
-  mut fields = Vec.new!
-  tail       = None
+  fields = Vec.new!
+  tail   = None
   'done
     loop
       | p.check (&TokenKind.Shr) =
@@ -246,7 +246,7 @@ pattern_app p =
   | constructor_path p is Some path =
     | p.check (&TokenKind.LBrace) = ~record_pattern p path start
     | _                           =
-      mut args = Vec.new!
+      args = Vec.new!
       loop
         | not starts_a_pattern_argument p =
           break
@@ -325,8 +325,8 @@ record_pattern p head start =
     path.push_str "::"
     path.push_str (&segment.text)
   (p.expect (&TokenKind.LBrace) "expected `{{` to open a record pattern")?
-  mut fields = Vec.new!
-  rest       = false
+  fields = Vec.new!
+  rest   = false
   p.skip_layout!
   loop
     | not not p.check (&TokenKind.RBrace) =

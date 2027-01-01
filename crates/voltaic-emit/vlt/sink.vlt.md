@@ -170,8 +170,8 @@ inline Rust, and `macro_verbatim` writes a verbatim macro body.
 ```voltaic
 pub(crate) rust_escapes : &str -> String
 rust_escapes raw =
-  out       = String.with_capacity $ raw.len!
-  mut chars = raw.chars!
+  out   = String.with_capacity $ raw.len!
+  chars = raw.chars!
   loop
     Some ch = chars.next! else break
     | ch != '\\' =
@@ -447,7 +447,7 @@ Sink.new source = Sink out: String.new! source: source current: None origins: Ve
 pub(crate) Sink.nested : &'a str -> Self
 Sink.nested source = Sink out: String.new! source: source current: None origins: Vec.new! nested: true pinned: None
 
-instance Write (Sink '_)
+Write (Sink '_)
   write_str : &mut Self -> &str -> std.fmt.Result
   write_str it s =
     it.write_text s
@@ -456,7 +456,7 @@ instance Write (Sink '_)
 test "attributes a line to the current mark"
   source = "main : ()\nmain =\n  println! \\-> \"#{{1}}\"\n"
   assert_eq (&source[19..38]) r##"println! \-> "#{1}""## "the premise of this test"
-  mut sink = Sink.new source
+  sink = Sink.new source
   sink.mark (0, 16)
   sink.push_str "fn main() {{\n"
   sink.mark (19, 38)
@@ -472,7 +472,7 @@ test "attributes a line to the current mark"
   assert_eq (finished.1.resolve 3 1) None "the closing brace is synthetic"
 
 test "carries a mark across lines"
-  mut sink = Sink.new "a\nb\n"
+  sink = Sink.new "a\nb\n"
   sink.mark (0, 1)
   sink.push_str "one\ntwo\nthree\n"
   finished = sink.finish "a.vlt"
@@ -483,7 +483,7 @@ test "carries a mark across lines"
     assert_eq (finished.1.resolve line 1) (Some (1, 1)) "line {line}"
 
 test "counts a final line without a newline"
-  mut sink = Sink.new "a\n"
+  sink = Sink.new "a\n"
   sink.mark (0, 1)
   sink.push_str "x"
   finished = sink.finish "a.vlt"
@@ -491,7 +491,7 @@ test "counts a final line without a newline"
   assert_eq finished.1.len! 1
 
 test "write macro records the same way"
-  mut sink = Sink.new "ab\n"
+  sink = Sink.new "ab\n"
   sink.mark (0, 2)
   _dropped = writeln sink "hello"
   finished = sink.finish "a.vlt"
@@ -499,7 +499,7 @@ test "write macro records the same way"
   assert_eq finished.1.len! 1
 
 test "pop removes the line it removes"
-  mut sink = Sink.new "a\n"
+  sink = Sink.new "a\n"
   sink.mark (0, 1)
   sink.push_str "one\n\n"
   assert_eq sink.pop! (Some '\n')

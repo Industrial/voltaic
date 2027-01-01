@@ -322,7 +322,7 @@ pipe_edit source tokens i =
     | not (i + 4 < tokens.len!) or tokens[i + 2].kind != TokenKind.Dot = None
     | _                                                                =
       name_end = tokens[i + 3].span.1
-      mut tail = source[cut..name_end].to_string!
+      tail     = source[cut..name_end].to_string!
       | takes_no_arguments $ &tokens[i + 4] = tail.push_str " ()"
       tail.push_str (&source[name_end..source.len!])
       from = tokens[chain_start tokens i].span.0

@@ -232,8 +232,8 @@ binary_lowering fields tail =
           break 'done Err (format "`{text}` does not fit in {field.width} bits", *span)
         first = at / 8
         | at.is_multiple_of 8 and field.width.is_multiple_of 8 =
-          n     = field.width / 8
-          mut k = 0
+          n = field.width / 8
+          k = 0
           loop
             | k == n =
               break
@@ -259,7 +259,7 @@ binary_lowering fields tail =
         | names.contains (&name.text) =
           break 'done Err (format "`{name.text}` is bound twice in this binary pattern", name.span)
         names.push name.text.clone!
-        mut b = run.0 / 8
+        b = run.0 / 8
         loop
           | b == run.1 / 8 =
             break

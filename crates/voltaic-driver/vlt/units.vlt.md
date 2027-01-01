@@ -154,7 +154,7 @@ one file at a time, so an importer's may be built before its home's is written.
 ```voltaic
 pub unit_homes : &std.path.Path -> &[(String, Span)] -> UnitHomes
 unit_homes from paths =
-  mut found = UnitHomes.default!
+  found = UnitHomes.default!
   modules : Vec (String, Span) = Vec.new!
   it = paths.iter!
   loop
@@ -163,7 +163,7 @@ unit_homes from paths =
   each = modules.into_iter!
   loop
     Some module_at = each.next! else break
-    mut named : Vec String = Vec.new!
+    named : Vec String = Vec.new!
     every = paths.iter!
     loop
       Some pair = every.next! else break
@@ -186,7 +186,7 @@ published_units sidecar =
 read_home : &mut UnitHomes -> &str -> (String, Span) -> &[String] -> ()
 read_home found text module_at named =
   offset = found.local
-  mut home = UnitHome
+  home = UnitHome
     origin: module_at.0
     span: module_at.1
     first: offset

@@ -325,11 +325,11 @@ pub(crate) data Parser
 
   pub(crate) equations : &mut Self -> Ident -> Vec Trivia -> usize -> &SignatureHead -> &[String] -> bool -> Result FnDecl ParseError
   equations name leading start head reserved ends_on_a_new_name =
-    spine       = &head.types
-    bounds      = &head.bounds
-    mut clauses = Vec.new!
-    mut ranges  = Vec.new!
-    sig         = None
+    spine   = &head.types
+    bounds  = &head.bounds
+    clauses = Vec.new!
+    ranges  = Vec.new!
+    sig     = None
     'done
       loop
         it.skip_owner (&name.text)
@@ -397,9 +397,9 @@ pub(crate) data Parser
       message = format "a module-scope binding needs `const` or `static` and a type: `const {name.text} : T = …`. Rust forbids `let` at module scope, and doc 03 §13.4 corrects doc 01 §4.3 accordingly"
       Err $ ParseError.r#with Code.ModuleScopeBinding message name.span
     | _                                                                                              =
-      mut clauses = Vec.new!
-      mut ranges  = Vec.new!
-      sig         = None
+      clauses = Vec.new!
+      ranges  = Vec.new!
+      sig     = None
       loop
         it.skip_owner (&name.text)
         is_equation =
@@ -456,8 +456,8 @@ pub(crate) data Parser
 
   pub(crate) statements : Result Block ParseError
   statements =
-    start     = it.peek_span!.0
-    mut stmts = Vec.new!
+    start = it.peek_span!.0
+    stmts = Vec.new!
     loop
       it.skip_separators!
       | it.check (&TokenKind.Dedent) or it.at_eof! or it.check (&TokenKind.Kw Keyword.Where) =
@@ -733,7 +733,7 @@ pub(crate) data Parser
       | held.operands.first! is Some (ConditionOperand.Pattern { .. }) =
         depth : i32 = 0
         i           = from
-        mut kinds   = Vec.new!
+        kinds       = Vec.new!
         'done
           loop
             | i >= toks.len! =

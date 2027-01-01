@@ -25116,7 +25116,6 @@ impl Shape for Square {
     }
 }
 === crates/voltaic-driver/tests/settle_members/with_its_class.vlt.md
-!! retired VLT0118, read as `voltaic migrate` reads it
 //! # An instance beside its class
 //!
 //! `Shape` and the `Square` instance in one file. `settle_members.rs` checks each unsigned member takes the class's signature, and that settling twice changes nothing.
@@ -29683,7 +29682,6 @@ impl Port {
 === crates/voltaic-lattice/tests/contract/wrong_return.vlt.md
 !! rejected VLT0118
 === crates/voltaic-lattice/tests/declarations/defaults.vlt.md
-!! retired VLT0118, read as `voltaic migrate` reads it
 //! # Defaults
 //!
 //! A program for `declarations.rs`, which solves it with Lattice and checks the case its name gives: defaults. The test concerns how Lattice reads a program's declarations.
@@ -32293,7 +32291,6 @@ impl Shape for Square {
     }
 }
 === crates/voltaic-parser/tests/cross_file_instance/with_its_class.vlt.md
-!! retired VLT0118, read as `voltaic migrate` reads it
 //! # An instance beside its class
 //!
 //! The same `Square` instance as in [`instance_only`](instance_only.vlt.md), now with the `Shape` class declared above it in the same file. `cross_file_instance.rs` parses both and checks the members come out the same; lending the class's signatures to an unsigned member is the driver's job, not the parser's.

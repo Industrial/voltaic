@@ -83,8 +83,8 @@ imported_arities program from =
       Some pair = it.next! else break
       head = (pair.0.split "::").next!.unwrap_or ""
       last = (pair.0.rsplit "::").next!.unwrap_or ""
-      mut paths : Vec PathBuf = Vec.new!
-      mut arities : Vec usize = Vec.new!
+      paths : Vec PathBuf = Vec.new!
+      arities : Vec usize = Vec.new!
       | head == "crate"                                =
         segments : Vec &str = (pair.0.split "::").collect!
         unit = (segments.get $ segments.len!.saturating_sub 2).copied!.unwrap_or ""

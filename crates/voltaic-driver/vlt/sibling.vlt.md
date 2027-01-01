@@ -141,7 +141,7 @@ rowless text =
   out      = String.new!
   depth    = 0
   skipping = false
-  mut it   = text.chars!.peekable!
+  it       = text.chars!.peekable!
   loop
     Some c = it.next! else break
     | c == '(' or c == '<'                                                     =

@@ -14,4 +14,4 @@ Synonym.name field
 Synonym.params field
 Synonym.body field
 Synonym.span field
-hash vh1:b0f1dba7ee70800111001528cb11804907648df9ecdb69925a61cdfe6f63d086 SYNONYM_INLINED
+hash vh1:b60873540f25517e02c5a4b489f3f2415ed2fefe50a7fa9d9ea4c208ebf0ade3 SYNONYM_INLINED

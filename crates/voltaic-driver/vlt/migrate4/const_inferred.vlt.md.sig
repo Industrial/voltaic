@@ -11,4 +11,4 @@ receiver_value : &str -> Option<(&str, &str)> ! none @ after shared
 written_value : &str -> bool @ line shared
 const_marked : &[String] -> Vec<usize> @ lines shared
 CONST_INFERRED : Rewrite
-hash vh1:9a4a84003e3194ddb03a1b5e8248eaa640177367463666a9c7a81c3beda33452 CONST_INFERRED
+hash vh1:ad9529e554b3d30c2280858efec2c4c8092187d07a23d4a933e3308fb70e5cd5 CONST_INFERRED

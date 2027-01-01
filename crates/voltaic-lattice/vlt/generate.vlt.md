@@ -170,8 +170,8 @@ walk_in program imported forced =
   united = 0
   'done
     loop
-      mut store       = built.0.clone!
-      mut definitions = built.1.clone!
+      store       = built.0.clone!
+      definitions = built.1.clone!
       crate.std_receiver.raise_std_receivers definitions.as_mut_slice! program (&known)
       raise_receivers definitions.as_mut_slice! program (&known)
       solved = crate.driver.solve_with (&store) (&known)
@@ -276,17 +276,17 @@ templates program known =
 
 scope_of : &[(String, Signature, Vec String)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope
 scope_of schematic globals deep store =
-  mut schemes = Vec.new!
+  schemes = Vec.new!
   it = schematic.iter!
   loop
     Some held = it.next! else break
-    mut under = Vec.new!
+    under = Vec.new!
     it1 = held.2.iter!
     loop
       Some name = it1.next! else break
       under.push (name.clone!, store.fresh!)
     heads : Vec Variable = (under.iter!.map (u -> u.1)).collect!
-    mut params           = Vec.new!
+    params = Vec.new!
     it1 = held.1.params.iter!
     loop
       Some p = it1.next! else break
@@ -294,7 +294,7 @@ scope_of schematic globals deep store =
     ret =
       | held.1.ret.as_ref! is Some written = annotation.read_under written under.as_slice!
       | _                                  = Ty.unit!
-    mut variables = Vec.new!
+    variables = Vec.new!
     it1 = held.1.generics.iter!
     loop
       Some name = it1.next! else break
@@ -389,8 +389,8 @@ in the store, and its row and modes are read from the source.
 ```voltaic
 pub(crate) one : &voltaic_ast.FnDecl -> Option (&str) -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred
 one f owner store scope under =
-  mut env    = scope.within f.span
-  mut params = Vec.new!
+  mut env = scope.within f.span
+  params  = Vec.new!
   it = f.sig.params.iter!
   loop
     Some p = it.next! else break
@@ -496,8 +496,8 @@ written_modes_of sig =
 
 pub(crate) signature_type : &voltaic_ast.Signature -> Option (&str) -> Option Ty
 signature_type sig owner =
-  declared   = sig.ret.as_ref!?
-  mut params = Vec.new!
+  declared = sig.ret.as_ref!?
+  params   = Vec.new!
   'done
     it = sig.params.iter!
     loop
@@ -535,7 +535,7 @@ clause_type clauses store env =
       it1 = arms.iter!
       loop
         Some arm = it1.next! else break
-        mut inner = local.within arm.span
+        inner = local.within arm.span
         | arm.condition.as_ref! is Some condition =
           | condition.has_pattern! = condition_scope condition store $ &mut inner
           | _                      =
@@ -550,7 +550,7 @@ clause_type clauses store env =
 
 where_scope : &[voltaic_ast.Stmt] -> &mut Store -> &Scope -> Scope
 where_scope wheres store env =
-  mut local = env.clone!
+  local = env.clone!
   it = wheres.iter!
   loop
     Some stmt = it.next! else break
@@ -721,8 +721,8 @@ expr_shape e store env =
     _ = expr_type (&args[0]) store env
     Ty.unit!
   | e is Expr.Call { callee, args, span, .. }                                                 =
-    head     = expr_type callee store env
-    mut seen = Vec.new!
+    head = expr_type callee store env
+    seen = Vec.new!
     it = args.iter!
     loop
       Some a = it.next! else break

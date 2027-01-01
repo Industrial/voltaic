@@ -130,7 +130,7 @@ Session.open solver = Session solver: solver.clone! running: None logic: LOGIC
 pub Session.open_bits : &Solver -> Self
 Session.open_bits solver = Session solver: solver.clone! running: None logic: LOGIC_BITS
 
-instance Drop Session
+Drop Session
   drop : &mut Self -> ()
   drop it = it.stop!
 ```
@@ -349,7 +349,7 @@ literal n =
 
 term : &Term -> String
 term t =
-  mut parts = Vec.new!
+  parts = Vec.new!
   it = t.weights.iter!
   loop
     Some pair = it.next! else break
@@ -415,8 +415,8 @@ encode_bits held goal width signed = format "{LOGIC_BITS}{(query_bits held goal 
 
 pub query_bits : &[Predicate] -> &Predicate -> u32 -> bool -> String
 query_bits held goal width signed =
-  kept      = (held.iter!.filter (p -> p.is_bitwise! and not p.is_arithmetic!)).collect! : Vec (&Predicate)
-  mut names = Vec.new!
+  kept  = (held.iter!.filter (p -> p.is_bitwise! and not p.is_arithmetic!)).collect! : Vec (&Predicate)
+  names = Vec.new!
   it = kept.iter!.copied!.chain (std.iter.once goal)
   loop
     Some p = it.next! else break

@@ -44,14 +44,14 @@ only the verdicts, each at the span of the `instance` keyword.
 ```voltaic
 pub unheader : &Program -> &[Requirement] -> (Vec Spread, Vec Kept)
 unheader program upstream =
-  mut spreads = Vec.new!
-  mut kept    = Vec.new!
+  spreads = Vec.new!
+  kept    = Vec.new!
   unheader_items (&program.items) (published upstream) spreads $ kept
   (spreads, kept)
 
 pub headers : &Program -> &[Requirement] -> Vec (Span, Header)
 headers program upstream =
-  mut found = Vec.new!
+  found = Vec.new!
   headers_in (&program.items) (published upstream) $ found
   found
 

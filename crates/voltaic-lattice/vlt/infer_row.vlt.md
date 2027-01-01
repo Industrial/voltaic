@@ -121,8 +121,8 @@ expr_row_with e known =
     | *op == BinaryOp.Catch or *op == BinaryOp.Coalesce = both.discharge_fallible!
     | _                                                 = both
   | e is Expr.Call { callee, args, .. }                                                          =
-    found      = Row.empty!
-    mut passed = Vec.new!
+    found  = Row.empty!
+    passed = Vec.new!
     it = args.iter!
     loop
       Some a = it.next! else break
@@ -339,7 +339,7 @@ do_row_with body known =
 ```voltaic
 pub escape_row_with : &Expr -> &[(String, Row)] -> Row
 escape_row_with e known =
-  mut marked = known.to_vec!
+  marked = known.to_vec!
   marked.push (ESCAPES.to_string!, Row.empty!)
   expr_row_with e $ marked.as_slice!
 
@@ -365,7 +365,7 @@ another bare; `member_key` is a member's key.
 ```voltaic
 pub tried_row : &[voltaic_ast.Clause] -> &[(String, Row)] -> Row
 tried_row clauses known =
-  mut marked = known.to_vec!
+  marked = known.to_vec!
   marked.push (TRIED.to_string!, Row.empty!)
   reached = clause_row_with clauses $ marked.as_slice!
   Row.from_effects $ reached.fallible!.into_iter!.cloned!.collect!

@@ -38,7 +38,7 @@ pub data KindError
 KindError.new : KindFault -> &str -> Span -> Self
 KindError.new fault name span = KindError fault: fault name: name.to_string! span: span
 
-instance Display KindError
+Display KindError
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
     | it.fault is KindFault.Arity          = write f "`{it.name}` is a type constructor of one argument, and is applied here to more than one"
@@ -92,8 +92,8 @@ fields.
 ```voltaic
 pub check : &Program -> Vec KindError
 check program =
-  found      = Vec.new!
-  mut kinded = Vec.new!
+  found  = Vec.new!
+  kinded = Vec.new!
   it = program.items.iter!
   loop
     Some item = it.next! else break
@@ -191,7 +191,7 @@ parameters a record applies.
 ```voltaic
 check_fields : &DataDecl -> Vec KindError
 check_fields held =
-  mut written = Vec.new!
+  written = Vec.new!
   it = held.constructors.iter!
   loop
     Some constructor = it.next! else break
@@ -212,7 +212,7 @@ check_fields held =
   it = held.generics.iter!
   loop
     Some generic = it.next! else break
-    mut seen : Vec (&TypeExpr, Option usize) = Vec.new!
+    seen : Vec (&TypeExpr, Option usize) = Vec.new!
     it1 = written.iter!
     loop
       Some t = it1.next! else break

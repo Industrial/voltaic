@@ -58,7 +58,7 @@ kept_deletions path lines found was =
     it = found.iter!
     loop
       Some at = it.next! else break
-      mut trial = kept.clone!
+      trial = kept.clone!
       trial.push (*at)
       | same path (&unmarked lines trial.as_slice!) was =
         kept = trial

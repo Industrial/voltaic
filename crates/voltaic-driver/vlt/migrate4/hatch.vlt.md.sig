@@ -46,7 +46,7 @@ HatchKind.Static variant 1
 HatchKind.UnsafeFn variant 1
 HatchKind.UnsafeTrait variant 1
 HatchKind.UnsafeImpl variant 0
-hash vh1:d8229d8292d1a4b9c0c24a3f9d9ad79bdb3d064465598b86988ceac6e21c7226 HATCH
+hash vh1:1d1f0212b4302536f1cbd78805f0ce52c72d614035acc62917e13d5d929844f6 HATCH
 hash vh1:a4944927c4f3648efe6707f491b71dc69ea1b5eb767ad246ce8675183556a9e1 HatchKind
 hash vh1:286003fdccf2242a6fee881e859ba904ecc5191aecbf6d3865ef609c5fceab22 Hatched
 hash vh1:1374bdbef331edcba5bf0512205d6b2b9cbb2461ec9d524eec75e596abc15d34 HatchEdit

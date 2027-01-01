@@ -147,13 +147,13 @@ touched_runs was now =
       start += 1
       ()
     | _                          =
-      mut end = start
+      end = start
       loop
         | end >= now.len! or now[end].trim!.is_empty! =
           break
         end += 1
       | (start..end).any (at -> was[at] != now[at]) =
-        mut at = start
+        at = start
         loop
           | at >= end =
             break

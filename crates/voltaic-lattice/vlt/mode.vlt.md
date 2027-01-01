@@ -77,7 +77,7 @@ Mode.of_written written =
 A mode prints as its label.
 
 ```voltaic
-instance Display Mode
+Display Mode
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f = write f "{(.label (*it))}"
 

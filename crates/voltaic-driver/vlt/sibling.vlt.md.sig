@@ -10,7 +10,7 @@ module_of : &Path -> &Path -> String @ dir shared, sidecar shared
 rowless : &str -> String ! mut depth + mut out + mut skipping + diverge @ text shared
 variables_of : &str -> Vec<String> @ text shared
 not_word : char -> bool @ c shared
-hash vh1:4abb01ea8706e9b10fbf4f9096a15fd2ed7ad27578cbf66f98596dae2690be34 refilled
-hash vh1:03e10ea41b7e552413fe5434fe9119d000d4778a63315bce5ac066a4fc7e7c0a resettled
+hash vh1:856ca59ee23c829e0e0c7fde8552cd1bb43060baaad4c3fa359559a11a583403 refilled
+hash vh1:b45808a961c63dd878598c12e296f1820dc53359d65b5cec8f6dc555d9c2b0e2 resettled
 hash vh1:aaa53e9a6cfc8c41486f76157ae549ee6878e18a7e0b0d0af251443a6a1cf98a wants_siblings
-hash vh1:77e43a5e150c134b3210df3cd5cf57b77dd414a9b0b21ffb360c74ae64b52d2e sibling_signatures
+hash vh1:91cd691e1f61fc432fd072eacf3bce871a10e93d04c43d0519f18aa51ebcbfcf sibling_signatures

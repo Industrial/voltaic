@@ -6,7 +6,7 @@ A `Shape` instance for `Square` whose class is declared in another file. Its mem
 data Square
   side f64
 
-instance Shape Square
+Shape Square
   const SIDES : u32 = 4
 
   area it = it.side * it.side

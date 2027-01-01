@@ -162,7 +162,7 @@ SynonymScope.enter table =
 pub(crate) SynonymScope.lookup : &str -> Option voltaic_ast.PatternSynonym
 SynonymScope.lookup name = IN_SCOPE.with_borrow (table -> table.get name)
 
-instance Drop SynonymScope
+Drop SynonymScope
   drop : &mut Self -> ()
   drop it =
     restored = std.mem.take $ &mut it.previous
@@ -213,7 +213,7 @@ PhantomScope.fields_of path =
   named = (path.rsplit "::").next!.unwrap_or path
   MARKERS.with_borrow (table -> table.markers_of named)
 
-instance Drop PhantomScope
+Drop PhantomScope
   drop : &mut Self -> ()
   drop it =
     restored = std.mem.take $ &mut it.previous

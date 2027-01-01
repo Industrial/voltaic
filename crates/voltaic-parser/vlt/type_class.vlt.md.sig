@@ -22,16 +22,16 @@ instance_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<InstanceDecl, Pars
 instance_body : &mut Parser -> Vec<Trivia> -> usize -> Result<InstanceDecl, ParseError> ! fail ParseError + mut bound + mut decl + mut depth + mut found + mut i + mut inferred + mut scanning + mut ty + panic + diverge @ p owned, leading owned, start owned
 walk_member_for_tails : &ClassMember -> &mut Vec<ParseError> -> () @ member shared, problems shared
 hash vh1:038f347feb48851724d116eb8890299cb256fbbff1d44b5baf80e2b6e04ecfb5 ClassBody
-hash vh1:6a978b983e095c1b87caa5493231a2c58ad91797489c2f7fafe58fc66e52d3f2 class_body
-hash vh1:a892060dc9f8f0fa815ae8c8fbbe4f85e4b50af4290503e7d090ae9f7a1b74e6 class_decl
-hash vh1:1367bcae024280b67213308cf71e7c68af85d66de8f7d80c6745bd99eb78d0be class_member
+hash vh1:38eeb8bb90776b5e7bfb440017d870134072da8af8366bc8e050a64e9b13a259 class_body
+hash vh1:39c2937fac3b9ecf5029bea69e26048f44b445dfaeca9baf288a1d6f0403097f class_decl
+hash vh1:e5fa076a0ff2d4e8ec88994886f1c9dc033aeb2d641db7d8ef52e3191696782f class_member
 hash vh1:806e3b0dc16c04c62731404cf9cd269a507f095e565c3e1f4e2547db949aa3c7 self_receiver
 hash vh1:8660a00748082df64966b64c5f7dc485366ed55281844c1837b42ffbb9c43ede as_method
-hash vh1:1ce13bc4daceec9395b400437077149e41d9948d0925635935efe31a16206667 sign_member
+hash vh1:7c6dfeaf74e293a0fbd4be0ca657b9585d5bdaa440ed80c17952386a8266c2e4 sign_member
 hash vh1:f0efb48b57fd58a99d01670dd13101fdbdc12b1245fa0de47f17be0d78e178a9 class_supers
-hash vh1:861494aae1429221a19605d050a6e460761d6020115996272c5d9008638fe577 constraints
+hash vh1:8a5a66475c00a1200b1e205d98d2bb114b7df2c1f52fcf542fa16387eb1a4e44 constraints
 hash vh1:15a272a65e05c5295d3b35433920930c76feec4ca2621c10f8e2256b1ee04e1a given_clause
 hash vh1:bbc9f24e26ffcdcf5dba4c2cb9a4c8ab3d28d979ca0ff05cf0d60f6ab744f870 angle_group
-hash vh1:7baa30323b31c6541093a8279207591f5a1a8fb87b781142f78c02ae0cda7571 instance_decl
-hash vh1:e9fdc2d83203d73fdba45a685df99a6c9ffbd4bd734637918a62c8d1206dc1e3 instance_body
-hash vh1:35f1db6c854977fb3cb0517208d3558cfccde47936f9b32953eafc79560b3cb9 walk_member_for_tails
+hash vh1:b08551d00a3e45b2a52fd5d775419270315a383d39dd07838248f18ca620921c instance_decl
+hash vh1:9c6f608d47b33b9c16e2caf26c4aaf5d43c110d1f16bdc6f151b159778cbd9c3 instance_body
+hash vh1:6ab90c4302cba9956156e7a1f3ef7ccc3ebf23cf7308aab337a6c5ea597a4db7 walk_member_for_tails

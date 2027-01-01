@@ -39,7 +39,7 @@ spelled rank =
 A variable prints as its name alone.
 
 ```voltaic
-instance Display EffectVariable
+Display EffectVariable
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f = write f "{it.name}"
 

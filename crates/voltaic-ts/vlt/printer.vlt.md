@@ -54,7 +54,7 @@ print program =
   found     = candidates program
   mut scope = Scope known: ((found.iter!.filter (c -> is_type c)).map known).collect! params: Vec.new!
   loop
-    mut dropped : Vec String = Vec.new!
+    dropped : Vec String = Vec.new!
     it = (&found).into_iter!
     loop
       Some candidate = it.next! else break

@@ -38,7 +38,7 @@ mentioned stmts =
   it = stmts.iter!
   loop
     Some stmt = it.next! else break
-    mut copy = stmt.expr.clone!
+    copy = stmt.expr.clone!
     crate.visit.rewrite_expr (&mut copy) (Pass.Mentions $ &named)
   (named.into_inner!.into_iter!.map (n -> n.0)).collect!
 ```
@@ -311,7 +311,7 @@ shape_of hashes f =
 
 data_of : &str -> &[State] -> &str -> &[String] -> Span -> DataDecl
 data_of owner states element derives at =
-  mut constructors = Vec.new!
+  constructors = Vec.new!
   it = states.iter!.enumerate!
   loop
     Some pair = it.next! else break
@@ -360,7 +360,7 @@ could not be lowered so it produces no second error.
 ```voltaic
 pub(crate) rebound : &State -> Block
 rebound state =
-  mut stmts = Vec.new!
+  stmts = Vec.new!
   it = state.fields.iter!
   loop
     Some field = it.next! else break

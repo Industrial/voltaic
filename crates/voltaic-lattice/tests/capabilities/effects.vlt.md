@@ -11,7 +11,7 @@ class Tally
 
 data Console = Console
 
-instance Log Console
+Log Console
   log : &Self -> String -> ()
   log it message = println "{message}"
 

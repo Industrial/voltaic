@@ -165,7 +165,7 @@ analyse_in program from refining =
         mutable.extend (crate.mutable.lent_handlers (&capabilities) (&asked))
         crate.borrow.make_mutable program mutable
         crate.borrow.make_moving program $ crate.capture.moving_closures program (&asked)
-        mut filled = Vec.new!
+        filled = Vec.new!
         it = found.definitions.iter!
         loop
           Some definition = it.next! else break
@@ -220,7 +220,7 @@ analyse_in program from refining =
         | _                =
           borrowing = crate.borrow.eligible program
           owned_types = crate.borrow.owned_types program
-          mut sites : Vec (String, Vec bool) = Vec.new!
+          sites : Vec (String, Vec bool) = Vec.new!
           it2 = program.items.iter_mut!
           loop
             Some item = it2.next! else break
@@ -550,9 +550,9 @@ fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> &[voltaic_ast.Span] -> &[Strin
 fill f whole modes borrowing owned_types sites =
   parts = spine_of whole $ f.sig.params.len!
   | parts is Some rows =
-    free      = borrowing.contains (&f.span)
-    member    = f.member
-    mut flags = Vec.new!
+    free   = borrowing.contains (&f.span)
+    member = f.member
+    flags  = Vec.new!
     it = f.sig.params.iter_mut!.zip rows.0.iter!
     loop
       Some pair = it.next! else break
@@ -564,12 +564,12 @@ fill f whole modes borrowing owned_types sites =
       | _                                                           =
         borrow = free and crate.borrow.mode_of modes (&pair.0.name.text) == Mode.Shared and crate.borrow.borrowable pair.1 owned_types
         flags.push borrow
-        mut shown = pair.1.clone!
+        shown = pair.1.clone!
         | borrow =
           shown = format "&{shown}"
         pair.0.ty = Some (TypeExpr text: shown span: pair.0.span)
     | flags.iter!.any (b -> *b) =
-      mut held = Vec.new!
+      held = Vec.new!
       at = f.sig.params.iter!.zip flags.iter!
       loop
         Some pair = at.next! else break
@@ -747,7 +747,7 @@ test "the solver resolves a method and a field through an annotated receiver"
   outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
   assert $ found.known.is_method "Cursor" "depth"
   assert $ found.known.is_field "Cursor" "pos"
-  mut named : Vec String = Vec.new!
+  named : Vec String = Vec.new!
   it = found.store.all!.into_iter!
   loop
     Some c = it.next! else break
@@ -756,76 +756,76 @@ test "the solver resolves a method and a field through an annotated receiver"
   assert $ named.contains (&"Cursor.pos".to_string!)
 
 test "a borrowed receiver binds self, so a method call on it is resolved"
-  source      = "data Cursor = Cursor {{ pos : usize }}\n\npub depth : &Self -> usize\ndepth (it Cursor) = it.pos\n\npub twice : &Self -> usize\ntwice (it Cursor) = it.depth\n"
-  mut program = (voltaic_parser.parse_source source).expect "should parse"
-  analysis    = analyse $ &mut program
+  source   = "data Cursor = Cursor {{ pos : usize }}\n\npub depth : &Self -> usize\ndepth (it Cursor) = it.pos\n\npub twice : &Self -> usize\ntwice (it Cursor) = it.depth\n"
+  program  = (voltaic_parser.parse_source source).expect "should parse"
+  analysis = analyse $ &mut program
   assert_eq analysis.methods.len! 1
 
 test "a member's nullary access of its own name reads the field, never recurses"
-  source      = "data Tag = Tag {{ name : usize }}\n\npub name : &Self -> usize\nname (it Tag) = it.name\n"
-  mut program = (voltaic_parser.parse_source source).expect "should parse"
-  analysis    = analyse $ &mut program
+  source   = "data Tag = Tag {{ name : usize }}\n\npub name : &Self -> usize\nname (it Tag) = it.name\n"
+  program  = (voltaic_parser.parse_source source).expect "should parse"
+  analysis = analyse $ &mut program
   assert $ analysis.methods.is_empty!
 
 test "analyse reports the method call's span, which is what the emitter asks about"
-  source      = "data Cursor = Cursor {{ pos : usize }}\n\npub depth : &Self -> usize\ndepth (it Cursor) = it.pos\n\nreach : &Cursor -> usize\nreach c = c.depth\n"
-  mut program = (voltaic_parser.parse_source source).expect "should parse"
-  analysis    = analyse $ &mut program
+  source   = "data Cursor = Cursor {{ pos : usize }}\n\npub depth : &Self -> usize\ndepth (it Cursor) = it.pos\n\nreach : &Cursor -> usize\nreach c = c.depth\n"
+  program  = (voltaic_parser.parse_source source).expect "should parse"
+  analysis = analyse $ &mut program
   assert $ analysis.open.is_empty!
   assert_eq analysis.methods.len! 1
 
 test "a program with no methods reports no spans, so the default stays field"
-  source      = "data Cursor = Cursor {{ pos : usize }}\n\nreach : &Cursor -> usize\nreach c = c.pos\n"
-  mut program = (voltaic_parser.parse_source source).expect "should parse"
-  analysis    = analyse $ &mut program
+  source   = "data Cursor = Cursor {{ pos : usize }}\n\nreach : &Cursor -> usize\nreach c = c.pos\n"
+  program  = (voltaic_parser.parse_source source).expect "should parse"
+  analysis = analyse $ &mut program
   assert $ analysis.methods.is_empty!
 
 test "a program whose definitions are all signed is left alone"
-  mut program = (voltaic_parser.parse_source "twice : u64 -> u64\ntwice n = n + n\n").expect "should parse"
+  program = (voltaic_parser.parse_source "twice : u64 -> u64\ntwice n = n + n\n").expect "should parse"
   assert $ (annotate $ &mut program).is_empty!
   | &program.items[0] is Item.Fn f = assert_eq (f.sig.ret.as_ref!.expect "a written return").text "u64"
 
 test "an unsigned definition gains the inferred types"
-  mut program = (voltaic_parser.parse_source "scaled : u64 -> u64\nscaled n = n * 2\n\ndoubled n = scaled n\n").expect "should parse"
+  program = (voltaic_parser.parse_source "scaled : u64 -> u64\nscaled n = n * 2\n\ndoubled n = scaled n\n").expect "should parse"
   assert $ (annotate $ &mut program).is_empty!
   | &program.items[1] is Item.Fn f =
     assert_eq (f.sig.ret.as_ref!.expect "a return").text "u64"
     assert_eq (f.sig.params[0].ty.as_ref!.expect "a param").text "u64"
 
 test "an unsigned nullary definition gains only a return type"
-  mut program = (voltaic_parser.parse_source "ready =\n  true\n").expect "should parse"
+  program = (voltaic_parser.parse_source "ready =\n  true\n").expect "should parse"
   assert $ (annotate $ &mut program).is_empty!
   | &program.items[0] is Item.Fn f =
     assert $ f.sig.params.is_empty!
     assert_eq (f.sig.ret.as_ref!.expect "a return").text "bool"
 
 test "a definition inference cannot reach is refused, not guessed"
-  mut program = (voltaic_parser.parse_source "data Point = Point {{ x : f64 }}\nacross p = p.x\n").expect "should parse"
-  open        = annotate $ &mut program
+  program = (voltaic_parser.parse_source "data Point = Point {{ x : f64 }}\nacross p = p.x\n").expect "should parse"
+  open    = annotate $ &mut program
   assert_eq open.len! 1
   assert_eq open[0].name "across"
 
 test "a refusal is an error naming the type it got to and the command that explains it"
-  mut program = (voltaic_parser.parse_source "data Point = Point {{ x : f64 }}\nacross p = p.x\n").expect "should parse"
-  open        = annotate $ &mut program
-  shown       = refusals (Path.new "probe.vlt") "" $ open.as_slice!
+  program = (voltaic_parser.parse_source "data Point = Point {{ x : f64 }}\nacross p = p.x\n").expect "should parse"
+  open    = annotate $ &mut program
+  shown   = refusals (Path.new "probe.vlt") "" $ open.as_slice!
   assert_eq shown.len! 1
   assert_eq shown[0].severity Severity.Error "an unemittable program must not build"
   help = shown[0].help.clone!.expect "a help line"
   assert (help.contains "sig --why across") "{help}"
 
 test "a chain of unsigned definitions resolves through the globals fixed point"
-  mut program = (voltaic_parser.parse_source "scaled : u64 -> u64\nscaled n = n * 2\n\ndoubled n = scaled n\n\nquadrupled n = doubled n\n").expect "should parse"
+  program = (voltaic_parser.parse_source "scaled : u64 -> u64\nscaled n = n * 2\n\ndoubled n = scaled n\n\nquadrupled n = doubled n\n").expect "should parse"
   assert $ (annotate $ &mut program).is_empty!
   | &program.items[2] is Item.Fn f = assert_eq (f.sig.ret.as_ref!.expect "a return").text "u64"
 
 test "annotating twice is the same as annotating once"
-  source    = "scaled : u64 -> u64\nscaled n = n * 2\n\ndoubled n = scaled n\n"
-  mut once  = (voltaic_parser.parse_source source).expect "should parse"
-  _         = annotate $ &mut once
-  mut twice = (voltaic_parser.parse_source source).expect "should parse"
-  _         = annotate $ &mut twice
-  _         = annotate $ &mut twice
+  source = "scaled : u64 -> u64\nscaled n = n * 2\n\ndoubled n = scaled n\n"
+  once   = (voltaic_parser.parse_source source).expect "should parse"
+  _      = annotate $ &mut once
+  twice  = (voltaic_parser.parse_source source).expect "should parse"
+  _      = annotate $ &mut twice
+  _      = annotate $ &mut twice
   assert_eq once twice "a second pass sees signed definitions and must not re-decide"
 ```
 

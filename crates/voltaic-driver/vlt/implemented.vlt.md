@@ -22,7 +22,7 @@ through sites program implements declared =
     it = sites.into_iter!
     loop
       Some site = it.next! else break
-      mut slots : Vec (Option String) = Vec.new!
+      slots : Vec (Option String) = Vec.new!
       it1 = site.1.into_iter!
       loop
         Some slot = it1.next! else break

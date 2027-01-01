@@ -33,7 +33,7 @@ check program =
   loop
     Some pair = imports.next! else break
     | not wrappers.iter!.any (w -> w.0 == pair.1) = wrappers.push (pair.1, true)
-  mut found : Vec Unresolved = Vec.new!
+  found : Vec Unresolved = Vec.new!
   walk found wrappers.as_slice! $ program.items.as_slice!
   found
 ```

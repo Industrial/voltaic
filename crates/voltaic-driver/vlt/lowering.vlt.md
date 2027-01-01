@@ -231,7 +231,7 @@ erase_from program kinded =
     Some item = it.next! else break
     | erased (&item) kinded = carried.extend (relocated $ voltaic_ast.leading $ &item)
     | _                     =
-      mut kept = item
+      kept = item
       | not carried.is_empty! = prepend (&mut kept) $ std.mem.take $ &mut carried
       program.items.push kept
   | not carried.is_empty! =
@@ -412,7 +412,7 @@ is_name word = word.chars!.next!.is_some_and (c -> c.is_alphabetic!) and word.ch
 
 lowering_of : &[Trivia] -> Span -> &str -> Result (String, Span) (String, Span)
 lowering_of leading at owner =
-  mut found = Vec.new!
+  found = Vec.new!
   it = leading.into_iter!
   loop
     Some t = it.next! else break

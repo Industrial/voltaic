@@ -106,7 +106,7 @@ self_keyworded toks =
   walk = toks.iter!
   loop
     Some token = walk.next! else break
-    mut shown = token.clone!
+    shown = token.clone!
     | names_self token                            =
       shown.kind = TokenKind.Kw Keyword.SelfValue
     | &token.kind is TokenKind.Str { parts, raw } =
@@ -407,15 +407,15 @@ parse_seeded toks src_len seeds =
     reserved.extend (retired_self_uses toks)
     | not reserved.is_empty! = Err reserved
     | _                      =
-      worded     = contextual_keywords toks
-      mut parser = crate.parser.Parser.new $ &worded
+      worded = contextual_keywords toks
+      parser = crate.parser.Parser.new $ &worded
       parser.units = crate.unit.UnitTable.seeded seeds
       ~parser.run src_len
 
 pub parse_legacy : &[Token] -> usize -> Result Program (Vec ParseError)
 parse_legacy toks src_len =
-  worded     = contextual_keywords toks
-  mut parser = crate.parser.Parser.new $ &worded
+  worded = contextual_keywords toks
+  parser = crate.parser.Parser.new $ &worded
   parser.legacy_data = true
   ~parser.run src_len
 ```

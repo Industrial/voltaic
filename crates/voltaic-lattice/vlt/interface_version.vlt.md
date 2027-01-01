@@ -134,8 +134,8 @@ test "a file of a newer major is not read at all"
   assert_eq read crate.sidecar.Sidecar.new! "its lines may mean something else now"
 
 test "every kind voltaic 4 added survives a round trip, and the hashes come last"
-  header       = crate.sidecar.HEADER
-  mut original = crate.sidecar.Sidecar.new!
+  header   = crate.sidecar.HEADER
+  original = crate.sidecar.Sidecar.new!
   original.edition = crate.sidecar.EDITION.to_string!
   original.published.push (crate.sidecar.Published name: "area".to_string! judgement: "&Shape -> f64 @ it shared".to_string!)
   original.variants.push (VariantRow owner: "Shape".to_string! name: "Circle".to_string! arity: 1)

@@ -105,18 +105,18 @@ members_among program restrict allowed =
       items.push $ item.clone!
       | item is Item.Data decl =
         wanted = Some $ decl.name.text.clone!
-        mut order : Vec (Option String) = vec None
-        mut pos = 0
+        order : Vec (Option String) = vec None
+        pos = 0
         loop
           Some other = program.items.get pos else break
           mine = owners[pos].clone!
           | other is Item.Fn _ and mine == wanted and not order.contains (&classes_of[pos]) = order.push $ classes_of[pos].clone!
           pos += 1
-        mut turn = 0
+        turn = 0
         loop
           Some group = order.get turn else break
           turn += 1
-          mut nth = 0
+          nth = 0
           loop
             Some other = program.items.get nth else break
             mine = owners[nth].clone!

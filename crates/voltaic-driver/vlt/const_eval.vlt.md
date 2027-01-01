@@ -59,7 +59,7 @@ pub(crate) infer_const_fns : &mut Program -> &[Inferred] -> ()
 infer_const_fns program definitions =
   chosen : Vec String = Vec.new!
   loop
-    mut grew = false
+    grew = false
     it = program.items.iter!
     loop
       Some item = it.next! else break
@@ -139,9 +139,9 @@ instances.
 ```voltaic
 pub(crate) lower : &mut Program -> &[Inferred] -> Vec Unresolved
 lower program definitions =
-  mut plain   = Vec.new!
-  mut members = Vec.new!
-  mut traits  = Vec.new!
+  plain   = Vec.new!
+  members = Vec.new!
+  traits  = Vec.new!
   gather program.items.as_slice! plain members $ traits
   plan = Plan
     rows: (definitions.iter!.map (d -> (d.name.clone!, d.row.clone!))).collect!
@@ -350,10 +350,10 @@ lower_site e plan = 'done
     } = unparen $ &args[1] else break 'done ()
     | params.len! != 2 = ()
     | _                =
-      at       = *span
-      n        = fresh plan
-      acc      = format "__vlt_acc{n}"
-      mut step = Vec.new!
+      at   = *span
+      n    = fresh plan
+      acc  = format "__vlt_acc{n}"
+      step = Vec.new!
       | params[0].name.text != "_" = step.push (binding (&params[0].name.text) None (var acc at) false at)
       step.push (assign (var acc at) None (unparen body).clone! at)
       stmts = vec $ binding acc None (unparen $ &args[0]).clone! true at
@@ -365,10 +365,10 @@ lower_site e plan = 'done
 
 draw_loop : &Plan -> &Ident -> &Expr -> Vec Expr -> Span -> Vec Expr
 draw_loop plan binder source inner at =
-  n        = fresh plan
-  index    = format "__vlt_i{n}"
-  stmts    = Vec.new!
-  mut body = Vec.new!
+  n     = fresh plan
+  index = format "__vlt_i{n}"
+  stmts = Vec.new!
+  body  = Vec.new!
   | unparen source is Expr.Binary { op, lhs, rhs, .. } and op.is_range! =
     end = format "__vlt_end{n}"
     stmts.push (binding index None (lhs.as_ref!.clone!) true at)
@@ -499,7 +499,7 @@ heap_in text =
 
 last_segment : &str -> &str
 last_segment text =
-  mut parts = text.rsplit "::"
+  parts = text.rsplit "::"
   parts.next!.unwrap_or text
 
 root_name : &Expr -> Option String

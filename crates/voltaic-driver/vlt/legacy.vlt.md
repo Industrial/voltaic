@@ -213,8 +213,8 @@ body_text body =
       i += 2
     | c == '#' and at body (i + 1) == '{'                             =
       | find_end body i is Some e =
-        inner        = &body[i + 2..e]
-        mut head_end = inner.len!
+        inner    = &body[i + 2..e]
+        head_end = inner.len!
         | split_spec inner is Some s =
           head_end = s
         head = convert $ &inner[0..head_end]
@@ -258,13 +258,13 @@ convert cs =
       push_range out cs i j
       i = j
     | c == 'r' and (i == 0 or not is_ident cs[i - 1]) and (at cs (i + 1) == '"' or at cs (i + 1) == '#')                       =
-      mut hashes = 0
+      hashes = 0
       loop
         | at cs (i + 1 + hashes) != '#' =
           break
         hashes += 1
       | at cs (i + 1 + hashes) == '"' =
-        mut j = i + 2 + hashes
+        j = i + 2 + hashes
         loop
           | not (j < cs.len!) or cs[j] == '"' and (0..hashes).all (h -> at cs (j + 1 + h) == '#') =
             break
@@ -297,15 +297,15 @@ convert cs =
     | c == '"'                                                                                                                 =
       width = quote_width cs i
       | string_end cs i width is Some e =
-        body  = &cs[i + width..e]
-        mut j = i
+        body = &cs[i + width..e]
+        j    = i
         loop
           | not (j < i + width) =
             break
           out.push '"'
           j += 1
         out.push_str (&body_text body)
-        mut j = e
+        j = e
         loop
           | not (j < e + width) =
             break
@@ -313,7 +313,7 @@ convert cs =
           j += 1
         i = e + width
       | _                               =
-        mut stop = line_end cs i
+        stop = line_end cs i
         | width == 3 =
           stop = cs.len!
         push_range out cs i stop

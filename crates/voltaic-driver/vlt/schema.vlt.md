@@ -103,8 +103,8 @@ sql_tokens text = 'done
         i += 1
       ()
     | c == '\'' or c == '"'                         =
-      start     = line
-      mut value = String.new!
+      start = line
+      value = String.new!
       i += 1
       loop
         | i >= chars.len!                                  =
@@ -123,7 +123,7 @@ sql_tokens text = 'done
       found.push (SqlToken text: value line: start quoted: (c == '\''))
       ()
     | c.is_alphanumeric! or c == '_'                =
-      mut word = String.new!
+      word = String.new!
       loop
         | i >= chars.len! or not (chars[i].is_alphanumeric! or chars[i] == '_' or chars[i] == '.') =
           break
@@ -189,9 +189,9 @@ table_of ts = 'done
   at += 1
   | not is_word ts at "(" or not is_word ts (ts.len! - 1) ")" = Err $ failure line $ format "`CREATE TABLE {name}` needs its columns in parentheses"
   | _                                                         =
-    parts    = top_level $ &ts[at + 1..ts.len! - 1]
-    columns  = Vec.new!
-    mut keys = Vec.new!
+    parts   = top_level $ &ts[at + 1..ts.len! - 1]
+    columns = Vec.new!
+    keys    = Vec.new!
     it = parts.into_iter!
     loop
       Some part = it.next! else break

@@ -129,7 +129,7 @@ term_of e =
     root = path_of recv
     Ok $ Term.variable $ &format "{root}.0"
   | e is Expr.Call { callee, args, .. } and callee.as_ref! is Expr.Ident name                                                  =
-    mut terms = Vec.new!
+    terms = Vec.new!
     | not no_arguments args =
       each = args.iter!
       loop

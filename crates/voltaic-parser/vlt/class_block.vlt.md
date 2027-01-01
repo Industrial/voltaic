@@ -167,7 +167,7 @@ instance_block p fields vars =
   loop
     | p.check (&TokenKind.Newline) or p.at_eof! =
       break
-    mut t = p.peek!.clone!
+    t = p.peek!.clone!
     t.leading = Vec.new!
     header.push t
     p.advance!
@@ -364,7 +364,7 @@ receiver_at taken slot =
     | t.kind == TokenKind.Eq                                     =
       break
     | t.kind == TokenKind.LParen or t.kind == TokenKind.LBracket =
-      mut depth : usize = 0
+      depth : usize = 0
       loop
         Some u = taken.get index else break
         index += 1
@@ -473,10 +473,10 @@ member_tokens taken owner args fields slot plain =
         braces = braces.saturating_sub 1
 
       | not in_head =
-        before = (taken.get (index - 1)).map_or TokenKind.Newline (q -> q.kind.clone!)
-        starts = braces == 0 and (before == TokenKind.Newline or before == TokenKind.Indent or before == TokenKind.Dedent or before == TokenKind.Eq)
-        found = binders taken index starts fields
-        mut at_found : usize = 0
+        before           = (taken.get (index - 1)).map_or TokenKind.Newline (q -> q.kind.clone!)
+        starts           = braces == 0 and (before == TokenKind.Newline or before == TokenKind.Indent or before == TokenKind.Dedent or before == TokenKind.Eq)
+        found            = binders taken index starts fields
+        at_found : usize = 0
         loop
           Some b = found.get at_found else break
           at_found += 1
@@ -743,7 +743,7 @@ lower_member p fields args =
         break 'done ()
       Some first = head.first! else break 'done ()
       head.push $ synthetic TokenKind.Newline first.span false
-    mut taken = take_member p
+    taken = take_member p
     | split_visibility taken is Some found =
       chosen       = found.0
       public_start = found.1
@@ -759,7 +759,7 @@ lower_member p fields args =
         toks.extend rest
         end = taken.last!.map_or 0 (t -> t.span.1)
         toks.push $ synthetic TokenKind.Eof (end, end) false
-        mut sub = Parser.new $ &toks
+        sub = Parser.new $ &toks
         sub.fixities = p.fixities.clone!
         sub.legacy_data = p.legacy_data
         sub.implicit_receiver = implicit

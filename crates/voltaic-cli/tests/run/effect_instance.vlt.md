@@ -23,7 +23,7 @@ flat_map (it Effect a e) f =
     value: Err x
 
 @voltaic::lowering closure static
-instance Monad (Effect e)
+Monad (Effect e)
   pure a = Effect
     value: Ok a
 

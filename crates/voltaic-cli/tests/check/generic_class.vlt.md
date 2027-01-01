@@ -28,11 +28,11 @@ data Meters f64
 class Convert t
   wrap : t -> Self
 
-instance Convert f64 Meters
+Convert f64 Meters
   wrap : f64 -> Self
   wrap n = Meters n
 
-instance Convert u32 Meters
+Convert u32 Meters
   wrap : u32 -> Self
   wrap n = Meters $ f64.from n
 

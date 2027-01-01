@@ -81,8 +81,8 @@ character to `string`, `object`, `list` or a bare word.
 ```voltaic
 pub(crate) parse_json : &str -> Result Node SchemaError
 parse_json text =
-  mut r = Reader chars: (text.chars!.collect!) at: 0 line: 1
-  root  = value $ r
+  r    = Reader chars: (text.chars!.collect!) at: 0 line: 1
+  root = value $ r
   skip $ r
   | peek r is Some extra = Err $ failure r.line $ format "`{extra}` follows the end of the JSON document"
   | _                    = Ok root
@@ -154,7 +154,7 @@ string r = 'done
 
 unicode : &mut Reader -> usize -> Result char SchemaError
 unicode r start =
-  mut digits = String.new!
+  digits = String.new!
   loop
     | digits.len! == 4 =
       break
@@ -218,11 +218,11 @@ read_json_schema text = 'done
       it = members.iter!
       loop
         Some named = it.next! else break
-        (~declare (&named.0) (&named.1) $ &mut schema)?
+        declare (&named.0) (&named.1) $ &mut schema
     rooted = (root.member "properties").is_some! or (root.member "enum").is_some!
     | rooted =
       Some title = (root.member "title").and_then (t -> t.text!) else break 'done Err $ failure root.line $ String.from "the root schema declares a type, and its `title` is that type's name: add one, or move the schema under `$defs`"
-      (~declare title (&root) $ &mut schema)?
+      declare title (&root) $ &mut schema
     empty = schema.tables.is_empty! and schema.enums.is_empty!
     | empty = Err $ failure root.line $ String.from "the schema declares no type: the provider reads the schemas under `$defs` and a root object with a `title`"
     | _     = Ok schema
@@ -239,7 +239,7 @@ declare : &str -> &Node -> &mut Schema -> Result () SchemaError
 declare name node schema = 'done
   | node.member "enum" is Some labels                             =
     | &labels.value is Json.List items =
-      mut found = Vec.new!
+      found = Vec.new!
       it = items.iter!
       loop
         Some item = it.next! else break
@@ -263,7 +263,7 @@ declare name node schema = 'done
       | node.member "required" is Some listed =
         Json.List items = &listed.value else break 'done Err $ failure listed.line $ format "`required` in `{name}` is a list of property names"
         required.extend (items.iter!.filter_map (i -> i.text!.map (t -> t.to_string!)))
-      mut columns = Vec.new!
+      columns = Vec.new!
       | node.member "properties" is Some held =
         Json.Object members = &held.value else break 'done Err $ failure held.line $ format "`properties` in `{name}` is an object"
         it = members.iter!

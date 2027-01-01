@@ -51,8 +51,8 @@ collection never settled adds its residual holes to `open`.
 ```voltaic
 pub Undecided.of : &Store -> &Outcome -> Self
 Undecided.of store outcome =
-  mut open     = Vec.new!
-  mut disputed = Vec.new!
+  open     = Vec.new!
+  disputed = Vec.new!
   it = outcome.failures.iter!
   loop
     Some failure = it.next! else break
@@ -80,7 +80,7 @@ variables it has not seen.
 contested : &Obligation -> Vec Variable
 contested obligation =
   | obligation is Obligation.Unify { left, right, .. } =
-    mut found = left.holes!
+    found = left.holes!
     gather right.holes! $ found
     found
   | obligation is Obligation.Arithmetic { result, .. } = result.holes!

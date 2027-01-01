@@ -92,7 +92,7 @@ pub data Measure
   instances among =
     | not among.iter!.any (p -> p.functions!.iter!.any (f -> f.0 == name)) = Vec.new!
     | _                                                                         =
-      mut built = Vec.new!
+      built = Vec.new!
       each = among.iter!
       loop
         Some p = each.next! else break
@@ -110,7 +110,7 @@ pub data Measure
       loop
         Some call = each.next! else break
         | equations.iter!.find (e -> e.constructor == call.function and not e.fields.is_empty! and e.fields.len! == call.args.len!) is Some equation =
-          mut map = BTreeMap.new!
+          map = BTreeMap.new!
           pairs = equation.fields.iter!.zip call.args.iter!
           loop
             Some pair = pairs.next! else break
@@ -331,8 +331,8 @@ like any other refined type. `single_field` tests the one-constructor, one-field
 ```voltaic
 ranged_check : &DataDecl -> Option Checked
 ranged_check d =
-  one        = crate.ranged.ranged_type d
-  mut bounds = Vec.new!
+  one    = crate.ranged.ranged_type d
+  bounds = Vec.new!
   bounds.extend ((i64.try_from one.low).ok!.map (n -> Predicate.compare (Term.variable SUBJECT) Comparison.AtLeast (Term.literal n)))
   bounds.extend ((i64.try_from one.high).ok!.map (n -> Predicate.compare (Term.variable SUBJECT) Comparison.AtMost (Term.literal n)))
   Some (Checked
@@ -409,14 +409,14 @@ the subject is on the right.
 ```voltaic
 renamed : &Predicate -> &str -> &str -> Predicate
 renamed predicate from to =
-  mut map = BTreeMap.new!
+  map = BTreeMap.new!
   map.insert from.to_string! (Term.variable to)
   map.insert (format "{LEN}{from}") (Term.length_of to)
   predicate.substituted $ &map
 
 pub schema_of : &Predicate -> &str -> Schema
 schema_of predicate subject =
-  mut out = Schema.default!
+  out = Schema.default!
   collect_schema predicate subject $ out
   out
 
