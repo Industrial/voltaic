@@ -221,23 +221,28 @@ callee expr =
   | _                   = Ok $ format "({shown})"
 
 record : &syn.ExprStruct -> Result String String
-record s = 'done
+record s =
   out = type_path $ &s.path
   it = s.fields.iter!
   loop
     Some field = it.next! else break
-    name = member $ &field.member
-    | name.chars!.next!.is_some_and (c -> c.is_ascii_digit!) =
-      break 'done Err $ String.from "a tuple struct built with braces has no lifted form yet"
-    shown = argument $ &field.expr
-    out.push_str (&format " {name}: {shown}")
+    part = record_field field
+    out.push_str (&part)
   | &s.rest is Some base =
     shown = argument base
     out.push_str (&format " ...{shown}")
   Ok out
 
+record_field : &syn.FieldValue -> Result String String
+record_field field =
+  name = member $ &field.member
+  | name.chars!.next!.is_some_and (c -> c.is_ascii_digit!) = Err $ String.from "a tuple struct built with braces has no lifted form yet"
+  | _                                                      =
+    shown = argument $ &field.expr
+    Ok $ format " {name}: {shown}"
+
 closure : &syn.ExprClosure -> Result String String
-closure c = 'done
+closure c =
   | c.asyncness.is_some! or c.constness.is_some! or c.lifetimes.is_some! = Err $ String.from "an `async`, `const` or higher-ranked closure has no lifted form yet"
   | _                                                                    =
     | &c.output is ReturnType.Type _ _ = Err $ String.from "a closure with a written return type has no lifted form yet"
@@ -246,13 +251,18 @@ closure c = 'done
       it = c.inputs.iter!
       loop
         Some one = it.next! else break
-        | one is Pat.Type _ =
-          break 'done Err $ String.from "a closure parameter with a written type has no lifted form yet"
-        shown = lift_pat one
-        params.push (crate.ty.atom $ &shown)
+        shown = closure_param one
+        params.push shown
       body = lift_expr $ &c.body
       | params.is_empty! = Ok $ format "-> {body}"
       | _                = Ok $ format "{(params.join " ")} -> {body}"
+
+closure_param : &syn.Pat -> Result String String
+closure_param one =
+  | one is Pat.Type _ = Err $ String.from "a closure parameter with a written type has no lifted form yet"
+  | _                 =
+    shown = lift_pat one
+    Ok $ crate.ty.atom $ &shown
 
 pub lift_macro : &syn.Macro -> Result String String
 lift_macro mac =

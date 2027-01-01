@@ -31,41 +31,39 @@ visibility vis =
     | _                   = Ok $ format "pub({shown}) "
 
 pub lift_attrs : &str -> &[syn.Attribute] -> usize -> Result (Vec String) String
-lift_attrs source attrs indent = 'done
+lift_attrs source attrs indent =
   pad = " ".repeat indent
   out : Vec String = Vec.new!
   it = attrs.iter!
   loop
     Some attr = it.next! else break
-    | &attr.style is AttrStyle.Inner _ =
-      break 'done Err $ String.from "an inner attribute has no lifted form yet"
-    range = attr.span!.byte_range!
-    text  = slice source range.start range.end
-    | text.starts_with "///"                            =
-      rest = (text.get (3..text.len!)).unwrap_or ""
-      out.push (format "{pad}-- |{(rest.trim_end!)}")
-      ()
-    | text.starts_with "/" or attr.path!.is_ident "doc" =
-      break 'done Err $ String.from "a doc attribute not written as `///` has no lifted form yet"
-    | &attr.meta is Meta.Path p                         =
-      shown = type_path p
-      out.push (format "{pad}@{shown}")
-    | &attr.meta is Meta.List l                         =
-      shown = type_path $ &l.path
-      inner = l.tokens.to_string!
-      mut words : Vec String = Vec.new!
-      each = inner.split ','
-      loop
-        Some word = each.next! else break
-        held = word.trim!.replace " " ""
-        | held.is_empty!                                                        = ()
-        | not held.chars!.all (c -> c.is_alphanumeric! or c == '_' or c == ':') =
-          break 'done Err $ format "the attribute `{text}` has no lifted form yet"
-        | _                                                                     = words.push held
-      out.push (format "{pad}@{shown} {(words.join " ")}")
-    | _                                                 =
-      break 'done Err $ format "the attribute `{text}` has no lifted form yet"
+    line = lift_attr source attr $ &pad
+    out.push line
   Ok out
+
+lift_attr : &str -> &syn.Attribute -> &str -> Result String String
+lift_attr source attr pad =
+  range = attr.span!.byte_range!
+  text  = slice source range.start range.end
+  | &attr.style is AttrStyle.Inner _                  = Err $ String.from "an inner attribute has no lifted form yet"
+  | text.starts_with "///"                            =
+    rest = (text.get (3..text.len!)).unwrap_or ""
+    Ok $ format "{pad}-- |{(rest.trim_end!)}"
+  | text.starts_with "/" or attr.path!.is_ident "doc" = Err $ String.from "a doc attribute not written as `///` has no lifted form yet"
+  | &attr.meta is Meta.Path p                         =
+    shown = type_path p
+    Ok $ format "{pad}@{shown}"
+  | &attr.meta is Meta.List l                         =
+    shown = type_path $ &l.path
+    words = attr_words (&l.tokens.to_string!) $ &text
+    Ok $ format "{pad}@{shown} {(words.join " ")}"
+  | _                                                 = Err $ format "the attribute `{text}` has no lifted form yet"
+
+attr_words : &str -> &str -> Result (Vec String) String
+attr_words inner text =
+  words : Vec String = (((inner.split ',').map (word -> word.trim!.replace " " "")).filter (held -> not held.is_empty!)).collect!
+  | words.iter!.all (held -> held.chars!.all (c -> c.is_alphanumeric! or c == '_' or c == ':')) = Ok words
+  | _                                                                                           = Err $ format "the attribute `{text}` has no lifted form yet"
 ```
 
 The helpers below read a function's signature: `no_generics` refuses what the fragment
@@ -129,7 +127,7 @@ data Params
   receiver (Option String)
 
 params : &syn.Signature -> Result Params String
-params sig = 'done
+params sig =
   types : Vec String       = Vec.new!
   names : Vec String       = Vec.new!
   receiver : Option String = None
@@ -137,26 +135,32 @@ params sig = 'done
   loop
     Some arg = it.next! else break
     | arg is FnArg.Receiver r =
-      | not r.attrs.is_empty! =
-        break 'done Err $ String.from "an attributed receiver has no lifted form yet"
-      mode =
-        | &r.kind is ReceiverKind.Value and r.mutability.is_some! = String.from "mut Self"
-        | &r.kind is ReceiverKind.Value                           = String.from "Self"
-        | &r.kind is ReceiverKind.Reference _ None None           = String.from "&Self"
-        | &r.kind is ReceiverKind.Reference _ None (Some _)       = String.from "&mut Self"
-        | _                                                       =
-          break 'done Err $ String.from "a receiver with a lifetime or a written type has no lifted form yet"
+      mode     = receiver_mode r
       receiver = Some mode
     | arg is FnArg.Typed t    =
-      | not t.attrs.is_empty!                                  =
-        break 'done Err $ String.from "an attributed parameter has no lifted form yet"
-      | t.pat.as_ref! is Pat.Ident p and p.mutability.is_some! =
-        break 'done Err $ String.from "a `mut` parameter has no lifted form yet"
-      bound = lift_pat $ &t.pat
-      shown = lift_type $ &t.ty
-      names.push (atom $ &bound)
-      types.push shown
+      pair = typed_param t
+      names.push pair.0
+      types.push pair.1
   Ok (Params types: types names: names receiver: receiver)
+
+receiver_mode : &syn.Receiver -> Result String String
+receiver_mode r =
+  | not r.attrs.is_empty!                                   = Err $ String.from "an attributed receiver has no lifted form yet"
+  | &r.kind is ReceiverKind.Value and r.mutability.is_some! = Ok $ String.from "mut Self"
+  | &r.kind is ReceiverKind.Value                           = Ok $ String.from "Self"
+  | &r.kind is ReceiverKind.Reference _ None None           = Ok $ String.from "&Self"
+  | &r.kind is ReceiverKind.Reference _ None (Some _)       = Ok $ String.from "&mut Self"
+  | _                                                       = Err $ String.from "a receiver with a lifetime or a written type has no lifted form yet"
+
+typed_param : &syn.PatType -> Result (String, String) String
+typed_param t =
+  | not t.attrs.is_empty!                                  = Err $ String.from "an attributed parameter has no lifted form yet"
+  | t.pat.as_ref! is Pat.Ident p and p.mutability.is_some! = Err $ String.from "a `mut` parameter has no lifted form yet"
+  | _                                                      =
+    bound = lift_pat $ &t.pat
+    shown = lift_type $ &t.ty
+    name  = atom $ &bound
+    Ok (name, shown)
 ```
 
 `lift_fn` lifts a function to a signature line and one equation, its body lifted as a
@@ -219,13 +223,8 @@ the inherent members beneath the type, then its class blocks (`blocks`, written 
 
 ```voltaic
 pub lift_data : &str -> &syn.Item -> Option (&Members) -> &[String] -> Result (Vec String) String
-lift_data source item members blocks = 'done
-  head =
-    | item is Item.Struct s = data_struct source s
-    | item is Item.Enum e   = data_enum source e
-    | _                     =
-      break 'done Err $ String.from "not a type"
-  out = head
+lift_data source item members blocks =
+  out = data_head source item
   | members is Some held and not held.under.is_empty! =
     out.push String.new!
     out.extend (held.under.iter!.cloned!)
@@ -240,8 +239,13 @@ lift_data source item members blocks = 'done
 
   Ok out
 
+data_head : &str -> &syn.Item -> Result (Vec String) String
+data_head source (Item.Struct s) = data_struct source s
+data_head source (Item.Enum e) = data_enum source e
+data_head _ _ = Err $ String.from "not a type"
+
 data_struct : &str -> &syn.ItemStruct -> Result (Vec String) String
-data_struct source s = 'done
+data_struct source s =
   vars = crate.impls.type_vars $ &s.generics
   | not has_derive (&s.attrs) = Err $ String.from "Voltaic computes the derives of a `data` with none written, so a type that derives nothing has no `data` spelling"
   | _                         =
@@ -259,11 +263,8 @@ data_struct source s = 'done
         it = u.unnamed.iter!
         loop
           Some field = it.next! else break
-          | not field.attrs.is_empty! or not inherited (&field.vis) =
-            break 'done Err $ String.from "a tuple field with an attribute or a visibility has no lifted form yet"
-          raw   = lift_type $ &field.ty
-          shown = crate.impls.rename_vars (&raw) $ &vars
-          parts.push (atom $ &shown)
+          part = tuple_field field $ &vars
+          parts.push part
         out.push (format "{shown_vis}data {name} {(parts.join " ")}")
         Ok out
       | &s.fields is Fields.Named n   =
@@ -271,17 +272,31 @@ data_struct source s = 'done
         it = n.named.iter!
         loop
           Some field = it.next! else break
-          | not field.attrs.is_empty! =
-            break 'done Err $ String.from "a field with an attribute has no lifted form yet"
-          field_vis = visibility $ &field.vis
-          Some ident = &field.ident else break 'done Err $ String.from "a named field with no name"
-          raw   = lift_type $ &field.ty
-          shown = crate.impls.rename_vars (&raw) $ &vars
-          out.push (format "  {field_vis}{ident} {(atom (&shown))}")
+          line = named_field field $ &vars
+          out.push line
         Ok out
 
+tuple_field : &syn.Field -> &[(String, String)] -> Result String String
+tuple_field field vars =
+  | not field.attrs.is_empty! or not inherited (&field.vis) = Err $ String.from "a tuple field with an attribute or a visibility has no lifted form yet"
+  | _                                                       =
+    raw   = lift_type $ &field.ty
+    shown = crate.impls.rename_vars (&raw) vars
+    Ok $ atom $ &shown
+
+named_field : &syn.Field -> &[(String, String)] -> Result String String
+named_field field vars =
+  | not field.attrs.is_empty! = Err $ String.from "a field with an attribute has no lifted form yet"
+  | _                         =
+    field_vis = visibility $ &field.vis
+    | &field.ident is Some ident =
+      raw   = lift_type $ &field.ty
+      shown = crate.impls.rename_vars (&raw) vars
+      Ok $ format "  {field_vis}{ident} {(atom (&shown))}"
+    | _                          = Err $ String.from "a named field with no name"
+
 data_enum : &str -> &syn.ItemEnum -> Result (Vec String) String
-data_enum source e = 'done
+data_enum source e =
   vars = crate.impls.type_vars $ &e.generics
   | not has_derive (&e.attrs) = Err $ String.from "Voltaic computes the derives of a `data` with none written, so a type that derives nothing has no `data` spelling"
   | _                         =
@@ -295,18 +310,22 @@ data_enum source e = 'done
       it = e.variants.iter!.enumerate!
       loop
         Some pair = it.next! else break
-        variant = pair.1
-        | not variant.attrs.is_empty! or variant.discriminant.is_some! =
-          break 'done Err $ String.from "a variant with an attribute or a discriminant has no lifted form yet"
-        lead =
-          | pair.0 == 0 = "="
-          | _           = "|"
-        fields = variant_fields (&variant.fields) $ &vars
-        out.push (format "  {lead} {variant.ident}{fields}")
+        line = enum_variant pair.0 pair.1 $ &vars
+        out.push line
       Ok out
 
+enum_variant : usize -> &syn.Variant -> &[(String, String)] -> Result String String
+enum_variant index variant vars =
+  | not variant.attrs.is_empty! or variant.discriminant.is_some! = Err $ String.from "a variant with an attribute or a discriminant has no lifted form yet"
+  | _                                                            =
+    lead =
+      | index == 0 = "="
+      | _          = "|"
+    fields = variant_fields (&variant.fields) vars
+    Ok $ format "  {lead} {variant.ident}{fields}"
+
 variant_fields : &syn.Fields -> &[(String, String)] -> Result String String
-variant_fields fields vars = 'done
+variant_fields fields vars =
   | fields is Fields.Unit      = Ok $ String.new!
   | fields is Fields.Unnamed u =
     out = String.new!
@@ -323,11 +342,17 @@ variant_fields fields vars = 'done
     it = n.named.iter!
     loop
       Some field = it.next! else break
-      Some ident = &field.ident else break 'done Err $ String.from "a named field with no name"
-      raw   = lift_type $ &field.ty
-      shown = crate.impls.rename_vars (&raw) vars
-      parts.push (format "{ident} : {shown}")
+      part = field_part field vars
+      parts.push part
     Ok $ format " {{ {(parts.join ", ")} }}"
+
+field_part : &syn.Field -> &[(String, String)] -> Result String String
+field_part field vars =
+  | &field.ident is Some ident =
+    raw   = lift_type $ &field.ty
+    shown = crate.impls.rename_vars (&raw) vars
+    Ok $ format "{ident} : {shown}"
+  | _                          = Err $ String.from "a named field with no name"
 ```
 
 `impl_type` names the type an inherent `impl` belongs to, and `lift_impl` lifts its
@@ -341,7 +366,7 @@ impl_type i =
   | _                                                                                                                              = None
 
 pub lift_impl : &str -> &Forced -> &syn.ItemImpl -> &mut Vec Hatch -> Result Members String
-lift_impl source forced i hatches = 'done
+lift_impl source forced i hatches =
   | impl_type i is Some ty =
     | not i.attrs.is_empty! or i.modifiers.defaultness.is_some! = Err $ String.from "an attributed impl has no lifted form yet"
     | _                                                         =
@@ -351,11 +376,8 @@ lift_impl source forced i hatches = 'done
       it = i.items.iter!
       loop
         Some held = it.next! else break
-        Some f = method held else break 'done Err $ String.from "an impl holding a constant, a type or a macro has no lifted form yet"
-        range = f.span!.byte_range!
-        | has_comment $ &slice source from range.start =
-          break 'done Err $ String.from "a comment between members has nowhere to go in the lifted form"
-        from = range.end
+        f    = impl_method held
+        from = past_member source from (f.span!.byte_range!)
         methods.push f
       | has_comment $ &slice source from (i.brace_token.span.close!.byte_range!.start) = Err $ String.from "a comment between members has nowhere to go in the lifted form"
       | _                                                                              =
@@ -367,9 +389,7 @@ lift_impl source forced i hatches = 'done
         each = methods.into_iter!
         loop
           Some f = each.next! else break
-          | f.modifiers.defaultness.is_some! =
-            break 'done Err $ String.from "a `default` member has no lifted form yet"
-          named = f.sig.ident.to_string!
+          named = plain_name f
           | f.sig.receiver!.is_some! and under_type =
             lines = lift_fn source forced (&as_item f) named 2 true hatches
             | not under.is_empty! = under.push String.new!
@@ -388,6 +408,21 @@ lift_impl source forced i hatches = 'done
 method : &syn.ImplItem -> Option (&syn.ImplItemFn)
 method (ImplItem.Fn f) = Some f
 method _ = None
+
+impl_method : &syn.ImplItem -> Result (&syn.ImplItemFn) String
+impl_method held =
+  | method held is Some f = Ok f
+  | _                     = Err $ String.from "an impl holding a constant, a type or a macro has no lifted form yet"
+
+plain_name : &syn.ImplItemFn -> Result String String
+plain_name f =
+  | f.modifiers.defaultness.is_some! = Err $ String.from "a `default` member has no lifted form yet"
+  | _                                = Ok $ f.sig.ident.to_string!
+
+pub past_member : &str -> usize -> std.ops.Range usize -> Result usize String
+past_member source from range =
+  | has_comment $ &slice source from range.start = Err $ String.from "a comment between members has nowhere to go in the lifted form"
+  | _                                            = Ok range.end
 
 receiver_form : Vec String -> &str -> Vec String
 receiver_form lines ty =
