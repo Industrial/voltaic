@@ -20,7 +20,7 @@ tokens : &str -> Vec Tok
 tokens text =
   chars : Vec char = text.chars!.collect!
   out : Vec Tok = Vec.new!
-  mut word = String.new!
+  word = String.new!
   word_spaced = false
   pending = false
   i = 0
@@ -127,8 +127,8 @@ render toks lo hi =
         out.push_str (&toks[close].text)
         i = close + 1
     | is_head t and starts_arg toks (i + 1) hi =
-      mut args : Vec String = Vec.new!
-      mut k = i + 1
+      args : Vec String = Vec.new!
+      k = i + 1
       loop
         | not starts_arg toks k hi =
           break
@@ -141,8 +141,8 @@ render toks lo hi =
           | _                                                    = args.push (format "{toks[k].text}{inner}{toks[close].text}")
           k = close + 1
         | toks[k].text == "&"      =
-          mut shown = "&".to_string!
-          mut at    = k + 1
+          shown = "&".to_string!
+          at    = k + 1
           | at < hi and toks[at].text.starts_with '\'' =
             shown.push_str (&toks[at].text)
             shown.push ' '
@@ -226,7 +226,7 @@ matching chars open =
 split_args : &[char] -> usize -> usize -> Vec String
 split_args chars lo hi =
   parts : Vec String = Vec.new!
-  mut current = String.new!
+  current = String.new!
   depth : i32 = 0
   i = lo
   loop
@@ -279,7 +279,7 @@ spelled text =
       break
     c = chars[i]
     | is_word_char c =
-      mut j = i
+      j = i
       loop
         | not (j < chars.len! and is_word_char chars[j]) =
           break

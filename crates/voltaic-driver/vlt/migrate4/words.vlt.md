@@ -49,7 +49,7 @@ rewrite _path text =
       line: Some $ line_at text at
       reason: "manual: a name is spelled `and` or `not`, which 4.0 reserves: rename it by hand, since the emitter writes a raw `r#not` as `r#not` and no rename keeps the Rust byte-identical".to_string!)
     | _                                      =
-      mut edits : Vec Edit = Vec.new!
+      edits : Vec Edit = Vec.new!
       collect tokens.as_slice! $ edits
       Ok (Rewritten text: (applied text edits) renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
   | _                                   = Err (Refusal line: None reason: "the file does not lex, so its operators cannot be found".to_string!)
@@ -80,7 +80,7 @@ named_word toks = 'done
 
 interpolated_word : &[StrPart] -> Option usize
 interpolated_word parts = 'done
-  mut it = parts.iter!
+  it = parts.iter!
   loop
     part = it.next!
     | part is StrPart.Interp { tokens, .. } and named_word tokens.as_slice! is Some found =

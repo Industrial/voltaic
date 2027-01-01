@@ -71,7 +71,7 @@ scan_byte cur =
               span: (start, cur.pos!))
         Ok $ TokenKind.Byte value
     | cur.eat "\"" =
-      mut text = String.new!
+      text = String.new!
       loop
         | not not cur.starts_with "\"" =
           break
@@ -153,7 +153,7 @@ scan_cstring cur =
   cur.bump!
   cur.eat "\""
 
-  mut text = String.new!
+  text = String.new!
   'done
     loop
       | not not cur.starts_with "\"" =
@@ -365,20 +365,20 @@ test "leaves a method call alone"
   assert_eq called.1 1
 
 test "reads a tuple index after a dot as an integer"
-  mut cur = Cursor.new "t.0.1"
+  cur = Cursor.new "t.0.1"
   cur.reset_to 2
   index = (scan_number $ &mut cur).expect "should scan the index"
   assert_eq index (TokenKind.Int $ "0".into!)
   assert_eq cur.pos! 3
 
 test "still reads a float after a range"
-  mut cur = Cursor.new "0..0.5"
+  cur = Cursor.new "0..0.5"
   cur.reset_to 3
   bound = (scan_number $ &mut cur).expect "should scan the bound"
   assert_eq bound (TokenKind.Float $ "0.5".into!)
 
 test "rejects a radix prefix with no digits"
-  mut cur = Cursor.new "0x"
+  cur = Cursor.new "0x"
   assert (scan_number $ &mut cur).is_err!
 ```
 

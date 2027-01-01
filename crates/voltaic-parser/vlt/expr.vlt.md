@@ -31,8 +31,8 @@ application p = 'done
       loop
         | not (not p.just_dedented! and (starts_an_argument p or opens_a_hole p or opens_a_borrow p or opens_a_list_argument p (&head))) =
           break
-        mut args = Vec.new!
-        mut labelled : Vec (usize, Ident, Span) = Vec.new!
+        args = Vec.new!
+        labelled : Vec (usize, Ident, Span) = Vec.new!
         loop
           | not (starts_an_argument p or opens_a_hole p or opens_a_borrow p or args.is_empty! and opens_a_list_argument p (&head)) =
             break
@@ -43,7 +43,7 @@ application p = 'done
           label     = argument_label p
           at_borrow = opens_a_borrow p
           borrow_at = p.peek_span!.0
-          mut arg =
+          arg =
             | at_borrow and unary_op p is Some op =
               operand = argument p
               span    = (borrow_at, operand.span!.1)
@@ -497,7 +497,7 @@ prefix p =
       | _                             = ()
     | interpolates             = ~interpolated_string (&parts) span (&mut p.units) (&mut p.labels)
     | raw.starts_with "\"\"\"" =
-      mut joined = String.new!
+      joined = String.new!
       pieces = (&parts).into_iter!
       loop
         Some part = pieces.next! else break

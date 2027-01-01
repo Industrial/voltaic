@@ -87,7 +87,7 @@ emit_application callee args indent =
         | unparen inner is Expr.MethodRef { .. } = true
         | _                                      = false
       | (missing_arity inner inner_args).is_some! or inner_is_method_ref =
-        mut flattened = inner_args.clone!
+        flattened = inner_args.clone!
         flattened.extend (args.iter!.cloned!)
         break 'done emit_application inner (&flattened) indent
 
@@ -139,7 +139,7 @@ ArityScope.enter table =
 pub(crate) ArityScope.arity_of : &str -> Option usize
 ArityScope.arity_of name = IN_SCOPE.with_borrow (table -> table.arity_of name)
 
-instance Drop ArityScope
+Drop ArityScope
   drop : &mut Self -> ()
   drop it =
     restored = std.mem.take $ &mut it.previous
@@ -395,7 +395,7 @@ emit_binary_build fields tail indent =
       run = runs[r]
       run_bits = run.1 - run.0
       run_type = voltaic_ast.unsigned_type run_bits
-      mut terms : Vec String = Vec.new!
+      terms : Vec String = Vec.new!
       little = next < fields.len! and fields[next].order == voltaic_ast.ByteOrder.Little
       loop
         | at >= run.1 or next == fields.len! =
@@ -407,7 +407,7 @@ emit_binary_build fields tail indent =
       first = run.0 / 8
       | run_bits == 8 =
         lines.push (format "__vlt_out[{first}] = {(terms[0])};")
-        mut k = 1
+        k = 1
         loop
           | k >= terms.len! =
             break
@@ -419,7 +419,7 @@ emit_binary_build fields tail indent =
           | terms.len! == 1                           = terms[0].clone!
           | _                                         =
             lines.push (format "let mut __vlt_r{r}: {run_type} = {(terms[0])};")
-            mut k = 1
+            k = 1
             loop
               | k >= terms.len! =
                 break
@@ -557,7 +557,7 @@ woven arg rest indent =
     | _                              =
       built        = ~format_template parts indent false
       mut computed = built.1.into_iter!
-      mut fills    = rest.iter!
+      fills        = rest.iter!
       out          = vec $ format "\"{built.0}\""
       it = parts.iter!
       loop

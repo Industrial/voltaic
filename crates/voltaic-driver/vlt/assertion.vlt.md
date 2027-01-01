@@ -213,7 +213,7 @@ solver is not consulted.
 ```voltaic
 pub everything : &Program -> Assertions
 everything program =
-  mut found = Assertions.default!
+  found = Assertions.default!
   it = program.items.iter!
   loop
     Some item = it.next! else break
@@ -358,7 +358,7 @@ unproved f shown span = Unresolved
 
 promised_in : &Clause -> &FnDecl -> &Predicate -> &[String] -> usize -> &mut usize -> Result Predicate String
 promised_in clause f predicate steady arity fresh = 'done
-  mut map = BTreeMap.new!
+  map = BTreeMap.new!
   it = predicate.mentions!.into_iter!
   loop
     Some mention = it.next! else break
@@ -378,8 +378,8 @@ promised_in clause f predicate steady arity fresh = 'done
 
 with_result : &Predicate -> &Expr -> usize -> usize -> &[(String, usize)] -> &[(String, String)] -> &str -> Predicate
 with_result goal exit arity fresh pure typing returned =
-  mut map = BTreeMap.new!
-  result  = placeholder arity
+  map    = BTreeMap.new!
+  result = placeholder arity
   it = goal.mentions!.into_iter!
   loop
     Some mention = it.next! else break

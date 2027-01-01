@@ -50,7 +50,7 @@ operator_rewrite _path text = 'done
     Ok parsed = voltaic_parser.parse_source_accepting_self $ &current else break 'done Err (Refusal
       line: None
       reason: "the file does not parse, so its operators cannot be found".to_string!)
-    mut program = parsed
+    program = parsed
     sites : RefCell (Vec Expr) = RefCell.new $ Vec.new!
     rewrite_program (&mut program) (Pass.Culled $ &sites)
     found = sites.into_inner!

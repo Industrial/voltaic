@@ -304,7 +304,7 @@ drawn_type query candidate name = 'done
           break 'done Some $ Ty.applied "i64" Vec.new!
 
         | source is Expr.Ident held =
-          whole = (~outside_type query candidate $ &held.text)?
+          whole = outside_type query candidate $ &held.text
           break 'done ~whole.drawn!
         break 'done None
   None

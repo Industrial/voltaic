@@ -8,7 +8,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering statement lift = Task::from_future
-instance Monad Task
+Monad Task
   pure a = Task.from_future $ core.future.ready a
 
   bind m f = f m.await

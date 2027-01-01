@@ -10,7 +10,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering closure repeated
-instance Monad Iterator
+Monad Iterator
   pure a = std.iter.once a
 
   bind m f = m.flat_map f

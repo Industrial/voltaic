@@ -137,6 +137,19 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   compiler cannot see is fallible. #513's criterion is now *no `?` the compiler supplies
   remains*. Reading a call's fallibility from its type (doc 140 §7.2) moves to 4.x (#842);
   `docs/DECLINED.md` records both.
+- **The compiler's own sources cross `headers`, `propagate_default` and `mut`** (#513,
+  #518, #523). Run over every crate's `vlt/`, `examples/` and the test corpora, except the
+  files #845 rewrites for #526: `headers` deleted 31 `instance` headers in 21 files
+  (lattice 13, emit 8, diag 5, driver 3, fmt 1, mcp 1) and 70 in 60 fixtures;
+  `propagate_default` deleted 17 supplied `?` in 11 files; `mut` deleted 496 written `mut`
+  in 138 files (lattice 140, parser 63, emit 23, fmt 16, lexer 10, ast 5, diag 4, ts 2,
+  driver 225, lsp 4, seed 2, cli 1, examples 1). `watch_command`'s `@cfg test` inherent
+  block moved under `data Dir` by hand, which moves one `#[cfg(test)]` static above the
+  struct in its Rust; every other crate's generated Rust and every golden is byte-identical.
+  `examples/binder.vlt.md` writes its blanket instance as `Display t => Describe t`. #845's
+  files still hold 3 `instance` headers, 5 supplied `?` and 133 removable `mut`, so
+  `instance` is not refused yet. The g4 seed is refreshed in the same commit, since the
+  previous blob refused the crossed `voltaic-diag`'s top-level class blocks as `VLT0148`.
 - **`voltaic semver`, `voltaic refactor` and `voltaic diff --semantic`** (#531, #534, doc
   143 §2 and §4). `semver <old> <new>` compares two directories of interface files and
   names the smallest version bump doc 143 §2.1's rule table allows — a gained effect, a

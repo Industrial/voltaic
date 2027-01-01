@@ -174,7 +174,7 @@ pub(crate) tested : &Program -> &voltaic_lattice.Query -> Option voltaic_lattice
 tested program query =
   | program.items.is_empty! = None
   | _                       =
-    mut copy = program.clone!
+    copy = program.clone!
     copy.items = (program.items.iter!.enumerate!.map (pair -> as_function pair.1 pair.0)).collect!
     found   = voltaic_lattice.walk_deep (&copy) (&query.report.known)
     outcome = voltaic_lattice.solve_with (&found.store) (&found.known)

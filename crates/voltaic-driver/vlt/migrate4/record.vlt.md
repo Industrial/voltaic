@@ -347,11 +347,11 @@ relabel_spliced text span all =
 
 moved : &str -> Span -> &[Expr] -> usize -> Option String
 moved text span all inner = 'done
-  shown   = relabel_spliced text span all
-  opened  = (text[0..span.0].rfind '\n').map_or 0 (at -> at + 1)
-  line    = text.get (opened..span.0)
-  was     = line.len! - line.trim_start!.len!
-  mut out = Vec.new!
+  shown  = relabel_spliced text span all
+  opened = (text[0..span.0].rfind '\n').map_or 0 (at -> at + 1)
+  line   = text.get (opened..span.0)
+  was    = line.len! - line.trim_start!.len!
+  out    = Vec.new!
   it = (shown.split '\n').enumerate!
   loop
     Some pair = it.next! else break

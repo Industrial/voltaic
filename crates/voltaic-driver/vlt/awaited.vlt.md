@@ -137,7 +137,7 @@ infer_async program =
         | member is ClassMember.Method f = marked f $ &mut known
     | _                           = ()
   loop
-    mut grew = false
+    grew = false
     walk = program.items.iter_mut!
     loop
       Some item = walk.next! else break

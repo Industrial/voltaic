@@ -12,7 +12,7 @@ class Shape
   area : &Self -> f64
   describe : &Self -> &'static str
 
-instance Shape Square
+Shape Square
   const SIDES : u32 = 4
 
   area it = it.side * it.side

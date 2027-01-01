@@ -94,8 +94,8 @@ escape_path path =
 
 unescape_path : &str -> Option String
 unescape_path written = 'done
-  out       = String.with_capacity $ written.len!
-  mut chars = written.chars!
+  out   = String.with_capacity $ written.len!
+  chars = written.chars!
   loop
     Some ch = chars.next! else break
     | ch != '\\' =
@@ -117,7 +117,7 @@ column, or with the wrong number of fields, each with a message naming the recor
 ```voltaic
 pub parse_map : &str -> Result SourceMap String
 parse_map text =
-  mut lines = text.lines!
+  lines     = text.lines!
   header    = lines.next!.ok_or "the map is empty"
   mut parts = header.split ' '
   | parts.next! != Some "voltaic-map" = Err $ "not a Voltaic source map: the header does not begin `voltaic-map`".to_string!

@@ -129,7 +129,7 @@ Row.from_effects every =
 A row prints as its labels joined with ` + `, and the empty row as `pure`.
 
 ```voltaic
-instance Display Row
+Display Row
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
     | it.is_empty! = write f "pure"

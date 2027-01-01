@@ -27,7 +27,7 @@ run =
   | arguments! is Some paths =
     src             = paths.0
     out             = paths.1
-    mut diagnostics = Vec.new!
+    diagnostics     = Vec.new!
     failed          = false
     written : usize = 0
     it = (walk (&src) $ &out).into_iter!
@@ -111,7 +111,7 @@ walk src out =
     into = pair.1
     at += 1
     | (std.fs.read_dir $ &from) is Ok entries =
-      mut children : Vec PathBuf = ((entries.flatten!.map (e -> e.path!)).filter (p -> p.is_dir!)).collect!
+      children : Vec PathBuf = ((entries.flatten!.map (e -> e.path!)).filter (p -> p.is_dir!)).collect!
       children.sort!
       it = children.into_iter!
       loop

@@ -96,7 +96,7 @@ pub class CacheReporter
 data Collect (std.cell.RefCell (Vec String))
 
 @cfg test
-instance CacheReporter Collect
+CacheReporter Collect
   report it label hit =
     outcome =
       | hit = "HIT"
@@ -195,7 +195,7 @@ data Dir std.path.PathBuf
       Dir dir
 
 @cfg test
-instance Drop Dir
+Drop Dir
   drop : &mut Self -> ()
   drop it =
     _dropped = (std.fs.remove_dir_all $ &it.0).ok!
@@ -357,8 +357,8 @@ escape_field text = ((text.replace "\\" "\\\\").replace "\n" "\\n").replace "\r"
 
 unescape_field : &str -> String
 unescape_field text =
-  out       = String.new!
-  mut chars = text.chars!
+  out   = String.new!
+  chars = text.chars!
   loop
     Some c = chars.next! else break
     | c != '\\' =

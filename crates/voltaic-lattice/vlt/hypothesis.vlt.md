@@ -39,11 +39,11 @@ hypotheses_known declaration at checks ensured = 'done
   it = declaration.clauses.iter!
   loop
     Some clause = it.next! else break
-    steady   = steady_in declaration clause checks
-    written  = kinds declaration clause
-    typing   = (written.iter!.filter (k -> steady.contains (&k.0))).cloned!.collect! : Vec (String, String)
-    weak     = is_checked declaration
-    mut held = Vec.new!
+    steady  = steady_in declaration clause checks
+    written = kinds declaration clause
+    typing  = (written.iter!.filter (k -> steady.contains (&k.0))).cloned!.collect! : Vec (String, String)
+    weak    = is_checked declaration
+    held    = Vec.new!
     it1 = declaration.sig.params.iter!.zip clause.patterns.iter!
     loop
       Some pair = it1.next! else break
@@ -251,7 +251,7 @@ constructed pattern source = 'done
       break 'done Some $ Predicate.compare subject Comparison.Same (Term.variable $ &name.text)
 
     | pattern is Pattern.Apply { path, args, .. } and is_constructor path =
-      mut terms = Vec.new!
+      terms = Vec.new!
       it = args.iter!.enumerate!
       loop
         Some pair = it.next! else break
@@ -559,8 +559,8 @@ assume_operand operand held steady checks =
     | vouched pattern source checks is Some p = spread p held
 
 refute condition held steady =
-  mut parts = Vec.new!
-  whole     = true
+  parts = Vec.new!
+  whole = true
   it = condition.operands.iter!
   loop
     Some operand = it.next! else break

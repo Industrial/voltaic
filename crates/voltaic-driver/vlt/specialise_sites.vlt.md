@@ -206,7 +206,7 @@ templates_of program kinded =
   loop
     Some item = it.next! else break
     | item is Item.Fn f =
-      mut bounds = Vec.new!
+      bounds = Vec.new!
       it1 = (voltaic_lattice.constructor_variables (&f.sig) kinded).into_iter!
       loop
         Some variable = it1.next! else break
@@ -381,7 +381,7 @@ place program copies =
         | _                        = None
       program.items.push item
       | name is Some held =
-        mut first = true
+        first = true
         it1 = copies.iter!
         loop
           Some pair = it1.next! else break

@@ -45,7 +45,7 @@ pub(crate) match_rows : Vec (Option Condition, Block, usize, Vec Trivia) -> usiz
 match_rows rows end =
   start = rows[0].2
   scrutinee : Option Expr = None
-  mut arms = Vec.new!
+  arms = Vec.new!
   it = rows.into_iter!
   loop
     Some row = it.next! else break

@@ -80,7 +80,7 @@ holes_of source query =
     | at >= bytes.len!                                                                                                          =
       break
     | bytes[at] == b'?' and at + 1 < bytes.len! and is_name_start bytes[at + 1] and (at == 0 or not is_name_byte bytes[at - 1]) =
-      mut end = at + 1
+      end = at + 1
       loop
         | end >= bytes.len! or not is_name_byte bytes[end] =
           break
@@ -199,10 +199,10 @@ applied : &str -> &Ty -> usize -> usize -> &Hole -> &[Named] -> Option Candidate
 applied name body tier near hole atoms =
   | body.to_string! == hole.ty = Some (Candidate text: name.to_string! tier: tier holes: 0 near: near)
   | _                          =
-    count    = 0
-    holes    = 0
-    mut text = name.to_string!
-    rest     = body.clone!
+    count = 0
+    holes = 0
+    text  = name.to_string!
+    rest  = body.clone!
     loop
       Some pair = arrow_parts $ &rest else break
       count += 1
@@ -251,7 +251,7 @@ actions source uri within =
             start: position_of source hole.span.0
             end: position_of source hole.span.1
           new_text: one.text.clone!
-        mut changes = HashMap.new!
+        changes = HashMap.new!
         changes.insert uri.clone! (vec edit)
         found.push (CodeActionOrCommand.CodeAction (CodeAction
           title: format "Fill `{hole.name}` with `{one.text}`"

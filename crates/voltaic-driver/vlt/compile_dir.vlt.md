@@ -186,7 +186,7 @@ data Dir std.path.PathBuf
       Dir dir
 
 @cfg test
-instance Drop Dir
+Drop Dir
   drop : &mut Self -> ()
   drop it =
     _dropped = (std.fs.remove_dir_all $ &it.0).ok!
@@ -233,7 +233,7 @@ compile_dir_as src out reporter included =
   store       = Store.new out
   fingerprint = Fingerprint.current!
 
-  mut compiled = Compiled.default!
+  compiled = Compiled.default!
   diagnostics = Vec.new!
 
   it = (vlt_in src).into_iter!

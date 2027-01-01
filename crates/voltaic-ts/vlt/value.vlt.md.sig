@@ -5,4 +5,4 @@ every : &[Expr] -> Result<Vec<String>, String> ! fail String + mut body + diverg
 number : &str -> Result<String, String> ! fail String + mut body @ text shared
 string : &str -> Result<String, String> ! fail String + diverge @ text shared
 quoted : &str -> String @ text shared
-hash vh1:8c20f913dd0b65ae2e35687b2556be9250218ee7102f88604da88e59593bb03c literal
+hash vh1:7684f6bf4cfef4a12e1dc2b0a467bb42c9490494e43355a706b7ca3799456269 literal

@@ -75,9 +75,9 @@ published upstream =
 attach_items : &mut Vec Item -> Vec Known -> Vec Attached
 attach_items items known =
   taken = std.mem.take items
-  mut classes = known.clone!
+  classes = known.clone!
   ahead = known
-  mut blocks : Vec Attached = Vec.new!
+  blocks : Vec Attached = Vec.new!
   scan = taken.iter!
   loop
     Some item = scan.next! else break
@@ -310,7 +310,7 @@ type_parameter : &str -> String
 type_parameter binder =
   | binder == "self" = "S".to_string!
   | _                =
-    mut chars = binder.chars!
+    chars = binder.chars!
     | chars.next! is Some first = format "{(.to_uppercase first)}{(.as_str chars)}"
     | _                         = "S".to_string!
 
@@ -469,8 +469,8 @@ class_block_problems items known =
 ```voltaic
 target_of : &str -> Span -> TypeApp
 target_of text span =
-  mut args = Vec.new!
-  head     = text
+  args = Vec.new!
+  head = text
   | text.split_once '<' is Some pair =
     head = pair.0
     it = (pair.1.trim_end_matches '>').split ','
@@ -610,7 +610,7 @@ split_receivers f =
       Some pair = it.next! else break
       clause = pair.1
       | starts.contains (&pair.0)     =
-        mut group = shell.clone!
+        group = shell.clone!
         group.span = clause.span
         | pair.0 > 0 =
           group.leading = clause.leading.clone!

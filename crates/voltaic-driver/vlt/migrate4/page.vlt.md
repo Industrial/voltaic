@@ -215,15 +215,15 @@ ledger_of path =
 
 ledger_line : &str -> Option (String, bool)
 ledger_line line =
-  mut words = line.split_whitespace!
-  name      = words.next!
+  words = line.split_whitespace!
+  name  = words.next!
   | name.starts_with '#' = None
   | _                    = Some (name.to_string!, words.next! != Some "unchanged")
 
 pub write_ledger : &Path -> &[(String, bool)] -> Result () String
 write_ledger path ran =
-  target  = ledger_path path
-  mut out = String.from "# voltaic migrate: the 4.0 rewrites that have run on this file, in order; it keeps a rerun from applying them out of order\n"
+  target = ledger_path path
+  out    = String.from "# voltaic migrate: the 4.0 rewrites that have run on this file, in order; it keeps a rerun from applying them out of order\n"
   it = ran.iter!
   loop
     Some held = it.next! else break
@@ -451,7 +451,7 @@ holes_in_line : &str -> String
 holes_in_line line =
   seen : Vec String = Vec.new!
   out = String.new!
-  mut digits = String.new!
+  digits = String.new!
   hole = false
   it = line.chars!
   loop
@@ -569,7 +569,7 @@ changed_runs was now =
     upto =
       | end == start = (end + 1).min now.len!
       | _            = end
-    mut at = from
+    at = from
     loop
       | at >= upto =
         break
@@ -586,13 +586,13 @@ changed_runs was now =
       start += 1
       ()
     | _                          =
-      mut end = start
+      end = start
       loop
         | end >= now.len! or now[end].trim!.is_empty! =
           break
         end += 1
       | (start..end).any (at -> changed[at]) =
-        mut at = start
+        at = start
         loop
           | at >= end =
             break
@@ -711,7 +711,7 @@ middle was now offset =
     | i == 0 =
       break
     i -= 1
-    mut j = m
+    j = m
     loop
       | j == 0 =
         break

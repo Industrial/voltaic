@@ -153,7 +153,7 @@ label is recorded so `check_labels` can refuse labels on a tuple constructor.
 pub(crate) labelled_record : &mut Parser -> Expr -> Result Expr ParseError
 labelled_record p head =
   start = head.span!.0
-  mut fields = Vec.new!
+  fields = Vec.new!
   base : Option (Box Expr) = None
   'done
     | p.check (&TokenKind.Newline) =

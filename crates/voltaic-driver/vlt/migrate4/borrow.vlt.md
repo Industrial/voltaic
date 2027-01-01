@@ -74,8 +74,8 @@ borrow_rewrite path text = 'done
     loop
       | found.is_empty! =
         break 'done Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
-      bare     = bare_arguments text $ found.as_slice!
-      mut kept = unborrowed path text (&bare) (&inferred.1) $ found.as_slice!
+      bare = bare_arguments text $ found.as_slice!
+      kept = unborrowed path text (&bare) (&inferred.1) $ found.as_slice!
       kept.extend (unborrowed_without_std path text (&bare) (&plain.1) $ found.as_slice!)
       | kept.is_empty! =
         break 'done Ok (Rewritten
@@ -189,7 +189,7 @@ unnumbered shown =
 
 chosen : &[(voltaic_ast.Span, voltaic_ast.Span)] -> Vec (voltaic_ast.Span, voltaic_ast.Span)
 chosen found =
-  mut sites = found.to_vec!
+  sites = found.to_vec!
   sites.sort!
   sites.dedup!
   out   = Vec.new!

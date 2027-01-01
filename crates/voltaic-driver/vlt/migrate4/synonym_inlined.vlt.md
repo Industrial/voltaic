@@ -68,7 +68,7 @@ synonym_rewrite _path text = 'done
       Some synonym = each.next! else break
       edits.push $ synonym_line text synonym.span
     edits.sort_by_key (edit -> edit.0)
-    mut current = text.to_string!
+    current = text.to_string!
     it = edits.iter!.rev!
     loop
       Some edit = it.next! else break

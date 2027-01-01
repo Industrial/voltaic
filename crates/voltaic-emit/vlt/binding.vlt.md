@@ -143,7 +143,7 @@ BindScope.enter mode = BindScope
 pub(crate) BindScope.mode : BindMode
 BindScope.mode = MODE.get!
 
-instance Drop BindScope
+Drop BindScope
   drop : &mut Self -> ()
   drop it = MODE.set it.previous
 ```
@@ -190,7 +190,7 @@ BindingScope.shadow name =
   | BindingScope.kind_of name == Some BindingKind.Lazy =
     _ = IN_SCOPE.with_borrow_mut (table -> table.kinds.remove name)
 
-instance Drop BindingScope
+Drop BindingScope
   drop : &mut Self -> ()
   drop it =
     restored = std.mem.take $ &mut it.previous
@@ -220,7 +220,7 @@ pub(crate) data BindingTable
           it.insert path kind ambiguous
       | item is Item.Module decl                            =
         | &decl.items is Some inner =
-          mut nested = prefix.to_vec!
+          nested = prefix.to_vec!
           nested.push decl.name.text.clone!
           it.gather inner (&nested) ambiguous
       | _                                                   = ()
@@ -353,7 +353,7 @@ where_order entries =
     loop
       Some i = it.next! else break
       visit (*i) (&graph) done visiting $ &mut sorted
-    mut queued = sorted.into_iter!
+    queued = sorted.into_iter!
     ((0..n).map (i ->
       | entries[i].expr is Expr.Binding _ = queued.next!.unwrap_or i
       | _                                 = i)).collect!

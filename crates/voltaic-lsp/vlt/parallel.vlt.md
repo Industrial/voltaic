@@ -59,9 +59,9 @@ actions source uri within =
     Some span = it.next! else break
     | high < span.0 or low > span.1 = ()
     | _                             =
-      at          = position_of source span.0
-      edit        = TextEdit range: (Range start: at end: at) new_text: "par ".to_string!
-      mut changes = HashMap.new!
+      at      = position_of source span.0
+      edit    = TextEdit range: (Range start: at end: at) new_text: "par ".to_string!
+      changes = HashMap.new!
       changes.insert uri.clone! (vec edit)
       out.push (CodeActionOrCommand.CodeAction (CodeAction
         title: "Run in parallel with `par` (may run faster for large inputs)".to_string!

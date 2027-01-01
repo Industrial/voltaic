@@ -15,11 +15,11 @@ data Keyed
 class Bifunctor p
   bimap : (a -> b) -> (c -> d) -> p a c -> p b d
 
-instance Bifunctor Result
+Bifunctor Result
   bimap f _g (Ok a)  = Ok $ f a
   bimap _f g (Err e) = Err $ g e
 
-instance Bifunctor (Keyed k)
+Bifunctor (Keyed k)
   bimap f _g (Found a)    = Found $ f a
   bimap _f g (Missing c)  = Missing $ g c
   bimap _f _g (Pending k) = Pending k

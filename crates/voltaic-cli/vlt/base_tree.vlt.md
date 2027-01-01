@@ -30,7 +30,7 @@ repository_root path =
     | path.is_dir! = path.to_path_buf!
     | _            = path.parent!.map_or (PathBuf.from ".") (p -> p.to_path_buf!)
   dir = start.canonicalize!.map_err (e -> format "error: cannot read {(start.display!)}: {e}")
-  top = (~git (&dir) $ &["rev-parse", "--show-toplevel"])?
+  top = git (&dir) $ &["rev-parse", "--show-toplevel"]
   Ok $ PathBuf.from $ top.trim!
 ```
 
@@ -48,7 +48,7 @@ checkout_base root purpose revision paths =
   | scratch.exists! = (std.fs.remove_dir_all $ &scratch).map_err (e -> format "error: cannot clear {(scratch.display!)}: {e}")
 
   ((std.fs.create_dir_all $ &scratch).map_err (e -> format "error: cannot create {(scratch.display!)}: {e}"))?
-  listed = (~git root $ &["ls-tree", "-r", "--name-only", revision])?
+  listed = git root $ &["ls-tree", "-r", "--name-only", revision]
   present : Vec (&str) = (listed.lines!.filter (line -> paths.iter!.any (p -> *line == p.as_str! or line.starts_with (&format "{p}/")))).collect!
   | present.is_empty! = Ok scratch
   | _                 =

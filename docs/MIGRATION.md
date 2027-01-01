@@ -1251,8 +1251,14 @@ the borrow pass returns the binders it lends `&mut`, and the inference reads the
 chose this over having #518 repeat #514's reasoning, and over leaving the `mut` written
 ([doc 141 §4.2](<140 - 141 - What Is Implicit.md#42-the-lowering>)).
 
-A written `mut` on a binding is still accepted after batch 10 (#518): the compiler's own
-crates keep about 890 lines with `mut`, where inference without the std signatures misses one.
+A written `mut` on a binding is still accepted after batch 10 (#518), and by the owner's
+ruling of 2027-01-01 it stays legal where the inference cannot prove it: a migrated file is
+done when no `mut` the compiler infers is written. The crossing of 2027-01-01 deleted 496 in
+the compiler's crates and examples (lattice 140, parser 63, emit 23, fmt 16, lexer 10, ast
+5, diag 4, ts 2; driver 225, lsp 4, seed 2, cli 1; examples 1), outside the files #845 was
+rewriting. The `mut x =` left are ones the inference cannot see: a field type from another
+file (a sidecar publishes a field's name, not its type), a free function from another file,
+and a `std` call outside the tables (#518's follow-up).
 
 Fixtures: `crates/voltaic-cli/tests/migrate4/mut/written.vlt.md` and its `.migrated.vlt.md`.
 
@@ -1329,7 +1335,8 @@ of 2027-01-01 on #513 (doc 140 §7.8):
   its type, doc 140 §7.2, moves to 4.x (#842).
 
 Only a `?` the compiler supplies is an error, so a migrated file is done when none is left.
-In the compiler's own crates that was 31 of 371 at the 2027-01-01 census.
+In the compiler's own crates that was 31 of 371 at the 2027-01-01 census; the crossing of
+the same day deleted 17 in 11 files, and the rest sit in the files #845 was rewriting.
 
 Fixtures: `crates/voltaic-cli/tests/migrate4/propagate/calls.vlt.md`,
 `propagate_default/armed.vlt.md` and `propagate_default/supplied.vlt.md`, each beside its
@@ -1477,7 +1484,15 @@ moves under its type, which writes its `impl` after the type; a move that would 
 Rust's items is refused as manual, `keeps the impl order` (#698).
 
 `instance` is still accepted after batch 10: #527 retires it last, by doc 138's batch row,
-once the manual shapes above have a rewrite. Until the owner's ruling of 2027-01-01 a
+once the manual shapes above have a rewrite. The crossing of 2027-01-01 deleted 31 headers
+in the compiler's crates (27 in lattice, emit, diag and fmt; 4 in driver and mcp), moved
+`watch_command`'s `@cfg test` inherent block under `data Dir` by hand, wrote
+`examples/binder.vlt.md`'s blanket instance as `Display t => Describe t` (#782), and deleted
+70 headers from 60 test fixtures. No code `instance` is left in the compiler's sources
+outside #845's files, which hold three `instance Drop` headers; what the corpora keep is a
+migrator input, a `ui/` case, or a shape `headers` refuses.
+
+Until the owner's ruling of 2027-01-01 a
 top-level class block for a type this file declares was `VLT0148`; the code now names an
 attributed block of a class this file declares written under its type, whose attribute the
 `impl` would not carry.

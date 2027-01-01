@@ -61,7 +61,7 @@ column_targets heads =
     | heads[at].is_none! =
       at = at.saturating_add 1
     | _                  =
-      mut end = at
+      end = at
       loop
         | end < heads.len! and heads[end].is_some! =
           end = end.saturating_add 1
@@ -71,7 +71,7 @@ column_targets heads =
       widest             = widths.iter!.copied!.max!.unwrap_or 0
       narrowest          = widths.iter!.copied!.min!.unwrap_or 0
       | widest - narrowest <= 12 =
-        mut j = at
+        j = at
         loop
           | j >= end =
             break
@@ -258,7 +258,7 @@ case_text scrutinee arms indent source =
     head =
       | wildcard = String.from "_"
       | _        =
-        mut operands = vec (ConditionOperand.Pattern pattern: arm.pattern.clone! source: scrutinee.clone!)
+        operands = vec (ConditionOperand.Pattern pattern: arm.pattern.clone! source: scrutinee.clone!)
         | &arm.r#guard is Some held = operands.extend (held.operands.iter!.cloned!)
         condition_text (&Condition operands: operands) indent source
     body =
@@ -455,7 +455,7 @@ operand_span (ConditionOperand.Pattern { pattern, source }) = (source.span!.0, p
 
 pub(crate) ladder_text : &Expr -> usize -> &str -> String
 ladder_text expr indent source =
-  mut rows : Vec (String, Option String) = Vec.new!
+  rows : Vec (String, Option String) = Vec.new!
   ladder_rows expr indent source $ rows
   aligned_rows $ rows
 

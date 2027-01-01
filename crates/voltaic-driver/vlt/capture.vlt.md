@@ -73,7 +73,7 @@ borrowed_captures body borrowed =
     at += 1
     | at > 1 =
       mentions = RefCell.new $ Vec.new!
-      mut row  = stmt.expr.clone!
+      row      = stmt.expr.clone!
       crate.visit.rewrite_expr (&mut row) (Pass.Binders $ &mentions)
       named = RefCell.new $ Vec.new!
       crate.visit.rewrite_expr (&mut row) (Pass.Mentions $ &named)
@@ -145,7 +145,7 @@ escaping_closures program =
   loop
     Some call = every.next! else break
     | &call is Expr.Call { callee, args, .. } =
-      mut at = 0
+      at = 0
       loop
         | at >= args.len!         =
           break

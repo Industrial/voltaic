@@ -185,9 +185,9 @@ pub(crate) binds : &str -> bool
 binds name = name.chars!.next!.is_some_and (c -> c.is_lowercase! or c == '_')
 
 test "the index walk and the provenance walk are the same length"
-  mut s = Store.new!
-  root  = s.require (crate.constraint.Obligation.Unify left: (crate.ty.Ty.named "u64") right: (crate.ty.Ty.named "u64")) (0, 3) crate.reason.Reason.LiteralKind
-  leaf  = s.require_from root (crate.constraint.Obligation.Unify left: (crate.ty.Ty.named "u64") right: (crate.ty.Ty.named "u64")) (9, 12) crate.reason.Reason.ReturnPosition
+  s    = Store.new!
+  root = s.require (crate.constraint.Obligation.Unify left: (crate.ty.Ty.named "u64") right: (crate.ty.Ty.named "u64")) (0, 3) crate.reason.Reason.LiteralKind
+  leaf = s.require_from root (crate.constraint.Obligation.Unify left: (crate.ty.Ty.named "u64") right: (crate.ty.Ty.named "u64")) (9, 12) crate.reason.Reason.ReturnPosition
   assert_eq (s.chain_indices leaf).len! (s.chain leaf).len!
   assert_eq (s.chain_indices leaf) (vec leaf root)
 
@@ -196,14 +196,14 @@ test "the index walk of an unknown index is empty"
   assert $ (s.chain_indices 7).is_empty!
 
 test "a fresh store is empty and hands out variables from zero"
-  mut s = Store.new!
+  s = Store.new!
   assert $ s.is_empty!
   assert_eq s.fresh! (Variable.new 0)
   assert_eq s.fresh! (Variable.new 1)
   assert_eq s.variables! 2
 
 test "pushing returns the index the constraint landed at"
-  mut s  = Store.new!
+  s      = Store.new!
   first  = s.require (Obligation.Unify left: (Ty.named "u64") right: (Ty.named "u64")) (0, 3) Reason.LiteralKind
   second = s.require (Obligation.Unify left: (Ty.named "bool") right: (Ty.named "bool")) (4, 8) Reason.GuardCondition
   assert_eq first 0
@@ -211,7 +211,7 @@ test "pushing returns the index the constraint landed at"
   assert_eq s.len! 2
 
 test "every constraint in the store carries a span and a reason"
-  mut s = Store.new!
+  s = Store.new!
   s.require (Obligation.Unify left: (Ty.named "u64") right: (Ty.named "u64")) (0, 3) Reason.LiteralKind
   s.require (Obligation.Member
     recv: Ty.named "Cursor"
@@ -225,7 +225,7 @@ test "every constraint in the store carries a span and a reason"
     assert (not c.provenance.reason.label!.is_empty!) "{c | ?} has no reason"
 
 test "a derived constraint's chain walks back to the root"
-  mut s  = Store.new!
+  s      = Store.new!
   root   = s.require (Obligation.Unify left: (Ty.named "u64") right: (Ty.named "u64")) (0, 3) Reason.LiteralKind
   middle = s.require_from root (Obligation.Unify left: (Ty.named "u64") right: (Ty.named "u64")) (4, 7) Reason.EquationBody
   leaf   = s.require_from middle (Obligation.Unify left: (Ty.named "u64") right: (Ty.named "u64")) (8, 11) Reason.ReturnPosition
@@ -235,12 +235,12 @@ test "a derived constraint's chain walks back to the root"
   assert_eq walked[2].reason Reason.LiteralKind
 
 test "a root constraint's chain is one long"
-  mut s = Store.new!
-  root  = s.require (Obligation.Unify left: (Ty.named "u64") right: (Ty.named "u64")) (0, 3) Reason.LiteralKind
+  s    = Store.new!
+  root = s.require (Obligation.Unify left: (Ty.named "u64") right: (Ty.named "u64")) (0, 3) Reason.LiteralKind
   assert_eq (s.chain root).len! 1
 
 test "a bound name is recorded with the type it was given and where it is visible"
-  mut s = Store.new!
+  s = Store.new!
   s.bind "n" (4, 5) (Ty.named "u64") crate.query.Site.Matched (4, 20)
   assert_eq (s.locals!.len!) 1
   assert_eq (s.locals![0].ty) (Ty.named "u64")
@@ -248,7 +248,7 @@ test "a bound name is recorded with the type it was given and where it is visibl
   assert $ not s.locals![0].written
 
 test "a fresh hole uses the next variable"
-  mut s = Store.new!
+  s = Store.new!
   assert_eq s.fresh_hole! (Ty.hole $ Variable.new 0)
   assert_eq s.variables! 1
 ```

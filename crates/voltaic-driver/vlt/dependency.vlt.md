@@ -235,7 +235,7 @@ dependency_table section = 'done
 members_in : &Path -> &str -> Vec String
 members_in dir line =
   found : Vec String = Vec.new!
-  mut it = line.split '"'
+  it = line.split '"'
   _ = it.next!
   loop
     Some member = it.next! else break
@@ -276,7 +276,7 @@ appear in the program's text are taken from it.
 ```voltaic
 pub dependency_signatures : &Program -> &Path -> Declarations
 dependency_signatures program from =
-  mut known = Declarations.empty!
+  known = Declarations.empty!
   | lock_root from is Some root =
     | (std.fs.read_to_string $ root.join "Cargo.lock") is Ok lock =
       packages           = locked_packages $ &lock
@@ -375,8 +375,8 @@ wanted : &str -> &std.collections.BTreeSet String -> bool
 wanted name words =
   | name.split_once '.' is Some field = words.contains field.1
   | _                                 =
-    mut parts = name.rsplit "::"
-    last      = parts.next!.unwrap_or name
+    parts = name.rsplit "::"
+    last  = parts.next!.unwrap_or name
     | not words.contains last = false
     | _                       = parts.next!.is_none_or (before -> words.contains before)
 
@@ -527,8 +527,8 @@ one_import written alias =
 
 pub local_text : &str -> &[(String, String)] -> String
 local_text text imports =
-  out      = String.new!
-  mut word = String.new!
+  out  = String.new!
+  word = String.new!
   it = text.chars!
   loop
     Some c = it.next! else break

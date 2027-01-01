@@ -135,7 +135,7 @@ pub data Rewrites
         | &role is Role.Template classes = classes.len!
         | &role is Role.Member _         = 1
       | (it.site_all id.span).filter (f -> f.len! >= wanted) is Some found =
-        mut constructors = Vec.new!
+        constructors = Vec.new!
         each = found.iter!.take wanted
         loop
           Some slot = each.next! else break
@@ -426,9 +426,9 @@ specialise program store outcome published oracles =
   | _                   =
     pristine = program.clone!
     ordinary program kinded.as_slice! $ &plan
-    finished  = plan.finish!
-    mut open  = finished.0
-    mut queue = Vec.new!
+    finished = plan.finish!
+    mut open = finished.0
+    queue    = Vec.new!
     it = finished.1.into_iter!
     loop
       Some pair = it.next! else break
@@ -466,7 +466,7 @@ specialise program store outcome published oracles =
               related: Vec.new!)
             ()
           | _                                                                               =
-            mut copy = copied template $ chosen.as_slice!
+            copy = copied template $ chosen.as_slice!
             fixed : Vec (String, String) = (chosen.iter!.map (o -> (o.r#class.clone!, o.constructor.clone!))).collect!
             inner = Rewrites.new named.clone! members.clone! oracles declared.clone! (sites_for (&pristine) template (&copy) published $ everywhere.as_slice!) (Some (template.name.clone!, fixed))
             inner.shadow (crate.scope.bound_in_fn $ &mut copy)

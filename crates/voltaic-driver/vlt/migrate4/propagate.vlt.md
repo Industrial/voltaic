@@ -107,8 +107,8 @@ gap_after head =
 
 first_code : &str -> usize
 first_code text = 'done
-  at     = 0
-  mut it = text.split_inclusive '\n'
+  at = 0
+  it = text.split_inclusive '\n'
   loop
     Some line = it.next! else break 'done 0
     | not line.trim!.is_empty! and not line.trim_start!.starts_with "--" =
@@ -119,7 +119,7 @@ first_undocumented : &str -> usize
 first_undocumented text = 'done
   at     = 0
   before = ""
-  mut it = text.split_inclusive '\n'
+  it     = text.split_inclusive '\n'
   loop
     Some line = it.next! else break 'done first_code text
     | not line.trim!.is_empty! and not line.trim_start!.starts_with "--" and before.trim!.is_empty! and at > 0 =
@@ -176,7 +176,7 @@ brackets that held its operand and then without.
 ```voltaic
 marked : &Path -> &str -> &[(usize, usize)] -> &(String, String) -> String
 marked path text sites was =
-  mut order = sites.to_vec!
+  order = sites.to_vec!
   order.sort!
   order.reverse!
   all = text.to_string!

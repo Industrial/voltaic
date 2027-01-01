@@ -93,20 +93,20 @@ pub(crate) Cursor.new : &'a str -> Self
 Cursor.new src = Cursor src: src pos: 0
 
 test "eat matches only an exact prefix"
-  mut c = Cursor.new "...x"
+  c = Cursor.new "...x"
   assert $ not c.eat "..="
   assert $ c.eat "..."
   assert_eq c.peek! (Some 'x')
 
 test "eat while returns the consumed span"
-  mut c = Cursor.new "abc123"
-  span  = c.eat_while (ch -> ch.is_ascii_alphabetic!)
+  c    = Cursor.new "abc123"
+  span = c.eat_while (ch -> ch.is_ascii_alphabetic!)
   assert_eq span (0, 3)
   assert_eq (c.slice span) "abc"
 
 test "mark and reset restore the position"
-  mut c = Cursor.new "a\nb"
-  mark  = c.mark!
+  c    = Cursor.new "a\nb"
+  mark = c.mark!
   c.bump!
   c.bump!
   assert_eq c.pos! 2
@@ -114,7 +114,7 @@ test "mark and reset restore the position"
   assert_eq c.pos! 0
 
 test "bump advances by the encoded width"
-  mut c = Cursor.new "é x"
+  c = Cursor.new "é x"
   assert_eq c.bump! (Some 'é')
   assert_eq c.pos! 2
 ```

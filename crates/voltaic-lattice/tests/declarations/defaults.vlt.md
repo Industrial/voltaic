@@ -18,7 +18,7 @@ class Shape
   describe : &Self -> &'static str
   describe it = "a shape"
 
-instance Shape Square
+Shape Square
   const SIDES : u32 = 4
 
   area : &Self -> f64

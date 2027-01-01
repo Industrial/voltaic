@@ -153,12 +153,12 @@ interface_macros items from =
     | item is Item.Import i =
       | is_marked $ &i.leading                             = ()
       | crate.resolve.import_crate (&i.path) is Some named =
-        mut paths : Vec PathBuf = Vec.new!
+        paths : Vec PathBuf = Vec.new!
         | named == "crate" =
           | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut paths
         | _                =
           paths = crate.packages.crate_interfaces from $ &named
-        mut published : Vec String = Vec.new!
+        published : Vec String = Vec.new!
         each = paths.iter!
         loop
           Some path = each.next! else break

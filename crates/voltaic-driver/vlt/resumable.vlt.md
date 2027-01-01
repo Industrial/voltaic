@@ -272,7 +272,7 @@ pub(crate) data Machine
           span: stmt.span)
         target = it.open_state fields stmt.span Vec.new!
         it.await_at target
-        mut body = vec $ crate.suspend.answer_row stmt
+        body = vec $ crate.suspend.answer_row stmt
         body.extend (it.segment rest after next)
         it.fill target body
         out.push (row (it.transition (&it.goto target None) stmt.span) stmt)
@@ -293,7 +293,7 @@ pub(crate) data Machine
         | join == Next.Finish and not rows.iter!.any (r -> r.condition.is_none!) =
           it.refuse Code.ResumableShape "a ladder ending a resumable `do` binds in a row, so every row must give the block's value, and this one has no `| _ =` row".to_string! (*span) ""
           break 'done out
-        mut arms : Vec Guard = Vec.new!
+        arms : Vec Guard = Vec.new!
         each = rows.iter!
         loop
           Some r = each.next! else break
@@ -355,7 +355,7 @@ pub(crate) data Machine
         mut inside = fields.clone!
         inside.push (Field is_mut: false name: binder.text.clone! ty: (Some $ element.clone!) span: binder.span)
         again = it.goto head (Some $ index.clone!)
-        mut looped = vec $ row (Expr.Binding $ Box.new (Binding
+        looped = vec $ row (Expr.Binding $ Box.new (Binding
           pattern: Pattern.Binding $ binder.clone!
           ty: None
           value: Expr.Index
@@ -380,7 +380,7 @@ pub(crate) data Machine
           then_block: Block stmts: looped span: body.span
           r#otherwise: Some (Block stmts: (vec $ row (it.transition (&after) (*span)) stmt) span: (*span))
           span: *span) stmt)
-        mut entry = Vec.new!
+        entry = Vec.new!
         each = fields.iter!
         loop
           Some f = each.next! else break

@@ -59,8 +59,8 @@ number text =
 string : &str -> Result String String
 string text = 'done
   | (text.strip_prefix '"').and_then (rest -> rest.strip_suffix '"') is Some inner =
-    mut out = String.new!
-    mut it  = inner.chars!
+    out    = String.new!
+    mut it = inner.chars!
     loop
       Some c = it.next! else break
       | c != '\\' = out.push c

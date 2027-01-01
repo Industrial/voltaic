@@ -19,7 +19,7 @@ pub(crate) CASE_TYPED : &str = "a typed `case` arm that also has a guard (docs/M
 
 pub(crate) value_ifs : &str -> String
 value_ifs source =
-  mut lines : Vec String = ((source.split '\n').map (l -> l.to_string!)).collect!
+  lines : Vec String = ((source.split '\n').map (l -> l.to_string!)).collect!
   at = lines.len!
   loop
     | at == 0 =
@@ -35,7 +35,7 @@ value_ifs source =
 ```voltaic
 pub(crate) case_ladders : &str -> &mut Vec (usize, String) -> String
 case_ladders source refused =
-  mut lines : Vec String = ((source.split '\n').map (l -> l.to_string!)).collect!
+  lines : Vec String = ((source.split '\n').map (l -> l.to_string!)).collect!
   at = lines.len!
   loop
     | at == 0 =
@@ -59,7 +59,7 @@ lines, and one inside an expression.
 if_refusals : &str -> Vec (usize, String)
 if_refusals source =
   lines : Vec (&str) = (source.split '\n').collect!
-  mut found = Vec.new!
+  found = Vec.new!
   i = 0
   loop
     | not (i < lines.len!) =
@@ -592,29 +592,29 @@ test "an if named in a string or a comment is not refused"
   assert $ (refusals "f n =\n  say \"a (if b)\" -- say (if c)\n").is_empty!
 
 test "a statement case becomes rows where the case stood"
-  mut refused = Vec.new!
+  refused = Vec.new!
   assert_eq (case_ladders "f s =\n  case s of\n    Some x -> x\n\n    None -> 0\n" $ &mut refused) "f s =\n  | s is Some x = x\n  | s is None = 0\n"
   assert $ refused.is_empty!
 
 test "a case in a binding keeps the binding and its rows stay put"
-  mut refused = Vec.new!
+  refused = Vec.new!
   assert_eq (case_ladders "f s =\n  n = case s.get 0 of\n    Some x | *x > 1 -> *x\n    _ ->\n      0\n  n\n" $ &mut refused) "f s =\n  n =\n    | s.get 0 is Some x && *x > 1 = *x\n    | _ =\n      0\n  n\n"
 
 test "a scrutinee with an operator and a guard with an or are bracketed"
-  mut refused = Vec.new!
+  refused = Vec.new!
   assert_eq (case_ladders "  x = case a && b of\n    true | c || d -> 1\n    _ -> 0\n" $ &mut refused) "  x =\n    | (a && b) is true && (c || d) = 1\n    | _ = 0\n"
 
 test "a statement case next to a ladder is separated from it by a blank line"
-  mut refused = Vec.new!
+  refused = Vec.new!
   assert_eq (case_ladders "f s =\n  | s.is_none () =\n    say 0\n  case s of\n    Some x -> say x\n    None -> ()\n  | true =\n    say 1\n" $ &mut refused) "f s =\n  | s.is_none () =\n    say 0\n\n  | s is Some x = say x\n  | s is None = ()\n\n  | true =\n    say 1\n"
 
 test "a typed arm binds its name with the type as the row's first line"
-  mut refused = Vec.new!
+  refused = Vec.new!
   assert_eq (case_ladders "f r =\n  case r of\n    Ok v -> v\n    Err e : String -> e.len ()\n" $ &mut refused) "f r =\n  | r is Ok v = v\n  | r is Err e =\n    e : String = e\n    e.len ()\n"
 
 test "a case the migration cannot spell is left and refused at its line"
-  mut refused = Vec.new!
-  source      = "f t =\n  case t of\n    (a, b) -> a + b\n  x = case t of\n  Some y -> y\n"
+  refused = Vec.new!
+  source  = "f t =\n  case t of\n    (a, b) -> a + b\n  x = case t of\n  Some y -> y\n"
   assert_eq (case_ladders source $ &mut refused) source
   assert_eq refused.len! 2
   assert_eq refused[0].0 4
@@ -623,6 +623,6 @@ test "a case the migration cannot spell is left and refused at its line"
   assert_eq refused[1].1.as_str! CASE_LONE
 
 test "a nested case is respelled inside its arm"
-  mut refused = Vec.new!
+  refused = Vec.new!
   assert_eq (case_ladders "f a b =\n  case a of\n    Some x ->\n      case b of\n        Some y -> x + y\n        None -> x\n    None -> 0\n" $ &mut refused) "f a b =\n  | a is Some x =\n    | b is Some y = x + y\n    | b is None = x\n  | a is None = 0\n"
 ```

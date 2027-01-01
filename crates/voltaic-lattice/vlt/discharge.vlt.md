@@ -35,7 +35,7 @@ pub data Discharge
 
   pub applied : &Self -> &Row -> Row
   applied subject =
-    mut kept = Vec.new!
+    kept = Vec.new!
     each = subject.effects!.into_iter!
     loop
       Some e = each.next! else break

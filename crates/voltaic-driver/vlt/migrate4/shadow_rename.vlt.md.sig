@@ -17,7 +17,7 @@ line_of : &[usize] -> usize -> usize @ starts shared, offset shared
 assigning_bindings : &str -> usize @ text shared
 SHADOW_RENAME : Rewrite
 INNER_SHADOW_RENAME : Rewrite
-hash vh1:39d467aee4de6987627beaa906edd03d4badd228c54e92ce0ab449d69fd6eaba SHADOW_RENAME
+hash vh1:00b3257d602292b554fab3266aaf71e8736b50b821325d465f8a7506966d00d7 SHADOW_RENAME
 hash vh1:98b6431097029acd7b45b7eb493d68bbcaff0af67e2913106cb6f738e144dc6a INNER_SHADOW_RENAME
 hash vh1:9ecba56ecce284dfa7ba431d419fe40e32d1ea148866341f70489aff9a662ad3 shadow_rename
 hash vh1:342ba2a1cc0461fd92ebc0ea1d150284a4fc8835bcb8e254a73b2ca674acf51d inner_rename

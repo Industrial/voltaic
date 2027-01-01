@@ -131,7 +131,7 @@ dotted_in items modules types file legacy detect =
       | &mut m.items is Some nested = out.extend (dotted_in nested modules types file legacy detect)
       ()
     | _                     =
-      mut values = file.values.clone!
+      values = file.values.clone!
       | item is Item.Fn f and f.member and crate.scope.receives f =
         values.push (String.from "it")
         values.extend (file.fields.iter!.cloned!)

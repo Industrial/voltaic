@@ -56,7 +56,7 @@ kept_deletions path lines found was =
     it = found.iter!
     loop
       Some line = it.next! else break
-      mut trial = kept.clone!
+      trial = kept.clone!
       trial.push (*line)
       | tail_built path (&without lines trial.as_slice!) == Some was.clone! =
         kept = trial
@@ -108,8 +108,8 @@ tail_candidates lines =
 
 closes_block : &[&str] -> usize -> bool
 closes_block lines at = 'done
-  depth  = tail_indent_of lines[at]
-  mut it = lines.iter!.skip (at + 1)
+  depth = tail_indent_of lines[at]
+  it    = lines.iter!.skip (at + 1)
   loop
     Some line = it.next! else break 'done true
     trimmed = line.trim!

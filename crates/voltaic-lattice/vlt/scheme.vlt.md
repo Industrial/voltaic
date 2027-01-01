@@ -57,7 +57,7 @@ instantiate scheme store = (instantiate_with scheme store).0
 
 pub instantiate_with : &Scheme -> &mut Store -> (Ty, Substitution)
 instantiate_with scheme store =
-  mut fresh = Substitution.new!
+  fresh = Substitution.new!
   it = scheme.quantified.iter!
   loop
     Some v = it.next! else break
@@ -84,33 +84,33 @@ test "a hole bound in the enclosing scope is not quantified"
   assert_eq s.quantified (vec $ Variable.new 1)
 
 test "instantiating a monomorphic scheme changes nothing"
-  mut store = Store.new!
-  s         = Scheme.monomorphic $ Ty.named "u64"
+  store = Store.new!
+  s     = Scheme.monomorphic $ Ty.named "u64"
   assert_eq (instantiate (&s) $ &mut store) (Ty.named "u64")
 
 test "instantiating a polymorphic scheme hands out fresh holes"
-  mut store = Store.new!
-  s         = generalise (&Ty.arrow (Ty.hole $ Variable.new 0) (Ty.hole $ Variable.new 0)) $ &Vec.new!
-  first     = instantiate (&s) $ &mut store
-  second    = instantiate (&s) $ &mut store
+  store  = Store.new!
+  s      = generalise (&Ty.arrow (Ty.hole $ Variable.new 0) (Ty.hole $ Variable.new 0)) $ &Vec.new!
+  first  = instantiate (&s) $ &mut store
+  second = instantiate (&s) $ &mut store
   assert (first != second) "{first} and {second} should not share a hole"
   assert_eq first.to_string! "?0 -> ?0"
   assert_eq second.to_string! "?1 -> ?1"
 
 test "instantiation keeps a repeated variable repeated"
-  mut store = Store.new!
-  s         = generalise (&Ty.applied "Pair" (vec (Ty.hole $ Variable.new 0) (Ty.hole $ Variable.new 0))) $ &Vec.new!
-  made      = instantiate (&s) $ &mut store
+  store = Store.new!
+  s     = generalise (&Ty.applied "Pair" (vec (Ty.hole $ Variable.new 0) (Ty.hole $ Variable.new 0))) $ &Vec.new!
+  made  = instantiate (&s) $ &mut store
   assert_eq (made.holes!.len!) 1
 
 test "a fresh hole that collides with a quantified variable is the identity"
-  mut store = Store.new!
-  s         = generalise (&Ty.hole (Variable.new 0)) $ &Vec.new!
-  made      = instantiate (&s) $ &mut store
+  store = Store.new!
+  s     = generalise (&Ty.hole (Variable.new 0)) $ &Vec.new!
+  made  = instantiate (&s) $ &mut store
   assert_eq made (Ty.hole $ Variable.new 0)
 
 test "a substitution binding a hole to itself resolves rather than diverging"
-  mut subst = Substitution.new!
+  subst = Substitution.new!
   subst.bind (Variable.new 0) (Ty.hole $ Variable.new 0)
   assert_eq (subst.resolve (&Ty.hole (Variable.new 0))) (Ty.hole $ Variable.new 0)
 ```
@@ -155,7 +155,7 @@ generic_schemes generic store =
   loop
     Some held = it.next! else break
     | crate.generate.signature_type (&held.1) None is Some written =
-      mut variables = Vec.new!
+      variables = Vec.new!
       it1 = (crate.annotation.type_variables $ &held.1).into_iter!
       loop
         Some name = it1.next! else break
@@ -193,14 +193,14 @@ quantified t variables store = 'done
 
       | variables.iter!.any (v -> mentions name $ &v.0) =
         break 'done ~store.fresh_hole!
-    mut inner = Vec.new!
+    inner = Vec.new!
     it = args.iter!
     loop
       Some a = it.next! else break
       inner.push (quantified a variables store)
     Ty.applied name inner
   | t is Ty.Apply { head, args, .. } =
-    mut inner = Vec.new!
+    inner = Vec.new!
     it = args.iter!
     loop
       Some a = it.next! else break
@@ -213,7 +213,7 @@ wrapped t variables store =
   | t is Ty.Con { name, args, .. } =
     | args.is_empty! = quantified t variables store
     | _              =
-      mut inner = Vec.new!
+      inner = Vec.new!
       it = args.iter!
       loop
         Some a = it.next! else break
@@ -277,7 +277,7 @@ member_call at scheme receiver args known subst depth = 'done
   | depth > 3 = None
   | _         =
     made   = copied scheme at depth
-    parts  = (~peeled (&made) $ args.len!)?
+    parts  = peeled (&made) $ args.len!
     local  = Substitution.new!
     opened = 0
     | (crate.unify.unify (&unprojected (&parts.0) at depth (&mut opened)) (&stripped receiver) (&mut local)).is_err! = None
@@ -313,7 +313,7 @@ unprojected t at depth opened =
     Ty.hole $ numbered at depth index
   | _                                                                                         =
     | t is Ty.Con { name, args, .. } =
-      mut inner = Vec.new!
+      inner = Vec.new!
       it = args.iter!
       loop
         Some a = it.next! else break
@@ -328,8 +328,8 @@ numbered at depth index =
 
 letter_of : &str -> Option u32
 letter_of name =
-  mut letters = name.chars!
-  first       = letters.next!
+  letters = name.chars!
+  first   = letters.next!
   | letters.next!.is_some! or not first.is_ascii_lowercase! = None
   | _                                                       = Some $ u32.from first - u32.from 'a'
 
@@ -368,7 +368,7 @@ projected t at known subst local depth =
     | name == POINTEE and args.len! == 1    = ~pointee $ &projected (&args[0]) at known subst local depth
     | name == INTO_ITER and args.len! == 1  = ~into_iter_of (&projected (&subst.resolve (&local.resolve (&args[0]))) at known subst local depth) known
     | _                                     =
-      mut mapped = Vec.new!
+      mapped = Vec.new!
       it = args.iter!
       loop
         Some a = it.next! else break
@@ -379,7 +379,7 @@ projected t at known subst local depth =
 item_of : &Ty -> usize -> &crate.declarations.Declarations -> &Substitution -> usize -> Option Ty
 item_of t at known subst depth =
   under = stripped t
-  owner = (crate.driver.owner_of $ &under)?
+  owner = crate.driver.owner_of $ &under
   supplied =
     | &under is Ty.Con { args, .. } = args.clone!
     | _                             = Vec.new!
@@ -394,7 +394,7 @@ into_iter_of : &Ty -> &crate.declarations.Declarations -> Option Ty
 into_iter_of t known =
   | t is Ty.Con { name, .. } and (name == "&" or name == "&mut") = None
   | _                                                            =
-    owner = (crate.driver.owner_of t)?
+    owner = crate.driver.owner_of t
     supplied =
       | t is Ty.Con { args, .. } = args.clone!
       | _                        = Vec.new!

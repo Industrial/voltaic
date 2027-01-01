@@ -195,7 +195,7 @@ test "reports an unmapped line against the generated file"
   assert_eq d.path "p.vrs"
 
 test "falls back to the level when rustc gave no code"
-  mut m = message_at 2 7
+  m = message_at 2 7
   m.code = None
   m.level = "warning".to_string!
   assert_eq (run $ &m).code.text! "warning"

@@ -38,7 +38,7 @@ ends_line : &Token -> bool @ token shared
 line_end : &[Token] -> usize -> usize ! mut j + diverge @ tokens shared, from shared
 is_else_spelling : &[Token] -> usize -> bool @ tokens shared, i shared
 else_edits : &[Token] -> usize -> Vec<(usize, usize, String)> ! mut eq + mut j + mut start + diverge @ tokens shared, i shared
-hash vh1:8957163f623e3622dead6a2605fb3542fa2f7106882df15810ac5e37918c846a respell
+hash vh1:95aa3ad426047738710b431d68cc5352cf38eb4f5f6d1068b11ce1d6868e8777 respell
 hash vh1:96cc57b9ec942a47844331f873a32069f6f2982d12e2cc53c533019d198f085d reads_in_place
 hash vh1:62e1178c6968b1dd3f8fed5e3afb2a14b6c11e397a70fe1944b085268420f7af closed
 hash vh1:2a521f93217935ef321e9720ba1ddfbd60a0ac83b2f21bb241b7c3c00e2d5a0f hole_tokens

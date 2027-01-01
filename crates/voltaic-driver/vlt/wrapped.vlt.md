@@ -85,8 +85,8 @@ pub data Plan
   instantiated held args span = 'done
     | args.len! != held.generics.len! = format "{held.name}<{(.join ", " args)}>"
     | _                               =
-      mut wrappers = Vec.new!
-      mut rest     = Vec.new!
+      wrappers = Vec.new!
+      rest     = Vec.new!
       each = held.generics.iter!.zip args.iter!
       loop
         Some pair = each.next! else break
@@ -394,10 +394,10 @@ place program wrapped found plan =
       carried.extend (crate.lowering.relocated $ voltaic_ast.leading $ &item)
       ()
     | _                                                                                                                                                     =
-      mut made : Vec Item = Vec.new!
-      mut skipped         = false
+      made : Vec Item = Vec.new!
+      skipped         = false
       | &item is Item.Data d and wrapped.iter!.find (w -> w.name == d.name.text) is Some held =
-        mut spelled : Vec String = Vec.new!
+        spelled : Vec String = Vec.new!
         each = found.iter!
         loop
           Some one = each.next! else break
@@ -433,7 +433,7 @@ copied held one first synonyms =
       it1 = fields.iter_mut!
       loop
         Some field = it1.next! else break
-        mut text = field.ty.text.clone!
+        text = field.ty.text.clone!
         it2 = held.params.iter!.zip one.wrappers.iter!
         loop
           Some pair = it2.next! else break
@@ -471,8 +471,8 @@ Text helpers: replace a whole word, join a copy's name, split at top-level comma
 ```voltaic
 replaced_word : &str -> &str -> &str -> String
 replaced_word text word by =
-  out      = String.new!
-  mut held = String.new!
+  out  = String.new!
+  held = String.new!
   it = text.chars!.chain (std.iter.once ' ')
   loop
     Some c = it.next! else break
@@ -504,7 +504,7 @@ split_top : &str -> Vec String
 split_top text =
   chars : Vec char = text.chars!.collect!
   found : Vec String = Vec.new!
-  mut current = String.new!
+  current = String.new!
   depth : i32 = 0
   i = 0
   loop

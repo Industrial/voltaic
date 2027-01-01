@@ -11,4 +11,4 @@ mark_markers : &mut Program -> &std::path::Path -> () ! io + mut paths @ program
 markers_in : &str -> &str -> Option<String> ! none @ text shared, named shared
 hash vh1:749b1df380d44054a69c7a8426acc2c7dc9946681810388c9e677de684e566b1 state_help
 hash vh1:aa29a952403f6e9d613f1b02113d9a058e68d08b966aa7166f5fb288369117fd marker_lines
-hash vh1:d9c008eece1ae1671a20646dfd9273fdb59be8db1b9add3f633e94548233c55f mark_markers
+hash vh1:d4e8f9e7371a6d5e02c55b0b34c57fac95d5105bc3309712d19d266c71379b3e mark_markers

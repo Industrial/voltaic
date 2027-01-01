@@ -113,7 +113,7 @@ emit_case scrutinee arms indent =
   loop
     Some arm = it.next! else break
     | not arm.leading.is_empty! =
-      mut inner = Sink.new ""
+      inner = Sink.new ""
       emit_trivia (&mut inner) (&arm.leading) (indent + RUST_INDENT)
       finished = inner.finish ""
       out.push_str (&finished.0)
@@ -323,7 +323,7 @@ pub(crate) emit_parallel : &Expr -> &[Qualifier] -> usize -> String
 emit_parallel element qualifiers indent =
   | qualifiers.iter!.position drawn is Some at =
     | &qualifiers[at] is Qualifier.Draw { pattern, source } =
-      mut local = qualifiers.to_vec!
+      local = qualifiers.to_vec!
       local[at] = Qualifier.Draw
         pattern: pattern.clone!
         source: Expr.Ident (Ident text: "__vlt_part".to_string! span: source.span!)
@@ -670,8 +670,8 @@ label_prefix label =
 pub(crate) one_line_if : &Condition -> &Block -> Option (&Block) -> usize -> Option String
 one_line_if condition then_block else_block indent =
   other     = else_block?
-  then_expr = then_block.sole_expression!?
-  else_expr = other.sole_expression!?
+  then_expr = then_block.sole_expression!
+  else_expr = other.sole_expression!
   | then_expr.is_statement_form! or else_expr.is_statement_form! = None
   | _                                                            =
     head = emit_condition condition indent

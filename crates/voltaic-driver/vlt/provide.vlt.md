@@ -154,9 +154,9 @@ migration directory. `placed` words a schema error with its file and line.
 schema_at : &Path -> &str -> Result Schema (Code, String)
 schema_at path shown =
   | path.is_dir!       =
-    files     = (migrations path shown).map_err (why -> (Code.ProvidePath, why))
-    mut text  = String.new!
-    mut marks = Vec.new!
+    files = (migrations path shown).map_err (why -> (Code.ProvidePath, why))
+    text  = String.new!
+    marks = Vec.new!
     it = files.iter!
     loop
       Some file = it.next! else break
@@ -224,10 +224,10 @@ declarations schema asked derives span shown = 'done
   it = schema.enums.iter!
   loop
     Some e = it.next! else break
-    named = (~type_name (&e.name) e.line shown $ &names)?
+    named = type_name (&e.name) e.line shown $ &names
     names.push named.clone!
-    mut variants            = Vec.new!
-    mut labels : Vec String = Vec.new!
+    variants            = Vec.new!
+    labels : Vec String = Vec.new!
     it1 = e.labels.iter!
     loop
       Some label = it1.next! else break
@@ -242,9 +242,9 @@ declarations schema asked derives span shown = 'done
   it = schema.tables.iter!
   loop
     Some t = it.next! else break
-    named = (~type_name (&t.name) t.line shown $ &names)?
+    named = type_name (&t.name) t.line shown $ &names
     names.push named.clone!
-    mut fields = Vec.new!
+    fields = Vec.new!
     it1 = t.columns.iter!
     loop
       Some c = it1.next! else break

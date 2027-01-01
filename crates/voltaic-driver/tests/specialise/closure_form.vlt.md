@@ -18,7 +18,7 @@ data Parser
     | it.value is None   = Parser value: None
 
 @voltaic::lowering closure
-instance Monad Parser
+Monad Parser
   pure a = Parser
     value: Some a
 

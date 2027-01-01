@@ -72,31 +72,31 @@ test "a fresh substitution binds nothing"
   assert_eq (s.get (&Variable.new 0)) None
 
 test "a bound variable resolves to its type"
-  mut s = Substitution.new!
+  s = Substitution.new!
   s.bind (Variable.new 0) (Ty.named "u64")
   assert_eq (s.resolve (&Ty.hole (Variable.new 0))) (Ty.named "u64")
 
 test "resolution follows a chain of bindings"
-  mut s = Substitution.new!
+  s = Substitution.new!
   s.bind (Variable.new 0) (Ty.hole $ Variable.new 1)
   s.bind (Variable.new 1) (Ty.named "bool")
   assert_eq (s.resolve (&Ty.hole (Variable.new 0))) (Ty.named "bool")
 
 test "resolution reaches inside a constructor's arguments"
-  mut s = Substitution.new!
+  s = Substitution.new!
   s.bind (Variable.new 0) (Ty.named "char")
   wrapped = Ty.applied "Option" (vec $ Ty.hole $ Variable.new 0)
   assert_eq (s.resolve (&wrapped)) (Ty.applied "Option" (vec $ Ty.named "char"))
 
 test "an application whose head is bound flattens, its argument first"
-  mut s = Substitution.new!
+  s = Substitution.new!
   s.bind (Variable.new 0) (Ty.applied "Result" (vec $ Ty.named "E"))
   s.bind (Variable.new 1) (Ty.named "u8")
   applied = Ty.apply (Variable.new 0) (vec $ Ty.hole $ Variable.new 1)
   assert_eq (s.resolve (&applied)) (Ty.applied "Result" (vec (Ty.named "u8") (Ty.named "E")))
 
 test "an application whose head is another variable is renamed, not flattened"
-  mut s = Substitution.new!
+  s = Substitution.new!
   s.bind (Variable.new 0) (Ty.hole $ Variable.new 3)
   applied = Ty.apply (Variable.new 0) (vec $ Ty.named "u8")
   assert_eq (s.resolve (&applied)) (Ty.apply (Variable.new 3) (vec $ Ty.named "u8"))
@@ -111,7 +111,7 @@ test "an unbound hole resolves to itself"
   assert_eq (s.resolve (&Ty.hole (Variable.new 7))) (Ty.hole $ Variable.new 7)
 
 test "bound variables come back in index order"
-  mut s = Substitution.new!
+  s = Substitution.new!
   s.bind (Variable.new 2) (Ty.named "u8")
   s.bind (Variable.new 0) (Ty.named "u8")
   assert_eq s.bound_variables! (vec (Variable.new 0) (Variable.new 2))

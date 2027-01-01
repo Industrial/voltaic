@@ -242,27 +242,27 @@ Target.resolve arg =
 `Dir` is a scratch directory for the tests below, removed when dropped.
 
 ```voltaic
-@cfg test
-@repr transparent
-data Dir PathBuf
-
 rust """
   #[cfg(test)]
   static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 """
 
 @cfg test
-instance Dir
-  new : &str -> Self
-  new tag =
-    n   = NEXT.fetch_add 1 std.sync.atomic.Ordering.Relaxed
-    pid = std.process.id!
-    dir = std.env.temp_dir!.join (format "voltaic-target-{tag}-{pid}-{n}")
-    .expect "should create" $ std.fs.create_dir_all $ &dir
-    Dir dir
+@repr transparent
+data Dir PathBuf
+
+  @cfg test
+  Self
+    new : &str -> Self
+    new tag =
+      n   = NEXT.fetch_add 1 std.sync.atomic.Ordering.Relaxed
+      pid = std.process.id!
+      dir = std.env.temp_dir!.join (format "voltaic-target-{tag}-{pid}-{n}")
+      .expect "should create" $ std.fs.create_dir_all $ &dir
+      Dir dir
 
 @cfg test
-instance Drop Dir
+Drop Dir
   drop : &mut Self -> ()
   drop it =
     _dropped = (std.fs.remove_dir_all $ &it.0).ok!

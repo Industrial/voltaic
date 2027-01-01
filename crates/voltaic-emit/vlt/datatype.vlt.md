@@ -272,10 +272,10 @@ error_message raw =
       i += 2
       ()
     | _                                                    =
-      mut placed = false
+      placed = false
       | chars[i] == '{' =
-        mut j      = i + 1
-        mut digits = String.new!
+        j      = i + 1
+        digits = String.new!
         loop
           | not (j < chars.len! and chars[j].is_ascii_digit!) =
             break

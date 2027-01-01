@@ -12,4 +12,4 @@ bare_callee : &MacroScope -> &Expr -> Option<String> ! none @ scope shared, call
 opens_a_body : &str -> usize -> bool @ text shared, end shared
 indent_of : &str -> usize @ line shared
 BANG_CALL : Rewrite
-hash vh1:8cfc419024045c678e183b99d335d45c7830e05ff9f3970e605dc8640ce8986e BANG_CALL
+hash vh1:04c6ea2e35ea8c638f915fcc55601deee0e7129da62b805be838f056c3ed2f91 BANG_CALL

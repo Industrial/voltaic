@@ -111,7 +111,7 @@ pub(crate) tuple_type : &[Expr] -> &mut Store -> &Scope -> Ty
 tuple_type items store env =
   | items.is_empty! = Ty.unit!
   | _               =
-    mut parts = Vec.new!
+    parts = Vec.new!
     it = items.iter!
     loop
       Some item = it.next! else break
@@ -248,7 +248,7 @@ deeper e store env =
     it = arms.iter!
     loop
       Some arm = it.next! else break
-      mut inner = env.within arm.span
+      inner = env.within arm.span
       bind_pattern (&arm.pattern) seen.clone! store (&mut inner)
       | arm.r#guard.as_ref! is Some held = condition_scope held store $ &mut inner
       found = expr_type (&arm.body) store $ &inner
@@ -259,7 +259,7 @@ deeper e store env =
     it = rows.iter!
     loop
       Some row = it.next! else break
-      mut inner = env.within row.span
+      inner = env.within row.span
       | row.condition.as_ref! is Some held = condition_scope held store $ &mut inner
       found = block_type (&row.body) store $ &inner
       store.require (Obligation.Unify left: result.clone! right: found) row.span Reason.EquationBody
@@ -441,7 +441,7 @@ typed_lambda : &Expr -> &mut Store -> &Scope -> (Ty, Ty)
 typed_lambda e store env =
   | e is Expr.Lambda { params, body, span, .. } =
     mut inner = env.within $ *span
-    mut seen  = Vec.new!
+    seen      = Vec.new!
     it = params.iter!
     loop
       Some p = it.next! else break

@@ -231,7 +231,7 @@ ArityScope.flat = IN_SCOPE.with_borrow (table -> table.flat)
 pub(crate) ArityScope.flatten : bool -> bool
 ArityScope.flatten inside = IN_SCOPE.with_borrow_mut (table -> std.mem.replace (&mut table.flat) inside)
 
-instance Drop ArityScope
+Drop ArityScope
   drop : &mut Self -> ()
   drop it =
     restored = std.mem.take $ &mut it.previous
@@ -282,7 +282,7 @@ pub(crate) data ArityTable
 
   pub(crate) labelled : Self -> &[ArgLabel] -> Self
   labelled found =
-    mut table = it
+    table = it
     each = found.iter!
     loop
       Some one = each.next! else break

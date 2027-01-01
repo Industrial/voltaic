@@ -95,7 +95,7 @@ open program =
         refused.push (refusal f.sig.span (format "`{f.name.text}` returns an open record, and an open record is a parameter's type") $ SHAPE_HELP.to_string!)
         ()
       | _                                                        =
-        mut index = 0
+        index = 0
         loop
           | not (index < f.sig.params.len!) =
             break
@@ -168,7 +168,7 @@ close program openings store outcome known =
           refused.push (refusal opening.span shown help)
           ()
         | _                                                                                                               =
-          mut found : Vec String = Vec.new!
+          found : Vec String = Vec.new!
           each = mentions.iter!
           loop
             Some one = each.next! else break
@@ -378,7 +378,7 @@ parse_record text = 'done
 split_top : &str -> Vec String
 split_top text =
   found : Vec String = Vec.new!
-  mut current        = String.new!
+  current            = String.new!
   depth : i32        = 0
   it = text.chars!
   loop
@@ -496,7 +496,7 @@ trait and its implementations to the program as Rust.
 ```voltaic
 copy_name : &str -> &str -> String
 copy_name function owner =
-  mut snake = String.new!
+  snake = String.new!
   it = owner.chars!.enumerate!
   loop
     Some pair = it.next! else break
@@ -512,7 +512,7 @@ copy_out program opening owners =
       it = owners.iter!
       loop
         Some owner = it.next! else break
-        mut copy = template.clone!
+        copy = template.clone!
         | not made.is_empty! = copy.leading.clear!
         name = copy_name (&opening.function) owner
         copy.name.text = name.clone!
@@ -628,7 +628,7 @@ close_imported program from store outcome known =
       each = wanted.into_iter!
       loop
         Some one = each.next! else break
-        mut code = format "#[allow(non_camel_case_types)]\nimpl {one.0}::{one.1.trait_name} for {one.2} {{\n"
+        code = format "#[allow(non_camel_case_types)]\nimpl {one.0}::{one.1.trait_name} for {one.2} {{\n"
         fields = one.1.fields.iter!.enumerate!
         loop
           Some pair = fields.next! else break
@@ -665,7 +665,7 @@ opening_in text named local = 'done
       | words.len! == 4 and words[0] == named =
         parsed : Result usize std.num.ParseIntError = words[1].parse!
         Ok index = parsed else break 'done None
-        mut fields : Vec Field = Vec.new!
+        fields : Vec Field = Vec.new!
         each = words[3].split " | "
         loop
           Some one = each.next! else break

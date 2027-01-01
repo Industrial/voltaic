@@ -97,7 +97,7 @@ constructor_fields p =
   | at_record_block p           =
     p.advance!
     p.advance!
-    mut fields = Vec.new!
+    fields = Vec.new!
     loop
       p.skip_separators!
       | p.check (&TokenKind.Dedent)                                     =
@@ -113,7 +113,7 @@ constructor_fields p =
     Ok (ConstructorFields.Record fields, Vec.new!)
   | p.check (&TokenKind.LBrace) =
     p.advance!
-    mut fields = Vec.new!
+    fields = Vec.new!
     loop
       p.skip_layout!
       | p.check (&TokenKind.RBrace) =
@@ -127,7 +127,7 @@ constructor_fields p =
     (p.expect (&TokenKind.RBrace) "expected `}}` to close the record")?
     Ok (ConstructorFields.Record fields, Vec.new!)
   | _                           =
-    mut types    = Vec.new!
+    types        = Vec.new!
     visibilities = Vec.new!
     loop
       | not (starts_a_field_type $ &p.peek!.kind) =
@@ -169,11 +169,11 @@ data_decl p leading start visibility =
       break
     params.push (p.ident "expected a type parameter")
   p.member_params = (params.iter!.map (v -> v.text.clone!)).collect!
-  mut constructors = Vec.new!
-  derives          = Vec.new!
-  refinement       = None
-  depth : usize    = 0
-  range            = None
+  constructors  = Vec.new!
+  derives       = Vec.new!
+  refinement    = None
+  depth : usize = 0
+  range         = None
   | at_int_range p =
     found = int_range p
     | found.width! is Some width = constructors.push (Constructor
@@ -334,7 +334,7 @@ r#deriving p =
       p.skip_layout!
       | p.check (&TokenKind.RParen) =
         break
-      mut name = p.ident "expected a trait name"
+      name = p.ident "expected a trait name"
       loop
         | not p.check (&TokenKind.ColonColon) =
           break
@@ -398,7 +398,7 @@ errors_decl p leading start visibility =
   name = p.ident "expected the error type's name"
   (p.newline_with_trailing "expected a line break after the error type's name")?
   (p.expect_with Code.EmptyBody (&TokenKind.Indent) "expected indented error variants")?
-  mut variants = Vec.new!
+  variants = Vec.new!
   loop
     p.skip_separators!
     | p.check (&TokenKind.Dedent) or p.at_eof! =

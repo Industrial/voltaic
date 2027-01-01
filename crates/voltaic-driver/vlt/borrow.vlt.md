@@ -971,10 +971,10 @@ pub implicit_marks : &Path -> &str -> Vec (usize, String, &'static str)
 implicit_marks path source =
   text = crate.literate.voltaic_text path $ source.to_string!
   | (inferring path $ &text) is Some inferred =
-    mut program = inferred.0
-    query       = inferred.1
-    mut found   = Vec.new!
-    lent        = Vec.new!
+    program = inferred.0
+    query   = inferred.1
+    found   = Vec.new!
+    lent    = Vec.new!
     it = (calls_of $ program).into_iter!
     loop
       Some call = it.next! else break

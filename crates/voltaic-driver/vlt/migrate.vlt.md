@@ -391,7 +391,7 @@ significant tokens =
       | end == k + 1     = CODE
       | tokens[k] == "/" = COMMENT
       | _                = QUOTED
-    mut at = k
+    at = k
     loop
       | at >= end =
         break

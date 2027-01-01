@@ -17,7 +17,7 @@ import crate.type_class.{angle_group, walk_member_for_tails}
 
 pub(crate) alias_target : &mut Parser -> &Ident -> Result String ParseError
 alias_target p spelling =
-  mut text = String.new!
+  text = String.new!
   loop
     kind = &p.peek!.kind
     at_end =
@@ -216,7 +216,7 @@ extern_block p leading start =
         break 'done Err $ ParseError.expected "expected an ABI string after `extern`, as in `extern \"C\"`" p.peek_span!
     p.advance!
     (p.newline_with_trailing "expected a line break after the ABI")?
-    mut decls = Vec.new!
+    decls = Vec.new!
     (p.expect (&TokenKind.Indent) "expected indented `extern` declarations")?
     loop
       p.skip_separators!
@@ -368,8 +368,8 @@ operator_decl p leading start =
 pub(crate) pattern_synonym : &mut Parser -> Vec Trivia -> usize -> Result PatternSynonym ParseError
 pattern_synonym p leading start =
   p.advance!
-  name       = p.ident "expected a name for the pattern synonym"
-  mut params = Vec.new!
+  name   = p.ident "expected a name for the pattern synonym"
+  params = Vec.new!
   loop
     Some param = p.try_ident! else break
     params.push param
@@ -514,7 +514,7 @@ visibility p =
         scope =
           | p.peek!.kind == TokenKind.Ident "in".to_string! =
             p.advance!
-            mut path = String.new!
+            path = String.new!
             loop
               | not (not p.check (&TokenKind.RParen) and not p.at_eof!) =
                 break

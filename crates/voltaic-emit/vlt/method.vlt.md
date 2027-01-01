@@ -42,7 +42,7 @@ MemberScope.enter table =
 pub(crate) MemberScope.is_known : &str -> bool
 MemberScope.is_known name = STD_METHODS.contains (&name) or DECLARED.with_borrow (table -> table.names.contains name)
 
-instance Drop MemberScope
+Drop MemberScope
   drop : &mut Self -> ()
   drop it =
     restored = std.mem.take $ &mut it.previous
@@ -99,7 +99,7 @@ MethodScope.enter table =
 pub(crate) MethodScope.is_method : Span -> bool
 MethodScope.is_method at = IN_SCOPE.with_borrow (table -> table.holds at)
 
-instance Drop MethodScope
+Drop MethodScope
   drop : &mut Self -> ()
   drop it =
     restored = std.mem.take $ &mut it.previous

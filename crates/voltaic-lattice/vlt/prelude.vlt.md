@@ -75,7 +75,7 @@ pub data PropagationReading
 pub PropagationReading.enter : Self
 PropagationReading.enter = PropagationReading previous: (LEGACY_PROPAGATION.replace true)
 
-instance Drop PropagationReading
+Drop PropagationReading
   drop : &mut Self -> ()
   drop it = LEGACY_PROPAGATION.set it.previous
 

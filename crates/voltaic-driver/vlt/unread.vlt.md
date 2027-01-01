@@ -55,15 +55,15 @@ unread_names program from =
     last = (pair.0.rsplit "::").next!.unwrap_or ""
     | not last.chars!.next!.is_some_and char.is_lowercase = ()
     | _                                                   =
-      mut paths : Vec PathBuf = Vec.new!
-      mut located             = true
+      paths : Vec PathBuf = Vec.new!
+      located             = true
       | head == "crate"                                                                                                                    =
         | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut paths
       | crate.resolve.crate_of (&pair.0) is Some named and (root.is_some! or (crate.packages.crate_vlt_dir from $ named.as_str!).is_some!) =
         paths = crate.packages.crate_interfaces from $ named.as_str!
       | _                                                                                                                                  =
         located = false
-      mut readable = unpublished.iter!.any (u -> u.0 == last)
+      readable = unpublished.iter!.any (u -> u.0 == last)
       | located =
         each = paths.iter!
         loop

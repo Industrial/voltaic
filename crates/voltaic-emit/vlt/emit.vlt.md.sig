@@ -1,4 +1,4 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
 emit : &Program -> String @ program shared
-hash vh1:10829b7e00cbe5c0ef1477d33ebe98ccac00e717bc2851f839d5d7125269b9b6 emit
+hash vh1:c60bf39894fb3d656efebddccb1e2914793969d425bbe6aebe310363ff76ce0c emit

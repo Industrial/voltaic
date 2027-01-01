@@ -9,11 +9,11 @@ data Meters f64
 class Scale t
   times : &Self -> t -> f64
 
-instance Scale f64 Meters
+Scale f64 Meters
   times : &Self -> f64 -> f64
   times it k = it.0 * k
 
-instance Scale u32 Meters
+Scale u32 Meters
   times : &Self -> u32 -> f64
   times it k = it.0 * f64.from k
 ```

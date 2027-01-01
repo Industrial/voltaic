@@ -42,7 +42,7 @@ move_rewrite path text = 'done
 
 without_move : &str -> &[voltaic_ast.Span] -> String
 without_move text found =
-  mut sites = found.to_vec!
+  sites = found.to_vec!
   sites.sort!
   sites.dedup!
   out = text.to_string!

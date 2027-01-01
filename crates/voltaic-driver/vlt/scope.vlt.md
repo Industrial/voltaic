@@ -55,7 +55,7 @@ clause_scopes f names =
   it = f.clauses.iter!
   loop
     Some clause = it.next! else break
-    mut end = clause.span.1
+    end = clause.span.1
     it1 = clause.wheres.iter!
     loop
       Some stmt = it1.next! else break
@@ -457,7 +457,7 @@ pub(crate) data Scopes
 
 pub(crate) scopes_of : &mut Program -> Reading -> Scopes
 scopes_of program reading =
-  mut walk = Scopes
+  walk = Scopes
     frames: Vec.new!
     found: Vec.new!
     reading: reading
@@ -823,9 +823,9 @@ edits a b =
   loop
     | i >= left.len! =
       break
-    mut previous = row[0]
+    previous = row[0]
     row[0] = i + 1
-    mut j = 0
+    j = 0
     loop
       | j >= right.len! =
         break

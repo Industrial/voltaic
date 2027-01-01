@@ -7,4 +7,4 @@ respelled : &str -> &[(usize, usize)] -> String @ text shared, found shared
 line_of : &str -> usize -> usize @ text shared, at shared
 unbuilt_note : &Path -> &str -> Vec<Refusal> @ path shared, text shared
 DOTTED : Rewrite
-hash vh1:8d7e2844d7826bbe636d47ee95fd23f8c6f5ce34da3b013120e9761fbead785c DOTTED
+hash vh1:acf1771115df613081ac9d39d81851433c740bdf683fecb94f17993846514d74 DOTTED

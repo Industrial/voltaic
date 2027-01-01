@@ -39,7 +39,7 @@ pub(crate) capture_type : &mut Parser -> &str -> TypeStop -> Result TypeExpr Par
 capture_type p message stop =
   start = p.peek_span!.0
   depth : i32 = 0
-  mut text = String.new!
+  text = String.new!
   group_followed_a_name = false
   prev_was_a_name = false
   closed_a_named_group = false
@@ -441,7 +441,7 @@ signature_from spine bound span =
     message = format "the signature and the equation disagree about arity: {detail}"
     Err $ ParseError.r#with Code.ExpectedName message span
   | _               =
-    mut params = Vec.new!
+    params = Vec.new!
     it = (bound.iter!.zip arrow_types).enumerate!
     loop
       Some entry = it.next! else break
@@ -502,7 +502,7 @@ lend_names sig clauses ranges p =
   it = (0..sig.params.len!).into_iter!
   loop
     Some i = it.next! else break
-    mut chosen = format "__vlt_a{i}"
+    chosen = format "__vlt_a{i}"
     it1 = clauses.into_iter!
     loop
       Some clause = it1.next! else break
@@ -546,7 +546,7 @@ with no types, for Lattice to infer. `signature_only` builds one from types alon
 ```voltaic
 pub(crate) signature_unsigned : &[Pattern] -> Span -> Signature
 signature_unsigned bound span =
-  mut params = Vec.new!
+  params = Vec.new!
   it = bound.iter!.enumerate!
   loop
     Some entry = it.next! else break
@@ -667,7 +667,7 @@ type_app p =
   start   = p.peek_span!.0
   grouped = p.check (&TokenKind.LParen)
   | grouped = p.advance!
-  mut head = p.ident "expected a type name"
+  head = p.ident "expected a type name"
   loop
     | not (p.check (&TokenKind.ColonColon) and not p.peek!.ws_before or p.check (&TokenKind.Dot) and dotted_segment p (&TokenKind.Ident head.text.clone!)) =
       break
@@ -676,7 +676,7 @@ type_app p =
     head.text.push_str "::"
     head.text.push_str (&segment.text)
     head.span.1 = segment.span.1
-  mut args = Vec.new!
+  args = Vec.new!
   loop
     | p.try_ident! is Some named =
       args.push named
@@ -705,14 +705,14 @@ type_vars types =
   loop
     Some text = it.next! else break
     chars : Vec char = text.chars!.collect!
-    mut i = 0
+    i = 0
     n = chars.len!
     loop
       | not (i < n) =
         break
 
       | chars[i] == '{'      =
-        mut depth = 0
+        depth = 0
         loop
           | not (i < n) =
             break

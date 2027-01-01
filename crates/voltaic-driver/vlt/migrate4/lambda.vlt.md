@@ -53,7 +53,7 @@ rewrite _path text =
       line: Some $ ((text.split_at at).0.matches '\n').count! + 1
       reason: "manual: a typed tuple parameter, `\\(a, b) : (i32, i32) -> …`, has no 4.0 spelling: a typed parameter is bracketed and a tuple parameter is a bare pattern (doc 139 §4.1), and the parser reads no bracketed typed tuple; bind the tuple to a typed name, `(pair : (i32, i32)) -> …`, and take it apart in the body".to_string!)
     | _                                                                                                                                         =
-      mut edits : Vec Edit = Vec.new!
+      edits : Vec Edit = Vec.new!
       collect tokens.as_slice! $ edits
       Ok (Rewritten text: (applied text edits) renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
   | _                                   = Err (Refusal line: None reason: "the file does not lex, so its lambdas cannot be found".to_string!)
@@ -72,7 +72,7 @@ macro_argument toks = 'done
     | t.kind == TokenKind.Backslash and toks[at - 1].kind == TokenKind.Bang and &toks[at - 2].kind is TokenKind.Ident _ and toks[at - 2].span.1 == toks[at - 1].span.0 =
       break 'done Some t.span.0
     at += 1
-  mut it = toks.iter!
+  it = toks.iter!
   loop
     t = it.next!
     | &t.kind is TokenKind.Str { parts, .. } and interpolated_macro parts is Some found =
@@ -81,7 +81,7 @@ macro_argument toks = 'done
 
 interpolated_macro : &[StrPart] -> Option usize
 interpolated_macro parts = 'done
-  mut it = parts.iter!
+  it = parts.iter!
   loop
     part = it.next!
     | part is StrPart.Interp { tokens, .. } and macro_argument tokens.as_slice! is Some found =
@@ -133,7 +133,7 @@ typed_tuple toks = 'done
   loop
     Some t = toks.get at else break
     | t.kind == TokenKind.Backslash =
-      mut i = at + 1
+      i = at + 1
       loop
         Some p = toks.get i else break
         | p.kind is TokenKind.Arrow or TokenKind.Newline or TokenKind.Eof =

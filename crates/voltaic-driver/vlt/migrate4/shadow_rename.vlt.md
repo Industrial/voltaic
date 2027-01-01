@@ -78,7 +78,7 @@ rewrite _path text =
     fields =
       | shadow_rename (Path.new "rewrite.vlt") text is Some done = done
       | _                                                        = (text.to_string!, Vec.new!)
-    inner   = (~inner_rename (Path.new "rewrite.vlt") (&fields.0) true)?
+    inner   = inner_rename (Path.new "rewrite.vlt") (&fields.0) true
     renames = fields.1
     | &inner is Some done and done.renames.iter!.any (pair -> renames.iter!.any (held -> held.0 == pair.0)) = Err (Refusal
       line: None

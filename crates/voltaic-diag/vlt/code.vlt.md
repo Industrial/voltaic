@@ -436,7 +436,7 @@ test "every lint round trips through both spellings"
     assert_eq (Lint.from_allow_comment $ &lint.allow_comment!) (Some $ *lint)
 
 test "every name is unique"
-  mut names : Vec (&str) = (Lint.all!.iter!.map (l -> l.name!)).collect!
+  names : Vec (&str) = (Lint.all!.iter!.map (l -> l.name!)).collect!
   names.sort_unstable!
   before = names.len!
   names.dedup!

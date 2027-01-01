@@ -38,7 +38,7 @@ names_word text word = (text.split not_a_word_char).any (w -> w == word)
 
 emit_refinement_uses : &mut Sink<'_> -> &FnDecl -> usize -> usize -> ()
 emit_refinement_uses out f from indent =
-  mut refined = String.new!
+  refined = String.new!
   it = f.clauses[0].refinements.iter!
   loop
     Some r = it.next! else break
@@ -513,8 +513,8 @@ parameters.
 ```voltaic
 pub(crate) test_slug : &str -> String
 test_slug description =
-  text    = description.trim_matches '"'
-  mut out = String.with_capacity $ text.len!
+  text = description.trim_matches '"'
+  out  = String.with_capacity $ text.len!
   it = text.chars!
   loop
     Some ch = it.next! else break
@@ -540,9 +540,9 @@ emit_tests_module out tests indent =
     it = tests.into_iter!
     loop
       Some t = it.next! else break
-      base      = test_slug $ &t.description
-      mut name  = base.clone!
-      mut index = 2
+      base  = test_slug $ &t.description
+      name  = base.clone!
+      index = 2
       loop
         | not used.contains (&name) =
           break
@@ -568,8 +568,8 @@ emit_tests_module out tests indent =
 
 synonym_body : &str -> &[&str] -> String
 synonym_body text params =
-  out      = String.new!
-  mut word = String.new!
+  out  = String.new!
+  word = String.new!
   it = text.chars!.chain (std.iter.once ' ')
   loop
     Some c = it.next! else break

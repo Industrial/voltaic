@@ -12,7 +12,7 @@ import crate.{Expr, Stmt, StrInterpPart}
 pub where_cycle : &[Stmt] -> Option (Vec String)
 where_cycle entries =
   graph = where_edges entries
-  mut state : Vec u8 = (std.iter.repeat_n 0u8 entries.len!).collect!
+  state : Vec u8 = (std.iter.repeat_n 0u8 entries.len!).collect!
   path = Vec.new!
   n = entries.len!
   'done
@@ -56,8 +56,8 @@ where_edges entries =
 
   (entries.iter!.map (entry ->
     | &entry.expr is Expr.Binding b =
-      mut found = Vec.new!
-      mentions (&b.value) named (&mut found)
+      found = Vec.new!
+      mentions (&b.value) named $ &mut found
       found.sort_unstable!
       found.dedup!
       found

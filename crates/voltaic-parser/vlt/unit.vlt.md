@@ -107,7 +107,7 @@ UnitTable.scan_from seeded toks =
     | not progress =
       break
     progress = false
-    mut waiting : Vec (String, usize) = Vec.new!
+    waiting : Vec (String, usize) = Vec.new!
     it = pending.into_iter!
     loop
       Some entry = it.next! else break
@@ -188,7 +188,7 @@ read toks table =
     Some tok = toks.get i else break
     TokenKind.Ident name = &tok.kind else break
     Some unit = table.find name else break
-    mut exponent : i32 = 1
+    exponent : i32 = 1
     text.push_str name
     i += 1
     | power_at toks i is Some found =

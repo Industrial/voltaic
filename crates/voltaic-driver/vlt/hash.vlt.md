@@ -217,8 +217,8 @@ definitions_of program =
       holder = Some named
 
     | (definition_name item $ holder.as_deref!) is Some name =
-      mut held  = item.clone!
-      mut scope = Scope.seeded $ imports.clone!
+      held  = item.clone!
+      scope = Scope.seeded $ imports.clone!
       walk_item (&mut scope) $ &mut held
       shown = format "{held | ?}"
       out.push (Normalised
@@ -374,7 +374,7 @@ walk_members scope members =
 ```voltaic
 imported : &[Item] -> BTreeMap String String
 imported items =
-  mut found : BTreeMap String String = BTreeMap.new!
+  found : BTreeMap String String = BTreeMap.new!
   it = items.iter!
   loop
     Some item = it.next! else break
@@ -526,12 +526,12 @@ without_blank_trivia shown =
       break
     at = kind - TRIVIUM_OPEN
     chars : Vec char = text[kind + BLANK_KIND.len!..text.len!].chars!.collect!
-    mut ignored = String.new!
+    ignored = String.new!
     _skipped = quoted chars.as_slice! 0 '"' $ &mut ignored
     after_text = kind + BLANK_KIND.len! + ignored.len!
     Some close = text[after_text..text.len!].find '}' else break
-    mut start = at
-    mut end   = after_text + close + 1
+    start = at
+    end   = after_text + close + 1
     | text[end..text.len!].starts_with ", "                                     =
       end += 2
       text.replace_range (start..end) ""
@@ -629,7 +629,7 @@ hashed units =
   index = index_of units $ nodes.as_slice!
   edges = (nodes.iter!.map (n -> edges_of units index $ *n)).collect! : Vec (Vec usize)
   reach = ((0..nodes.len!).map (n -> reachable edges.as_slice! n)).collect! : Vec (Vec bool)
-  mut done : Vec (Option String) = ((0..nodes.len!).map (_ -> None)).collect!
+  done : Vec (Option String) = ((0..nodes.len!).map (_ -> None)).collect!
   mut out : Vec (Vec DefinitionHash) = ((0..units.len!).map (_ -> Vec.new!)).collect!
   it = nodes.iter!.enumerate!
   loop
@@ -649,7 +649,7 @@ data Index
 
 index_of : &[Unit] -> &[(usize, usize)] -> Index
 index_of units nodes =
-  mut index = Index.default!
+  index = Index.default!
   it = nodes.iter!.enumerate!
   loop
     Some pair = it.next! else break
@@ -706,7 +706,7 @@ hash_of units nodes edges reach done at =
       own = definition_at units nodes[*member]
       field (&mut hasher) $ own.name.as_str!
       field (&mut hasher) $ own.text.as_str!
-      mut outside : Vec (String, String) = Vec.new!
+      outside : Vec (String, String) = Vec.new!
       it1 = edges[*member].iter!
       loop
         Some dep = it1.next! else break
@@ -729,7 +729,7 @@ hash_of units nodes edges reach done at =
       shown =
         | group.len! == 1 = format "{HASH_TAG}:{digest}"
         | _               =
-          mut single = blake3.Hasher.new!
+          single = blake3.Hasher.new!
           field (&mut single) HASH_TAG
           single.update digest.as_bytes!
           field (&mut single) $ named.as_str!

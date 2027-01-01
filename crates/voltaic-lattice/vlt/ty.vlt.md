@@ -175,7 +175,7 @@ A type displays the way Rust writes it, with angle brackets, `&` and `&mut`, and
 `impl` bound written as its trait with an associated type.
 
 ```voltaic
-instance Display Ty
+Display Ty
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
     | it is Ty.Hole v                   = write f "{v}"

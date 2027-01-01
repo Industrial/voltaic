@@ -24,7 +24,7 @@ hash_sites source =
     loop
       Some token = it.next! else break
       | &token.kind is TokenKind.Str { parts, .. } =
-        mut at = 1
+        at = 1
         loop
           | not (at < parts.len!) =
             break

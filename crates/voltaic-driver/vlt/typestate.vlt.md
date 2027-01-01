@@ -89,7 +89,7 @@ mark_markers program from =
       Some pair = it.next! else break
       head = (pair.0.split "::").next!.unwrap_or ""
       last = (pair.0.rsplit "::").next!.unwrap_or ""
-      mut paths : Vec std.path.PathBuf = Vec.new!
+      paths : Vec std.path.PathBuf = Vec.new!
       | head == "crate"                                                             =
         | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut paths
       | root.as_ref! is Some top and crate.resolve.crate_of (&pair.0) is Some named =

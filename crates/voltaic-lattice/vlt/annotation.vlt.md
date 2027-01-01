@@ -24,7 +24,7 @@ write_type t =
   | t is Ty.Con { name, args, .. } =
     | name == crate.ty.ARROW                             = None
     | name == crate.ty.TUPLE                             =
-      mut parts = Vec.new!
+      parts = Vec.new!
       it = args.iter!
       loop
         Some a = it.next! else break
@@ -39,7 +39,7 @@ write_type t =
         | _              = ""
       Some $ format "{name}{separator}{inner}"
     | _                                                  =
-      mut shown = Vec.new!
+      shown = Vec.new!
       it = args.iter!
       loop
         Some a = it.next! else break

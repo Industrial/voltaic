@@ -70,7 +70,7 @@ split program definitions =
   | _                    =
     names : Vec String = (candidates.iter!.map (c -> c.name.clone!)).collect!
     open = Vec.new!
-    mut edges = Vec.new!
+    edges = Vec.new!
     made = Vec.new!
     it = candidates.iter!
     loop
@@ -129,7 +129,7 @@ candidates_of program definitions rows =
         params = colour_parameters f definition
         | params.is_empty! = ()
         | _                =
-          mut generic : Vec (String, Row) = (params.iter!.map (p -> (p.1.clone!, Row.variable $ variable_of definition p.0))).collect!
+          generic : Vec (String, Row) = (params.iter!.map (p -> (p.1.clone!, Row.variable $ variable_of definition p.0))).collect!
           generic.extend (rows.iter!.cloned!)
           candidate = Candidate name: f.name.text.clone! at: pair.0 params: params generic: generic
           | erasures f (&candidate) rows > 0 = found.push candidate
@@ -351,7 +351,7 @@ reaches edges from target = 'done
 
 needed_copies : &Program -> &[Candidate] -> &[Copy] -> &[(String, bool)] -> Vec (String, bool)
 needed_copies program candidates made roots =
-  mut needed : Vec (String, bool) = Vec.new!
+  needed : Vec (String, bool) = Vec.new!
   pending = roots.to_vec!
   it = candidates.iter!
   loop

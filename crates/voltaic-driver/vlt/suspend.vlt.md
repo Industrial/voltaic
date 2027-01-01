@@ -279,7 +279,7 @@ a body and refuses a second `resume` of the same value on one path; `spent_block
 ```voltaic
 pub(crate) double_resumes : &Program -> &[Span] -> Vec Unresolved
 double_resumes program sites =
-  mut open = Vec.new!
+  open = Vec.new!
   | sites.is_empty! = open
   | _               =
     each = program.items.iter!
@@ -326,7 +326,7 @@ spent_expr e before sites open = 'done
     once = spent_block body before sites open
     break 'done spent_block body once sites open
   | e is Expr.If { then_block, r#otherwise, .. }         =
-    mut spent = spent_block then_block before.clone! sites open
+    spent = spent_block then_block before.clone! sites open
     | r#otherwise is Some other = merge spent $ spent_block other before.clone! sites open
     merge spent before
     break 'done spent
