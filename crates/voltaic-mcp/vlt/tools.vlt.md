@@ -23,54 +23,52 @@ source map, writes both files, and answers their paths with the lint's diagnosti
 
 ```voltaic
 pub build : &BuildRequest -> Result BuildResponse String
-build request = 'done
+build request =
   path   = std.path.Path.new $ &request.path
   shown  = request.path.clone!
   raw    = (std.fs.read_to_string path).map_err (e -> std.format "cannot read {shown}: {e}")
   source = voltaic_driver.voltaic_text path raw
 
-  program =
-    | (voltaic_parser.parse_source $ &source) is Ok parsed   = parsed
-    | (voltaic_parser.parse_source $ &source) is Err failure =
-      break 'done Ok (BuildResponse
-        schema: voltaic_diag.WIRE_SCHEMA
-        ok: false
-        output: None
-        map: None
-        diagnostics: ((diagnose path (&source) (&failure)).iter!.map diagnostic_from_voltaic).collect!)
+  | (voltaic_parser.parse_source $ &source) is Ok parsed   =
+    program  = parsed
+    analysis = voltaic_driver.analyse_at (&mut program) (std.path.Path.new $ &request.path)
+    open     = analysis.open
+    | not open.is_empty! = Ok (BuildResponse
+      schema: voltaic_diag.WIRE_SCHEMA
+      ok: false
+      output: None
+      map: None
+      diagnostics: ((voltaic_driver.refusals path (&source) open.as_slice!).iter!.map diagnostic_from_voltaic).collect!)
+    | _                  =
+      diagnostics = voltaic_driver.lint path (&source) (Some $ &program)
+      scope       = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
+      emitted     = voltaic_emit.emit_with_map (&program) (&source) (&request.path)
+      drop scope
+      generated = emitted.0
+      map       = emitted.1
 
-  analysis = voltaic_driver.analyse_at (&mut program) (std.path.Path.new $ &request.path)
-  open = analysis.open
-  | not open.is_empty! = Ok (BuildResponse
+      output = voltaic_driver.replace_suffix path "vrs"
+      out_shown = output.display!.to_string!
+      ((std.fs.write (&output) (&generated)).map_err (e -> std.format "cannot write {out_shown}: {e}"))?
+
+      mut map_name = (output.file_name!.expect "a name").to_os_string!
+      map_name.push ".map"
+      map_path  = output.with_file_name map_name
+      map_shown = map_path.display!.to_string!
+      ((std.fs.write (&map_path) (voltaic_diag.render_map $ &map)).map_err (e -> std.format "cannot write {map_shown}: {e}"))?
+
+      Ok (BuildResponse
+        schema: voltaic_diag.WIRE_SCHEMA
+        ok: true
+        output: Some out_shown
+        map: Some map_shown
+        diagnostics: (diagnostics.iter!.map diagnostic_from_voltaic).collect!)
+  | (voltaic_parser.parse_source $ &source) is Err failure = Ok (BuildResponse
     schema: voltaic_diag.WIRE_SCHEMA
     ok: false
     output: None
     map: None
-    diagnostics: ((voltaic_driver.refusals path (&source) open.as_slice!).iter!.map diagnostic_from_voltaic).collect!)
-  | _                  =
-    diagnostics = voltaic_driver.lint path (&source) (Some $ &program)
-    scope       = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
-    emitted     = voltaic_emit.emit_with_map (&program) (&source) (&request.path)
-    drop scope
-    generated = emitted.0
-    map       = emitted.1
-
-    output = voltaic_driver.replace_suffix path "vrs"
-    out_shown = output.display!.to_string!
-    ((std.fs.write (&output) (&generated)).map_err (e -> std.format "cannot write {out_shown}: {e}"))?
-
-    mut map_name = (output.file_name!.expect "a name").to_os_string!
-    map_name.push ".map"
-    map_path  = output.with_file_name map_name
-    map_shown = map_path.display!.to_string!
-    ((std.fs.write (&map_path) (voltaic_diag.render_map $ &map)).map_err (e -> std.format "cannot write {map_shown}: {e}"))?
-
-    Ok (BuildResponse
-      schema: voltaic_diag.WIRE_SCHEMA
-      ok: true
-      output: Some out_shown
-      map: Some map_shown
-      diagnostics: (diagnostics.iter!.map diagnostic_from_voltaic).collect!)
+    diagnostics: ((diagnose path (&source) (&failure)).iter!.map diagnostic_from_voltaic).collect!)
 
 @derive Debug Clone serde::Deserialize schemars::JsonSchema
 pub data BuildRequest
@@ -122,29 +120,26 @@ answers `ok: false` with the parse diagnostics.
 
 ```voltaic
 pub format : &FormatRequest -> Result FormatResponse String
-format request = 'done
+format request =
   path   = std.path.Path.new $ &request.path
   shown  = request.path.clone!
   raw    = (std.fs.read_to_string path).map_err (e -> std.format "cannot read {shown}: {e}")
   source = voltaic_driver.voltaic_text path raw
 
-  program =
-    | (voltaic_parser.parse_source $ &source) is Ok parsed   = parsed
-    | (voltaic_parser.parse_source $ &source) is Err failure =
-      break 'done Ok (FormatResponse
-        schema: voltaic_diag.WIRE_SCHEMA
-        ok: false
-        formatted: None
-        changed: false
-        diagnostics: ((diagnose path (&source) (&failure)).iter!.map diagnostic_from_voltaic).collect!)
-
-  formatted = voltaic_fmt.format (&program) (&source)
-  Ok (FormatResponse
+  | (voltaic_parser.parse_source $ &source) is Ok program  =
+    formatted = voltaic_fmt.format (&program) (&source)
+    Ok (FormatResponse
+      schema: voltaic_diag.WIRE_SCHEMA
+      ok: true
+      changed: formatted != source
+      formatted: Some formatted
+      diagnostics: Vec.new!)
+  | (voltaic_parser.parse_source $ &source) is Err failure = Ok (FormatResponse
     schema: voltaic_diag.WIRE_SCHEMA
-    ok: true
-    changed: formatted != source
-    formatted: Some formatted
-    diagnostics: Vec.new!)
+    ok: false
+    formatted: None
+    changed: false
+    diagnostics: ((diagnose path (&source) (&failure)).iter!.map diagnostic_from_voltaic).collect!)
 
 @derive Debug Clone serde::Deserialize schemars::JsonSchema
 pub data FormatRequest

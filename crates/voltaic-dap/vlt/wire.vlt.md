@@ -19,20 +19,23 @@ closing cleanly between two messages, which is how a session ends. Headers other
 
 ```voltaic
 pub read_message : &mut dyn BufRead -> Result (Option Value) String
-read_message input = 'done
+read_message input =
   length : Option usize = None
+  closed = false
   loop
     mut line = String.new!
     count    = (input.read_line (&mut line)).map_err (e -> format "cannot read a message header: {e}")
-    | count == 0 =
-      break 'done Ok None
-    trimmed = line.trim_end!
+    trimmed  = line.trim_end!
+    | count == 0                                          =
+      closed = true
+      break
     | trimmed.is_empty! and length.is_some!               =
       break
     | trimmed.strip_prefix "Content-Length:" is Some rest =
       parsed : Result usize _ = rest.trim!.parse!
       size = parsed.map_err (_ -> format "the header `{trimmed}` does not give a length")
       length = Some size
+  | closed              = Ok None
   | length is Some size =
     body : Vec u8 = (std.iter.repeat_n 0 size).collect!
     ((input.read_exact (&mut body)).map_err (e -> format "cannot read a message body of {size} bytes: {e}"))?

@@ -54,13 +54,8 @@ pub data Mapped
 
   pub line_of : &Self -> usize -> Option usize
   line_of generated_line =
-    n = generated_line.min map.len!
-    loop
-      | n == 0                      =
-        break None
-      | map.origin n is Some o =
-        break Some o.src_line
-      n -= 1
+    last = generated_line.min map.len!
+    (1..=last).rev!.find_map (n -> (map.origin n).map (o -> o.src_line))
 
   pub lines_between : &Self -> usize -> usize -> Vec usize
   lines_between first last =
@@ -124,21 +119,17 @@ pub data Maps
     Some (Mapped source: source generated: path.to_path_buf! map: map)
 
   resolve : &Self -> &Path -> &Path -> PathBuf
-  resolve written base = 'done
+  resolve written base =
     | written.is_absolute! = canonical written
     | _                    =
       bases : Vec PathBuf = vec $ base.to_path_buf!
       bases.extend (roots.iter!.cloned!)
-      each = bases.into_iter!
-      loop
-        Some dir = each.next! else break
-        joined = dir.join written
-        | joined.is_file! =
-          break 'done canonical $ &joined
-      canonical written
+      hit = (bases.into_iter!.map (dir -> dir.join written)).find (joined -> joined.is_file!)
+      | hit is Some joined = canonical $ &joined
+      | _                  = canonical written
 
   find_source : &Self -> &Path -> Option PathBuf
-  find_source wanted = 'done
+  find_source wanted =
     file            = wanted.file_name!?
     name            = file.to_str!?
     stem            = ((name.strip_suffix ".vlt.md").or_else (-> name.strip_suffix ".vlt"))?
@@ -146,27 +137,24 @@ pub data Maps
     generated_local = format "{stem}.rs.map"
     names           = vec emitted generated_local
     dir             = wanted.parent!?
-    siblings = names.iter!
-    loop
-      Some one = siblings.next! else break
-      beside = dir.join one
-      | describes (&beside) wanted =
-        break 'done Some beside
-    mut found : Vec PathBuf = Vec.new!
-    each = roots.iter!
-    loop
-      Some root = each.next! else break
-      walk root names.as_slice! found 0
-    best : Option (SystemTime, PathBuf) = None
-    candidates = found.into_iter!
-    loop
-      Some candidate = candidates.next! else break
-      | not describes (&candidate) wanted = ()
-      | _                                 =
-        stamp = modified $ &candidate
-        | best.as_ref!.is_none_or (b -> stamp > b.0) =
-          best = Some (stamp, candidate)
-    best.map (b -> b.1)
+    beside          = ~(names.iter!.map (one -> dir.join one)).find (candidate -> describes candidate wanted)
+    | beside is Some hit = Some hit
+    | _                  =
+      mut found : Vec PathBuf = Vec.new!
+      each = roots.iter!
+      loop
+        Some root = each.next! else break
+        walk root names.as_slice! found 0
+      best : Option (SystemTime, PathBuf) = None
+      candidates = found.into_iter!
+      loop
+        Some candidate = candidates.next! else break
+        | not describes (&candidate) wanted = ()
+        | _                                 =
+          stamp = modified $ &candidate
+          | best.as_ref!.is_none_or (b -> stamp > b.0) =
+            best = Some (stamp, candidate)
+      best.map (b -> b.1)
 ```
 
 The rest are the helpers those members use. `load` reads a map found from the source

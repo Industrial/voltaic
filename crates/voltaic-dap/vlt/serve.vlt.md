@@ -50,21 +50,29 @@ dap_command args =
   ~serve_with adapter.as_slice! input $ &mut output
 
 pub(crate) adapter_of : &[String] -> Result (Vec String) String
-adapter_of args = 'done
+adapter_of args =
   adapter : Vec String = Vec.new!
-  mut each             = args.iter!
-  loop
-    Some arg = each.next! else break
+  gathered             = ~gather args $ &mut adapter
+  | gathered is Err refused = Err refused
+  | _                       =
+    | adapter.is_empty! =
+      chosen = (std.env.var ADAPTER_VARIABLE).unwrap_or_else (_ -> ADAPTER.to_string!)
+      adapter.push chosen
+    Ok adapter
+
+gather : &[String] -> &mut Vec String -> Result () String
+gather args adapter =
+  | args.split_first! is Some (arg, rest) =
     | arg == "--adapter" =
-      Some named = each.next! else break 'done Err $ "error: `--adapter` takes the program to run as the debug adapter".to_string!
-      adapter.push named.clone!
-    | arg == "--"        = adapter.extend (each.by_ref!.cloned!)
-    | _                  =
-      break 'done Err $ format "error: `voltaic dap` takes `--adapter <program>` and `-- <adapter arguments>`, not `{arg}`"
-  | adapter.is_empty! =
-    chosen = (std.env.var ADAPTER_VARIABLE).unwrap_or_else (_ -> ADAPTER.to_string!)
-    adapter.push chosen
-  Ok adapter
+      | rest.split_first! is Some (named, after) =
+        adapter.push named.clone!
+        ~gather after adapter
+      | _                                        = Err $ "error: `--adapter` takes the program to run as the debug adapter".to_string!
+    | arg == "--"        =
+      adapter.extend (rest.iter!.cloned!)
+      Ok ()
+    | _                  = Err $ format "error: `voltaic dap` takes `--adapter <program>` and `-- <adapter arguments>`, not `{arg}`"
+  | _                                     = Ok ()
 ```
 
 `serve_with` takes the streams as arguments so a test can drive a session without a
@@ -75,7 +83,7 @@ with `VLT0193`, and the message says how to get one.
 
 ```voltaic
 pub serve_with : &[String] -> Box (dyn Read + Send) -> &mut dyn Write -> Result () String
-serve_with adapter input output = 'done
+serve_with adapter input output =
   | adapter.is_empty! =
     unnamed = "no debug adapter was named".to_string!
     Err $ refusal Code.DebugAdapterMissing unnamed
@@ -87,30 +95,30 @@ serve_with adapter input output = 'done
     command.stdout Stdio.piped!
     command.stderr Stdio.inherit!
     spawned = command.spawn!
-    mut child =
-      | spawned is Ok started = started
-      | spawned is Err e      =
-        failed = format "cannot start the debug adapter `{program}`: {e}; install lldb, which ships `lldb-dap`, or name another adapter with `--adapter`"
-        break 'done Err $ refusal Code.DebugAdapterMissing failed
-    | child.stdin.take! is Some taken =
-      | child.stdout.take! is Some answers =
-        backend = taken
-        pair = mpsc.channel!
-        arrivals = pair.1
-        to_client = pair.0.clone!
-        to_main = pair.0
-        from_backend : Box (dyn Read + Send) = Box.new answers
-        _client_pump = std.thread.spawn $ -> pump (input@owned) to_client true
-        _backend_pump = std.thread.spawn $ -> pump (from_backend@owned) to_main false
-        proxy = Proxy.new!
-        | std.env.current_dir! is Ok cwd = proxy.add_root (&cwd)
-        outcome = ~relay (&mut proxy) arrivals (&mut backend) output
-        drop backend
-        _killed = child.kill!
-        _waited = child.wait!
-        outcome
-      | _                                  = Err $ "the debug adapter's output could not be opened".to_string!
-    | _                               = Err $ "the debug adapter's input could not be opened".to_string!
+    | spawned is Ok started =
+      mut child = started
+      | child.stdin.take! is Some taken =
+        | child.stdout.take! is Some answers =
+          backend = taken
+          pair = mpsc.channel!
+          arrivals = pair.1
+          to_client = pair.0.clone!
+          to_main = pair.0
+          from_backend : Box (dyn Read + Send) = Box.new answers
+          _client_pump = std.thread.spawn $ -> pump (input@owned) to_client true
+          _backend_pump = std.thread.spawn $ -> pump (from_backend@owned) to_main false
+          proxy = Proxy.new!
+          | std.env.current_dir! is Ok cwd = proxy.add_root (&cwd)
+          outcome = ~relay (&mut proxy) arrivals (&mut backend) output
+          drop backend
+          _killed = child.kill!
+          _waited = child.wait!
+          outcome
+        | _                                  = Err $ "the debug adapter's output could not be opened".to_string!
+      | _                               = Err $ "the debug adapter's input could not be opened".to_string!
+    | spawned is Err e      =
+      failed = format "cannot start the debug adapter `{program}`: {e}; install lldb, which ships `lldb-dap`, or name another adapter with `--adapter`"
+      Err $ refusal Code.DebugAdapterMissing failed
 ```
 
 `pump` is the body of a reading thread. It turns one stream into `Arrival`s and sends
@@ -138,7 +146,7 @@ messages, or none when the proxy is holding an event back.
 
 ```voltaic
 pub(crate) relay : &mut Proxy -> mpsc.Receiver Arrival -> &mut dyn Write -> &mut dyn Write -> Result () String
-relay proxy arrivals backend client = 'done
+relay proxy arrivals backend client =
   each = arrivals.into_iter!
   loop
     Some arrival = each.next! else break
@@ -146,7 +154,7 @@ relay proxy arrivals backend client = 'done
       | arrival is Arrival.FromClient message  = proxy.from_client message
       | arrival is Arrival.FromBackend message = proxy.from_backend message
       | _                                      =
-        break 'done Ok ()
+        break
     sends = outgoing.into_iter!
     loop
       Some one = sends.next! else break
