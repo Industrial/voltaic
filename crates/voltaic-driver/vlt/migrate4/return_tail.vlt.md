@@ -643,7 +643,7 @@ left_for_hand lines at =
 
 class_of : &[String] -> usize -> &'static str
 class_of lines at =
-  | in_loop lines at                                                                                                                = "a value return out of a loop, which no ladder row can say: restructure the loop, or end it with a labelled block's `break`"
+  | in_loop lines at                                                                                                                = "a value return out of a loop, which no ladder row can say: write the loop as a search (`find`, `find_map`, `any`) or a fold (`try_fold`)"
   | site_of lines at == Site.Guard and (guard_split $ lines[at].trim!).is_some_and (parts -> not plain_guard (&parts.0) (&parts.2)) = "a guard binding with `mut`, a type or a pattern over several lines"
   | not chain_of_rows lines at                                                                                                      = "inside a binding's value, a lambda or another expression that is not the function's result"
   | _                                                                                                                               =
