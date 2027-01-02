@@ -5,7 +5,8 @@
 three things that are measurements and not designs: the terseness baseline (#541), the
 census that #536 needs before it removes anything (#536 leaf 1), and the survey of where the
 parser's tree is consumed (#535 leaf 1). Nothing here is enforced. §1.4 adds the mid-turn
-terseness measurement of 2026-12-28.
+terseness measurement of 2026-12-28, and §1.5 the 4.0 tree's, every crate crossed, of
+2027-01-02.
 
 Batch 13 added two more on 2026-12-28, on the 4.0 branch: the compiler's own
 `panic`/`diverge` baseline (§5, #540), which `crates/voltaic-cli/tests/certify.rs` does
@@ -53,20 +54,22 @@ script. The 4.0 row is produced by the same command (B14 / #541 leaf).
 
 ### 1.2 The table
 
-| Corpus, measure | Generation 1 (doc 86, 2026-11-13) | `v3.0.0` | `v3.1.0` | 4.0, mid-turn (`49354530`) | `4.0.0` |
-|---|---:|---:|---:|---:|---|
-| compiler, lines | 1.544x | 1.499x | 1.500x | 1.586x | at the release |
-| compiler, tokens | 1.179x | 1.203x | 1.203x | 1.286x | at the release |
-| compiler, characters | **1.002x** | **0.977x** | **0.977x** | **1.006x** | at the release |
-| examples, lines | 1.290x | 1.713x | 1.712x | 1.691x | at the release |
-| examples, tokens | 1.197x | 2.370x | 2.368x | 2.358x | at the release |
-| examples, characters | 1.045x | 1.799x | 1.798x | 1.787x | at the release |
+| Corpus, measure | Generation 1 (doc 86, 2026-11-13) | `v3.0.0` | `v3.1.0` | 4.0, mid-turn (`49354530`) | 4.0 tree (`d18b4be5`) | `4.0.0` |
+|---|---:|---:|---:|---:|---:|---|
+| compiler, lines | 1.544x | 1.499x | 1.500x | 1.586x | 1.679x | at the release |
+| compiler, tokens | 1.179x | 1.203x | 1.203x | 1.286x | 1.320x | at the release |
+| compiler, characters | **1.002x** | **0.977x** | **0.977x** | **1.006x** | **1.024x** | at the release |
+| examples, lines | 1.290x | 1.713x | 1.712x | 1.691x | 1.939x | at the release |
+| examples, tokens | 1.197x | 2.370x | 2.368x | 2.358x | 2.876x | at the release |
+| examples, characters | 1.045x | 1.799x | 1.798x | 1.787x | 2.011x | at the release |
 
 The **mid-turn** column is `python3 scripts/terseness.py` on commit `49354530` (main,
 2026-12-28), run for #541 before the release so the trend is on record. It is not the 4.0
 figure: at that commit 9 of the 17 crates had crossed to the 4.0 surface (`voltaic-diag`
 through `voltaic-driver` in `seed/GENERATION`; batch 8's eight are still 3.x), and the
 examples are still in the 3.x spelling (batch 9). §1.4 separates the two halves. The
+**4.0 tree** column is the same command on `d18b4be5` (main, 2027-01-02), with all 17
+crates and the examples on the 4.0 surface; §1.5 has it per crate. The
 `4.0.0` column is the same command on the release commit, pasted in by the release (§4, question 3).
 
 Absolute counts on `v3.1.0` (17 crates): the compiler is 62,666 lines of Voltaic code, 587,963
@@ -134,6 +137,79 @@ character saving over the compiler is still small. 4.0's deletions are punctuati
 markers (`\`, `()`, `::`, `&`, `mut`, `?`), and the types doc 90 named as what is left are
 still written in the compiler's signatures; that is the finding the 4.0.0 row will confirm
 or not.
+
+### 1.5 The 4.0 tree, every crate crossed (#541)
+
+Measured 2027-01-02 at **`d18b4be5`** (main), with all 17 crates in `seed/GENERATION`
+marked `g4`, `examples/` and `tests/golden/` in the 4.0 spelling (batch 9), the compiler's
+own sources crossed over `headers`, `propagate_default` and `mut` (#847), `async` and `const`
+signatures inferred (#843) and `return` culled (#845). The tree was bootstrapped with
+`./bootstrap.sh` and measured with `python3 scripts/terseness.py`, the method of §1.1
+unchanged: code against code, the counted fences of every `crates/<crate>/vlt/**/*.vlt.md`
+against every `crates/<crate>/src/**/*.rs`, prose, `--` lines, `//`, `///`, `//!`, `/* */`
+and blank lines dropped on both sides.
+
+| Corpus | Measure | Voltaic source | Generated Rust | Ratio | Generation 1 |
+|---|---|---:|---:|---:|---:|
+| compiler, 17 crates | lines | 75,641 | 126,983 | **1.679x** | 1.544x |
+| compiler, 17 crates | tokens | 715,927 | 944,760 | **1.320x** | 1.179x |
+| compiler, 17 crates | characters | 3,601,649 | 3,688,970 | **1.024x** | 1.002x |
+| examples (99 with a golden) | lines | 2,522 | 4,890 | **1.939x** | 1.290x |
+| examples (99 with a golden) | tokens | 13,156 | 37,832 | **2.876x** | 1.197x |
+| examples (99 with a golden) | characters | 59,603 | 119,870 | **2.011x** | 1.045x |
+
+Per crate:
+
+| Crate | Voltaic lines | Rust lines | lines | Voltaic characters | Rust characters | characters |
+|---|---:|---:|---:|---:|---:|---:|
+| `voltaic-diag` | 818 | 1,338 | 1.636x | 34,010 | 36,010 | 1.059x |
+| `voltaic-lexer` | 2,141 | 3,103 | 1.449x | 80,849 | 85,510 | 1.058x |
+| `voltaic-ast` | 1,577 | 2,684 | 1.702x | 67,706 | 62,533 | 0.924x |
+| `voltaic-parser` | 7,988 | 13,407 | 1.678x | 384,647 | 396,874 | 1.032x |
+| `voltaic-lattice` | 11,069 | 19,368 | 1.750x | 530,690 | 544,309 | 1.026x |
+| `voltaic-fmt` | 2,466 | 4,430 | 1.796x | 144,652 | 130,579 | 0.903x |
+| `voltaic-ts` | 476 | 834 | 1.752x | 24,239 | 24,037 | 0.992x |
+| `voltaic-emit` | 3,800 | 6,006 | 1.581x | 167,559 | 171,644 | 1.024x |
+| `voltaic-driver` | 30,047 | 49,780 | 1.657x | 1,418,207 | 1,456,237 | 1.027x |
+| `voltaic-lift` | 2,202 | 3,632 | 1.649x | 107,197 | 108,670 | 1.014x |
+| `voltaic-fuzz` | 54 | 69 | 1.278x | 2,287 | 2,367 | 1.035x |
+| `voltaic-bench` | 396 | 538 | 1.359x | 18,709 | 19,268 | 1.030x |
+| `voltaic-mcp` | 326 | 498 | 1.528x | 16,517 | 17,911 | 1.084x |
+| `voltaic-lsp` | 2,498 | 4,189 | 1.677x | 120,763 | 123,111 | 1.019x |
+| `voltaic-dap` | 646 | 1,079 | 1.670x | 30,311 | 32,429 | 1.070x |
+| `voltaic-cli` | 9,050 | 15,901 | 1.757x | 450,357 | 474,135 | 1.053x |
+| `voltaic-seed` | 87 | 127 | 1.460x | 2,949 | 3,346 | 1.135x |
+| **total** | **75,641** | **126,983** | **1.679x** | **3,601,649** | **3,688,970** | **1.024x** |
+
+Split as §1.4 split it: the nine crates that had crossed at mid-turn are now 1.672x lines and
+1.019x characters (1.602x and 1.008x then), and the eight batch 9 moved are 1.706x and
+1.043x (1.517x and 0.997x in the 3.x spelling).
+
+The same command on `eafe9807` (main, 2026-12-31), the first commit with every crate marked
+`g4` but before #843, #845 and #847, gave 1.655x lines, 1.316x tokens and 1.025x characters
+over the compiler, and 1.940x, 2.872x and 2.010x over the examples. Those three changes
+moved lines by 2.4 points and left characters where they were.
+
+**What this says.**
+
+- **Over the compiler, the character saving is 1.024x: 2.2 points above generation 1's
+  1.002x and 4.7 above 3.1's 0.977x.** It is the first whole-compiler figure above 1.0, and
+  it is still small. Three crates remain below 1.0 (`voltaic-fmt` 0.903x, `voltaic-ast`
+  0.924x, `voltaic-ts` 0.992x); `voltaic-ast` is data declarations, which are types, which is
+  doc 90's point.
+- **Lines are 1.679x against generation 1's 1.544x and 3.1's 1.500x.** §1.3 called the line
+  saving layout and expected it not to move; across the turn it moved by 18 points.
+- **The examples are 2.011x in characters and 2.876x in tokens**, above §1.4's projection
+  (1.912x and 2.719x), as §1.4 expected: no example carries the window's
+  `@!voltaic::propagate` line any more.
+- §1.3's prediction holds on both corpora: the compiler above 1.0, the examples above 1.8.
+  Doc 86 §1.1's conclusion holds as well. The character gap between Voltaic and its Rust
+  is still almost entirely the types the compiler's signatures write, and 4.0 deleted
+  punctuation, not types.
+- The absolute counts are not comparable with §1.2's `v3.1.0` counts as a size change: the
+  compiler grew from 62,666 to 75,641 lines of Voltaic during the turn, so the ratios are the
+  comparison, not the counts.
+
 ---
 
 ## 2. The construct census (#536 leaf 1)
