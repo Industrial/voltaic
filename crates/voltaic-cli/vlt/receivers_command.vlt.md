@@ -360,7 +360,7 @@ equals tokens from =
   | _                                                                                                        = 0
 
 nesting : &[Token] -> i32
-nesting tokens = (tokens.iter!.map (token -> depth_step token)).sum!
+nesting tokens = (tokens.iter!.map depth_step).sum!
 
 depth_step : &Token -> i32
 depth_step token =
@@ -421,7 +421,7 @@ ref_piece source tokens sig heads region =
   a = sig.chunks[sig.recv].0
   b = sig.chunks[sig.recv + 1].0
   cut = (tokens[a].span.0, tokens[b].span.0, String.new!)
-  each : Result (Vec (Vec (usize, usize, String), Vec (usize, usize, String))) String = ((0..heads.len!).map (at -> ref_head source tokens sig heads region at)).collect!
+  each : Result (Vec Split) String = ((0..heads.len!).map (at -> ref_head source tokens sig heads region at)).collect!
   | each is Err reason = refused (&sig.name) reason
   | each is Ok parts   =
     short : Vec (usize, usize, String) = vec $ cut.clone!
@@ -433,7 +433,10 @@ ref_piece source tokens sig heads region =
       plain.extend part.1
     Piece name: sig.name.clone! short: short plain: plain why: None
 
-ref_head : &str -> &[Token] -> &Sig -> &[usize] -> usize -> usize -> Result (Vec (usize, usize, String), Vec (usize, usize, String)) String
+type Edit = (usize, usize, String)
+type Split = (Vec Edit, Vec Edit)
+
+ref_head : &str -> &[Token] -> &Sig -> &[usize] -> usize -> usize -> Result Split String
 ref_head source tokens sig heads region at =
   nargs    = sig.chunks.len! - 1
   head     = heads[at]
@@ -541,7 +544,7 @@ owned_piece source tokens from sig heads region =
               h += 1
             | plain_field and &tokens[g].kind is TokenKind.Ident word = fields.push $ word.clone!
           f += 1
-        each : Result (Vec (Vec (usize, usize, String))) String = ((0..heads.len!).map (at -> owned_head source tokens sig heads region at begin (&ty) fields.as_slice!)).collect!
+        each : Result (Vec (Vec Edit)) String = ((0..heads.len!).map (at -> owned_head source tokens sig heads region at (begin, &ty, fields.as_slice!))).collect!
         | each is Err reason = refused (&sig.name) reason
         | each is Ok parts   =
           recv_chunk = sig.chunks[sig.recv]
@@ -561,13 +564,14 @@ owned_piece source tokens from sig heads region =
           edits : Vec (usize, usize, String) = Vec.from ([(begin, region_at, String.new!), (item_at, item_at, moved)])
           Piece name: sig.name.clone! short: edits.clone! plain: edits why: None
 
-owned_head : &str -> &[Token] -> &Sig -> &[usize] -> usize -> usize -> usize -> &str -> &[String] -> Result (Vec (usize, usize, String)) String
-owned_head source tokens sig heads region at begin ty fields =
-  nargs    = sig.chunks.len! - 1
-  head     = heads[at]
-  end      = body_end heads at region
-  q        = equals tokens head
-  params   = units tokens (head + 1) q
+owned_head : &str -> &[Token] -> &Sig -> &[usize] -> usize -> usize -> (usize, &str, &[String]) -> Result (Vec (usize, usize, String)) String
+owned_head source tokens sig heads region at target =
+  (begin, ty, fields) = target
+  nargs = sig.chunks.len! - 1
+  head = heads[at]
+  end = body_end heads at region
+  q = equals tokens head
+  params = units tokens (head + 1) q
   explicit = params.len! == nargs
   | not explicit and params.len! + 1 != nargs                     = Err $ String.from "the parameters do not match the signature"
   | explicit and not receiver_named tokens params[sig.recv] false = Err $ String.from "the receiver is named otherwise"

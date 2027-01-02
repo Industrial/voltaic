@@ -74,10 +74,7 @@ sig_import args =
   (import_args_from args $ &mut asked)?
   here = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
   root = voltaic_driver.lock_root $ &here
-  cache : Option PathBuf =
-    | &asked.out is Some chosen = Some chosen.clone!
-    | &root is Some at          = Some $ voltaic_driver.sigs_dir at
-    | _                         = None
+  cache : Option PathBuf = asked.out.clone!.or_else (-> root.as_ref!.map (at -> voltaic_driver.sigs_dir at))
   | cache is Some target =
     ((std.fs.create_dir_all $ &target).map_err (e -> format "error: cannot create {(.display target)}: {e}"))?
     | asked.std_only            =

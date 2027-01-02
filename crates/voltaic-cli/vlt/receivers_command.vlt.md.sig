@@ -24,7 +24,7 @@ ref_head : &str -> &[Token] -> &Sig -> &[usize] -> usize -> usize -> Result<(Vec
 receiver_named : &[Token] -> (usize, usize) -> bool -> bool @ tokens shared, u shared, blank shared
 line_start : &str -> usize -> usize @ source shared, at shared
 owned_piece : &str -> &[Token] -> usize -> &Sig -> &[usize] -> usize -> Piece ! mut f + mut g + mut h + mut item + mut plain_field + mut top + diverge @ source shared, tokens shared, from shared, sig shared, heads shared, region shared
-owned_head : &str -> &[Token] -> &Sig -> &[usize] -> usize -> usize -> usize -> &str -> &[String] -> Result<Vec<(usize, usize, String)>, String> ! fail String + mut depth + mut end + mut j + diverge @ source shared, tokens shared, sig shared, heads shared, region shared, at shared, begin shared, ty shared, fields shared
+owned_head : &str -> &[Token] -> &Sig -> &[usize] -> usize -> usize -> (usize, &str, &[String]) -> Result<Vec<(usize, usize, String)>, String> ! fail String + mut depth + mut end + mut j + diverge @ source shared, tokens shared, sig shared, heads shared, region shared, at shared, target shared
 hides : &[Token] -> usize -> usize -> &[String] -> bool @ tokens shared, from shared, to shared, fields shared
 field_named : &Token -> &[String] -> bool @ token shared, fields shared
 Piece.name field
@@ -37,5 +37,5 @@ Sig.chunks field
 Sig.recv field
 Sig.by_ref field
 Sig.odd field
-hash vh1:b67bf5b3b14782dabf182fd64976aa1b9bdb8774acee7fa9f662818640b97b4f receivers_command
+hash vh1:899c2873c1f43d788805bce758391a0f97fd46667e3a6f1e66d82095e65a0687 receivers_command
 hash vh1:db32c2fbb989333e98b5af52a2c77e49ec259729dd6162a321ab59f1b7b33254 ident_is

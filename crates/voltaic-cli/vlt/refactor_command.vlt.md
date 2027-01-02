@@ -495,7 +495,9 @@ reordered file names =
         semver: "none"
       Ok (vec edit, certificate)
 
-slotted : &Path -> &str -> &str -> &[(String, voltaic_ast.Span)] -> &[String] -> Vec (usize, usize) -> Vec String -> Result (Vec (usize, usize), Vec String) String
+type Placed = (Vec (usize, usize), Vec String)
+
+slotted : &Path -> &str -> &str -> &[(String, voltaic_ast.Span)] -> &[String] -> Vec (usize, usize) -> Vec String -> Result Placed String
 slotted path raw text spans names slots pieces =
   | names.split_first! is Some parts =
     name = parts.0

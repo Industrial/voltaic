@@ -841,9 +841,7 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "Instances over a type constructor, instance C (T a)",
-    // Since #523's corpus crossing no fixture writes the 3.x `instance` header,
-    // so the witness is the 4.0 top-level block, the header with `instance`
-    // deleted (`crates/voltaic-cli/tests/run/specialised_result.vlt.md`).
+    // The 4.0 block, `instance` deleted (#523): `tests/run/specialised_result.vlt.md`.
     spelling: "`Monad (Result e)`",
     witness: Witness::Toks(&["Monad", "(", "Result", "«id»", ")"]),
   },

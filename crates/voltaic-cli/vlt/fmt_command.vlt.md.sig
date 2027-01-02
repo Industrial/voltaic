@@ -11,7 +11,7 @@ fmt_sources : &[PathBuf] -> Result<Vec<PathBuf>, String> ! fail String @ inputs 
 format_literate : &str -> String ! mut at @ source shared
 format_block : &str -> String @ code shared
 parse_fmt_args : &[String] -> Result<FmtArgs, String> ! fail String @ args shared
-fmt_arg : &String -> &mut FmtArgs -> Result<(), String> ! fail String + mut parsed @ arg shared, parsed unique
+fmt_arg : &str -> &mut FmtArgs -> Result<(), String> ! fail String + mut parsed @ arg shared, parsed unique
 SKIP_FLAGS : &[&str]
 FmtArgs.inputs field
 FmtArgs.check field
@@ -23,7 +23,7 @@ hash vh1:582d45c78ba6c2b9c10b715da2c7824359c69bcfa26a1495c0fdad8c101af307 check_
 hash vh1:cd744ba40736153e5a54a548289338c0921a0362601d2bbc3f18d1fcddfb787b skip_of
 hash vh1:bad984a64d7967d069b37b9a57ede04123e1b25594aa4504e0aa70e84ef07032 report
 hash vh1:34583bb7a5106e0100daca9029c984f1cc73dcbde6c8c4cc2af18440ed9fa363 take_hints
-hash vh1:03c4b25b9e865ed0c61154779b44112096d149ba122f759762a363acd8eeb6bc fmt_command
+hash vh1:eaea2acb53d9ff5b422e3ab42a6b137e78ee92c9b0dc6509cb66da40a4e3e004 fmt_command
 hash vh1:c813bd33e7d03f4e623683a8f8b028b8186919b770a3f9768394dc81f0435f0b format_literate
 hash vh1:b16b70a4c4cbd398198321dea9b3f2584398e8ce6cf2b60a20a7ac42ec5783ee FmtArgs
-hash vh1:89b2ee46afe296b0197936823c9928f44238c76cdb2f89eb62415a054a4be2ab parse_fmt_args
+hash vh1:43a1955007565ea9d74e18eb21525fa6a0ed731a0b81578dd3f54c27ac6c9087 parse_fmt_args

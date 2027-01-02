@@ -252,25 +252,25 @@ parse_fmt_args args =
     Err $ format "error: fmt needs at least one .vlt\n\n{help}"
   | _                       = Ok parsed
 
-fmt_arg : &String -> &mut FmtArgs -> Result () String
+fmt_arg : &str -> &mut FmtArgs -> Result () String
 fmt_arg arg parsed =
-  | arg.as_str! is "--check"                     =
+  | arg is "--check"                     =
     parsed.check = true
     Ok ()
-  | arg.as_str! is "--plain"                     =
+  | arg is "--plain"                     =
     parsed.plain = true
     Ok ()
-  | arg.as_str! is "--sidecars"                  =
+  | arg is "--sidecars"                  =
     parsed.sidecars = true
     Ok ()
-  | arg.as_str! is "--existing-sidecars"         = Ok ()
-  | arg.as_str! is "--json"                      =
+  | arg is "--existing-sidecars"         = Ok ()
+  | arg is "--json"                      =
     parsed.json = true
     Ok ()
-  | arg.as_str! is flag and flag.starts_with '-' =
+  | arg is flag and flag.starts_with '-' =
     help = usage!
     Err $ format "error: unknown flag `{flag}`\n\n{help}"
-  | arg.as_str! is path                          =
+  | arg is path                          =
     parsed.inputs.push (PathBuf.from path)
     Ok ()
 ```

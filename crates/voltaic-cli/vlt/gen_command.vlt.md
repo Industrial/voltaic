@@ -62,27 +62,27 @@ parse_gen_args args =
     Err $ format "error: gen needs a source directory and an output directory, or --workspace\n\n{help}"
   | _                = Ok (GenArgs dirs: (Some (paths[0].clone!, paths[1].clone!)) ...parsed)
 
-gen_arg : &String -> &mut Vec PathBuf -> &mut GenArgs -> Result () String
+gen_arg : &str -> &mut Vec PathBuf -> &mut GenArgs -> Result () String
 gen_arg arg paths parsed =
-  | arg.as_str! is "--workspace"                 =
+  | arg is "--workspace"                 =
     parsed.workspace = true
     Ok ()
-  | arg.as_str! is "--check"                     =
+  | arg is "--check"                     =
     parsed.check = true
     Ok ()
-  | arg.as_str! is "--rustfmt"                   =
+  | arg is "--rustfmt"                   =
     parsed.rustfmt = true
     Ok ()
-  | arg.as_str! is "--plain"                     =
+  | arg is "--plain"                     =
     parsed.plain = true
     Ok ()
-  | arg.as_str! is "--json"                      =
+  | arg is "--json"                      =
     parsed.json = true
     Ok ()
-  | arg.as_str! is flag and flag.starts_with '-' =
+  | arg is flag and flag.starts_with '-' =
     help = usage!
     Err $ format "error: unknown flag `{flag}`\n\n{help}"
-  | arg.as_str! is path                          =
+  | arg is path                          =
     paths.push (PathBuf.from path)
     Ok ()
 ```
