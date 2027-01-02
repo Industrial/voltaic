@@ -4,7 +4,7 @@ A const comprehension lowers to an indexed loop, which binds one name per genera
 generator that draws a pattern is refused there.
 
 ```voltaic
-const FIRSTS : [u32; 2] = [a | (a, _) in [(1, 2), (3, 4)]]
+FIRSTS : [u32; 2] = [a | (a, _) in [(1, 2), (3, 4)]]
 
 main : ()
 main =

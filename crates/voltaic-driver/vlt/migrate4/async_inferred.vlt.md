@@ -7,9 +7,11 @@ moves a 3.x file to that spelling ([doc 140 §9.4](<../../../../docs/140 - 141 -
 a signature's `async` marker is deleted where the body's awaits already make the function
 async, and replaced by `@async` above the signature where they do not; `work = async` over
 a block becomes `@async` above `work =`. Every edit is held to the Rust the file built to and to its sidecar
-([`built_both`](page.vlt.md)): `examples/async`'s `double : async i32 -> i32` builds to the
-same Rust without its marker, but its sidecar loses `! async`, so the marker stays written
-(#688).
+([`built_both`](page.vlt.md)): a `double : async i32 -> i32` that awaits nothing loses
+`async` from its Rust and its sidecar without the marker, so it takes `@async` above its
+signature, which keeps both (#688). The written marker is `VLT0118` since 2027-01-01, so a
+marker no spelling holds is left for a person, and the file stops building until they
+write one.
 
 `ASYNC_INFERRED` is the registry's entry, gated `Identical`, and `async_rewrite` its run. A file that
 does not build refuses. `async_edits` proposes, for each candidate line, the two spellings

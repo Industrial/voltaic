@@ -9,6 +9,8 @@ const_body : &voltaic_ast::ClauseBody -> &[String] -> bool ! diverge @ __vlt_a0 
 const_guard : &voltaic_ast::Guard -> &[String] -> bool ! diverge @ row shared, chosen shared
 const_condition : &Condition -> &[String] -> bool ! diverge @ cond shared, chosen shared
 const_operand : &voltaic_ast::ConditionOperand -> &[String] -> bool ! diverge @ __vlt_a0 shared, chosen owned
+const_pattern : &Pattern -> bool ! diverge @ p shared
+const_arm : &voltaic_ast::CaseArm -> &[String] -> bool ! diverge @ arm shared, chosen shared
 const_block : &Block -> &[String] -> bool ! diverge @ block shared, chosen shared
 const_expr : &Expr -> &[String] -> bool ! diverge @ e shared, chosen owned
 const_callee : &Expr -> &[String] -> bool @ __vlt_a0 shared, chosen shared
@@ -18,7 +20,7 @@ VALUE_HELP : &str
 INTERIOR_HELP : &str
 INTERIOR : &[&str]
 inferred_values : &[Item] -> Vec<(Span, String, String)> @ items shared
-as_value : Unresolved -> &[(Span, String, String)] -> Unresolved @ refusal owned, values shared
+as_value : Unresolved -> &[(Span, String, String)] -> Option<Unresolved> ! none @ refusal owned, values shared
 interior_mutable : &Program -> &[(Span, String, String)] -> Vec<Unresolved> ! diverge @ program shared, values shared
 holds_interior : &Program -> &str -> usize -> bool ! diverge @ program shared, ty shared, depth shared
 data_fields : &Program -> &str -> Vec<String> @ program shared, name shared
@@ -77,7 +79,7 @@ Plan.locals field
 Plan.next field
 Plan.refused field
 hash vh1:f3b638c2a00655b8a1de64b85b5331b99a0b465e97db5996e0377f35b02b66ef Plan
-hash vh1:4a6cb37cd14e60a72e9217f9e5fafb1fee56fb497685902d47c8a7a5eab8fb9a infer_const_fns
-hash vh1:e3a477722b502aecdde4b17a4c22e6076b41c29606ef88c1c949d8eb9c7e2cb8 lower
+hash vh1:39e04367b0862a5d20e47a5aba918d6ca071e4f91e756d616f7d35c0f8c0d6bb infer_const_fns
+hash vh1:5300c1e9191040e19ecc699d1a88a961da90de58fe28e1e01e0900d6af67cc06 lower
 hash vh1:8da060c29f57364413d6e08014041684188a126bd6d0c24c149988c2904a1bd8 lower_site
-hash vh1:a839879b80d26702b144268e29f2896527f4f1a7d2406e7fe80fbd00507d03fd check_site
+hash vh1:44594d88bb61c6e914fc28773a02d535a72cecf0f77c00988a3d23714175ea96 check_site

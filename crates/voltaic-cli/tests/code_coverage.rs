@@ -34,12 +34,22 @@ const NOT_YET_REACHABLE: &[(Code, &str)] = &[(
 /// Codes the compiler no longer emits, whose variant stays and whose number is
 /// never reused. Unlike `NOT_YET_REACHABLE` this is not a debt: no case can reach
 /// them, by design.
-const RETIRED: &[(Code, &str)] = &[(
-  Code::ShadowedBinding,
-  "VLT1003 is retired at refusal, batch 10 (#511, doc 138 §3.8): a same-depth `=` binds a \
-   new name in Voltaic 4 and is no longer a warning. The variant stays because the \
-   migrator's `shadow_rename` gate admits it by this code",
-)];
+const RETIRED: &[(Code, &str)] = &[
+  (
+    Code::ShadowedBinding,
+    "VLT1003 is retired at refusal, batch 10 (#511, doc 138 §3.8): a same-depth `=` binds a \
+     new name in Voltaic 4 and is no longer a warning. The variant stays because the \
+     migrator's `shadow_rename` gate admits it by this code",
+  ),
+  (
+    Code::ConstIneligible,
+    "VLT0145 is retired by the owner's ruling of 2027-01-02 (#521, doc 140 §10.9): a \
+     module-scope value that cannot be a `const` is VLT0150, a written module-scope `const` \
+     is VLT0118, and an associated constant's value is rustc's to check. The variant stays \
+     because `const_eval`'s checker still records its refusals by it before `as_value` \
+     reports them as VLT0150",
+  ),
+];
 
 fn codes_in_corpus() -> BTreeSet<String> {
   let root = Path::new(env!("CARGO_MANIFEST_DIR"));

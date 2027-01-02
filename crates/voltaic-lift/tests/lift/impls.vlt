@@ -69,8 +69,17 @@ widen x = x.into!
 pub largest : given <'a, T> &'a [T] -> &'a T where T: PartialOrd
 largest xs = &xs[0]
 
-pub twice : const u32 -> u32
-twice x = x * 2
+rust
+  pub const fn twice(x: u32) -> u32 {
+    x * 2
+  }
+
+halve : u32 -> u32
+halve x = x / 2
+
+@async
+pub ready : u32 -> u32
+ready n = halve n
 
 rust
   pub unsafe fn first_byte(bytes: &[u8]) -> u8 {

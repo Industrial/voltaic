@@ -42,7 +42,10 @@ and result are written primitive types, it has one clause binding plain names, n
 attribute of its own (a file's inner attribute, such as `@!voltaic::propagate`, sits in the
 first item's leading trivia and is not one), and its body uses only `const_expr`'s list: literals, names, arithmetic,
 comparison and logic, casts, tuples, blocks, bindings, `if` and ladders over plain
-conditions, and calls to functions already chosen. The choice is a least fixed point, so a
+conditions, pattern rows, `case` and `is` whose patterns are `const_pattern`'s (literals, `_`,
+names, ranges, tuples, alternatives and `@`), and calls to functions already chosen. The
+owner ruled pattern rows in on 2027-01-01 (#521), since a `match` on a primitive is what a
+`const fn` may run. The choice is a least fixed point, so a
 recursive function is never chosen, and every other function stays a plain `fn` silently,
 because nothing was asked for. A published function never gets `const fn` (Q15). rustc's
 const evaluator is the check: a `const fn` it rejects is a gap in this list, therefore a
@@ -106,7 +109,19 @@ const_condition cond chosen = cond.operands.iter!.all (o -> const_operand o chos
 
 const_operand : &voltaic_ast.ConditionOperand -> &[String] -> bool
 const_operand (voltaic_ast.ConditionOperand.Expr e) chosen = const_expr e chosen
-const_operand _ _ = false
+const_operand (voltaic_ast.ConditionOperand.Pattern { pattern, source }) chosen = const_pattern pattern and const_expr source chosen
+
+const_pattern : &Pattern -> bool
+const_pattern p =
+  | p is Pattern.Binding _ or Pattern.Wildcard _ or Pattern.Range { .. } = true
+  | p is Pattern.Literal { text, .. }                                    = not text.contains '"'
+  | p is Pattern.Tuple { items, .. }                                     = items.iter!.all const_pattern
+  | p is Pattern.Or alts                                                 = alts.iter!.all const_pattern
+  | p is Pattern.As { inner, .. }                                        = const_pattern inner
+  | _                                                                    = false
+
+const_arm : &voltaic_ast.CaseArm -> &[String] -> bool
+const_arm arm chosen = arm.ty.is_none! and const_pattern (&arm.pattern) and arm.r#guard.as_ref!.is_none_or (c -> const_condition c chosen) and const_expr (&arm.body) chosen
 
 const_block : &Block -> &[String] -> bool
 const_block block chosen = block.stmts.iter!.all (s -> const_expr (&s.expr) chosen)
@@ -121,6 +136,8 @@ const_expr e chosen =
   | e is Expr.Block { body, .. }                                                 = const_block body chosen
   | e is Expr.If { condition, then_block, r#otherwise, .. }                      = const_condition condition chosen and const_block then_block chosen and r#otherwise.as_ref!.is_none_or (b -> const_block b chosen)
   | e is Expr.Ladder { rows, .. }                                                = rows.iter!.all (r -> const_guard r chosen)
+  | e is Expr.Case { scrutinee, arms, .. }                                       = const_expr scrutinee chosen and arms.iter!.all (a -> const_arm a chosen)
+  | e is Expr.Is { inner, pattern, .. }                                          = const_expr inner chosen and const_pattern pattern
   | e is Expr.Binding b                                                          = b.pattern is Pattern.Binding _ and b.r#otherwise.is_none! and const_expr (&b.value) chosen
   | e is Expr.Call { callee, args, .. }                                          = const_callee callee.as_ref! chosen and args.iter!.all (a -> const_expr a chosen)
   | _                                                                            = false
@@ -153,7 +170,7 @@ lower program definitions =
     refused: RefCell.new $ Vec.new!
   lower_items plan $ program.items.as_mut_slice!
   values = inferred_values $ program.items.as_slice!
-  open : Vec Unresolved = (plan.refused.into_inner!.into_iter!.map (u -> as_value u $ values.as_slice!)).collect!
+  open : Vec Unresolved = (plan.refused.into_inner!.into_iter!.filter_map (u -> as_value u $ values.as_slice!)).collect!
   open.extend (interior_mutable program $ values.as_slice!)
   open.sort_by_key (u -> u.span)
   open.dedup_by (a b -> a.span == b.span)
@@ -163,12 +180,19 @@ lower program definitions =
 #521's module-scope value, `NAME : T = v`, is a `const` whose `const` was not written
 ([doc 140 §10.1](<../../../docs/140 - 141 - What Is Implicit.md#101-the-40-spelling-q15>)).
 Where its value cannot be computed at compile time, the refusal `lower` found is
-`VLT0150` instead of `VLT0145`, with help that names `@lazy`, because nothing asked for a
-`const` and laziness, which changes when the value is computed, is never chosen
-silently. A value of an interior-mutable type (`Cell`, `RefCell`, `UnsafeCell`, `OnceCell`,
-`Mutex`, `RwLock`, an atomic, or a `data` of this file holding one) is never made `const`:
-every use of a `const` is a fresh copy, so a write through one use would vanish before
-the next (doc 141 §5.7). It is `VLT0150` too. A written `const` is untouched by both.
+`VLT0150`, with help that names `@lazy`, because nothing asked for a `const` and laziness,
+which changes when the value is computed, is never chosen silently. A value of an
+interior-mutable type (`Cell`, `RefCell`, `UnsafeCell`, `OnceCell`, `Mutex`, `RwLock`, an
+atomic, or a `data` of this file holding one) is never made `const`: every use of a
+`const` is a fresh copy, so a write through one use would vanish before the next (doc 141
+§5.7). It is `VLT0150` too.
+
+A refusal anywhere else is dropped, and rustc reports what the constant cannot do. By the
+owner's ruling of 2027-01-02, `VLT0150` replaces `VLT0145` at module scope and `VLT0145` is
+retired ([doc 140 §10.9](<../../../docs/140 - 141 - What Is Implicit.md#109-ruling-owner-2027-01-02>)):
+a written module-scope `const` is `VLT0118` ([`retired`](retired.vlt.md)), so what is left
+is an associated constant, `const CORNERS Square : u32 = 4`, whose keyword is its 4.0
+spelling and whose value rustc checks.
 
 ```voltaic
 VALUE_HELP : &str
@@ -189,10 +213,11 @@ inferred_values items =
     | item is Item.Const c and c.inferred = found.push (c.span, c.name.text.clone!, c.ty.text.clone!)
   found
 
-as_value : Unresolved -> &[(Span, String, String)] -> Unresolved
+as_value : Unresolved -> &[(Span, String, String)] -> Option Unresolved
 as_value refusal values =
-  | refusal.code == Code.ConstIneligible and values.iter!.any (v -> v.0.0 <= refusal.span.0 and refusal.span.1 <= v.0.1) = Unresolved name: VALUE_HELP.to_string! code: Code.ModuleValueNotConst ...refusal
-  | _                                                                                                                    = refusal
+  | refusal.code != Code.ConstIneligible                                        = Some refusal
+  | values.iter!.any (v -> v.0.0 <= refusal.span.0 and refusal.span.1 <= v.0.1) = Some $ Unresolved name: VALUE_HELP.to_string! code: Code.ModuleValueNotConst ...refusal
+  | _                                                                           = None
 
 interior_mutable : &Program -> &[(Span, String, String)] -> Vec Unresolved
 interior_mutable program values =
@@ -426,14 +451,14 @@ check_method : &Plan -> &str -> Span -> ()
 check_method plan name at =
   | TRAIT_METHODS.contains (&name) or plan.traits.iter!.any (t -> t == name) = refuse plan at $ format "`.{name}` is a trait method, which a const cannot call"
   | blocked plan name is Some label                                          = refuse plan at $ format "`.{name}` carries `{label}` in its row, which a const cannot"
-  | plan.members.iter!.any (m -> m == name)                                  = refuse plan at $ format "`.{name}` is not a `const fn`, so a const cannot call it; write its signature with `const`, as in `{name} : const …`"
+  | plan.members.iter!.any (m -> m == name)                                  = refuse plan at $ format "`.{name}` is not a `const fn`, so a const cannot call it; Voltaic infers `const fn` only for a private free function, so write it in a `rust` block if a const must call it"
 
 check_callee : &Plan -> &Expr -> Span -> ()
 check_callee plan callee at =
   | callee is Expr.Ident name                                                        =
     text = name.text.as_str!
     | blocked plan text is Some label       = refuse plan at $ format "`{text}` carries `{label}` in its row, which a const cannot"
-    | plan.plain.iter!.any (p -> p == text) = refuse plan at $ format "`{text}` is not a `const fn`, so a const cannot call it; write its signature with `const`, as in `{text} : const …`"
+    | plan.plain.iter!.any (p -> p == text) = refuse plan at $ format "`{text}` is not a `const fn`, so a const cannot call it; Voltaic infers `const fn` for a private function that is pure, total and over primitives, and `{text}` is not one"
   | callee is Expr.Path { text, .. } and TRAIT_METHODS.contains (&last_segment text) = refuse plan at $ format "`{text}` is a trait method, which a const cannot call"
   | _                                                                                = ()
 

@@ -1,6 +1,6 @@
 -- An exported `const` or `static` is published API exactly as a function is,
 -- so its sidecar row carries its type. A private one is not published.
-pub const CEILING : u32 = 10
+pub CEILING : u32 = 10
 
 rust """
   pub static GREETING: &'static str = "hello";

@@ -51,7 +51,7 @@ and `voltaic-diag` build-dependency pins to `=4.0.0`.
 
 **Not yet refused.** These 3.x spellings still build after batch 10, because the migrator
 cannot yet rewrite every case alone: a record built with braces (#515), `given` in a
-signature (#523, #527), a written `mut` (#518), `const` (#521) and `async` (#520). The
+signature (#523, #527) and a written `mut` (#518). The
 keyword table is not cut yet (#527), so the words leaving it are still reserved.
 
 **Measured.** Over the compiler's own source, the crates that have crossed to the 4.0

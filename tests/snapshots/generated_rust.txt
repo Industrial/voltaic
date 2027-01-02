@@ -6155,8 +6155,8 @@ fn main() {
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # Written async markers
 //!
-//! `double` awaits nothing, and keeps its marker: neither the bare signature nor `@async` keeps
-//! the `! async` its sidecar publishes (#688). `quadruple` awaits `double`, so
+//! `double` awaits nothing, so its marker becomes `@async` above the signature, which keeps
+//! the `! async` its sidecar publishes (#688, #520). `quadruple` awaits `double`, so
 //! its marker goes. `work = async` becomes `@async` above `work =`.
 
 use core::future::Future;
@@ -6203,8 +6203,8 @@ fn main() {
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # Written async markers
 //!
-//! `double` awaits nothing, and keeps its marker: neither the bare signature nor `@async` keeps
-//! the `! async` its sidecar publishes (#688). `quadruple` awaits `double`, so
+//! `double` awaits nothing, so its marker becomes `@async` above the signature, which keeps
+//! the `! async` its sidecar publishes (#688, #520). `quadruple` awaits `double`, so
 //! its marker goes. `work = async` becomes `@async` above `work =`.
 
 use core::future::Future;
@@ -7053,6 +7053,7 @@ fn main() {
     );
 }
 === crates/voltaic-cli/tests/migrate4/const/associated.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # Visibility, associated constants and raw borrows
 //!
 //! `pub(crate) const LIMIT` keeps its visibility and loses the keyword (#521). `Square` fills
@@ -14666,6 +14667,43 @@ const SCALED: u32 = area(4, 4);
 fn main() {
     println!("{SCALED} {}", area(2, 3));
 }
+=== crates/voltaic-cli/tests/run/const_fn_pattern_rows.vlt.md
+//! # const_fn_pattern_rows
+//!
+//! #521, by the owner's ruling of 2027-01-01: pattern rows over primitives are on the
+//! const-safe list, so a function whose body tests its argument against literals, ranges and
+//! `_` is emitted `const fn` like one built from guards. `parity` rows on an expression, `band`
+//! on a parameter with a range and a guard, and `pick` binds a tuple. `TABLE` proves all three:
+//! a `const` may only call a `const fn`, so rustc builds this file only if each was inferred.
+
+const fn parity(n: u32) -> u8 {
+    match n % 2 {
+        0 => 0,
+        _ => 1,
+    }
+}
+
+const fn band(n: u32) -> u8 {
+    match n {
+        0 => 0,
+        1..=9 => 1,
+        m if m < 100 => 2,
+        _ => 3,
+    }
+}
+
+const fn pick(a: u32, b: u32) -> u32 {
+    match (a, b) {
+        (0, y) => y,
+        (x, _) => x,
+    }
+}
+
+const TABLE: [u8; 6] = [parity(7), parity(8), band(0), band(5), band(42), band(pick(0, 500))];
+
+fn main() {
+    println!("{TABLE:?}");
+}
 === crates/voltaic-cli/tests/run/const_fn_published.vlt.md
 //! # const_fn_published
 //!
@@ -18889,14 +18927,14 @@ fn main() {
 // opens a ladder row at the start of a line. `or` keeps working and the two
 // mix.
 
-fn small(n: i32) -> bool {
+const fn small(n: i32) -> bool {
     match n {
         1 | 2 | 3 => true,
         _ => false,
     }
 }
 
-fn mixed(n: i32) -> bool {
+const fn mixed(n: i32) -> bool {
     match n {
         1 | 2 | 3 => true,
         _ => false,
@@ -23275,27 +23313,27 @@ pub fn empty() -> Inventory {
 === crates/voltaic-cli/tests/ui/comprehension_refutable_pattern.vlt.md
 !! rejected VLT0101
 === crates/voltaic-cli/tests/ui/const_comprehension_pattern.vlt.md
-!! rejected VLT0145
+!! rejected VLT0150
 === crates/voltaic-cli/tests/ui/const_eval_closure.vlt.md
-!! rejected VLT0145
+!! rejected VLT0150
 === crates/voltaic-cli/tests/ui/const_eval_fail.vlt.md
-!! rejected VLT0145
+!! rejected VLT0150
 === crates/voltaic-cli/tests/ui/const_eval_guard.vlt.md
-!! rejected VLT0145
+!! rejected VLT0150
 === crates/voltaic-cli/tests/ui/const_eval_heap.vlt.md
-!! rejected VLT0145
+!! rejected VLT0150
 === crates/voltaic-cli/tests/ui/const_eval_io.vlt.md
-!! rejected VLT0145
+!! rejected VLT0150
 === crates/voltaic-cli/tests/ui/const_eval_lambda.vlt.md
-!! rejected VLT0145
+!! rejected VLT0150
 === crates/voltaic-cli/tests/ui/const_eval_length.vlt.md
-!! rejected VLT0145
+!! rejected VLT0150
 === crates/voltaic-cli/tests/ui/const_eval_not_const.vlt.md
-!! rejected VLT0145
+!! rejected VLT0150
 === crates/voltaic-cli/tests/ui/const_eval_par.vlt.md
-!! rejected VLT0145
+!! rejected VLT0150
 === crates/voltaic-cli/tests/ui/const_eval_trait_method.vlt.md
-!! rejected VLT0145
+!! rejected VLT0150
 === crates/voltaic-cli/tests/ui/contextual_word_as_name.vlt.md
 !! rejected VLT0114
 === crates/voltaic-cli/tests/ui/continuation_capture.vlt.md
@@ -23621,6 +23659,33 @@ const fn tag(n: u8) -> u8 {
 !! rejected VLT0188
 === crates/voltaic-cli/tests/ui/resume_twice.vlt.md
 !! rejected VLT0189
+=== crates/voltaic-cli/tests/ui/retired_async_marker.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The retired written `async`
+//!
+//! `async` is inferred from what a function awaits (#520), so a written marker after the
+//! signature's `:` is `VLT0118`, awaiting or not: `quadruple` awaits `double` and needs
+//! nothing, and `double`, which awaits nothing, takes `@async` above its signature. An
+//! `async` that opens a block stays, as the owner ruled on 2027-01-01.
+
+async fn double(n: i32) -> i32 {
+    n * 2
+}
+
+async fn quadruple(n: i32) -> i32 {
+    let once = double(n).await;
+    let twice = double(once).await;
+    twice
+}
+
+async fn later() -> i32 {
+    let work = async move {
+        let n = double(7).await;
+        n + 1
+    };
+    let n = work.await;
+    n
+}
 === crates/voltaic-cli/tests/ui/retired_backslash_lambda.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # The retired backslash lambda
@@ -23710,6 +23775,25 @@ fn total(n: u32) -> u32 {
 }
 === crates/voltaic-cli/tests/ui/retired_composition.vlt.md
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/retired_const_marker.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The retired written `const` on a function
+//!
+//! `const fn` is inferred for a private function that is pure, total and over primitives
+//! (#521), so a written marker after the signature's `:` is `VLT0118`. A published function
+//! never gets `const fn`, so a `const` on one has no Voltaic spelling and moves to a `rust`
+//! block. A `const` constant, at module scope, local or associated, is not a marker and is
+//! not refused here.
+
+const fn square(n: u32) -> u32 {
+    n * n
+}
+
+pub const fn twice(n: u32) -> u32 {
+    n * 2
+}
+
+const AREA: u32 = square(4);
 === crates/voltaic-cli/tests/ui/retired_continue.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # The removed `continue`
@@ -23940,6 +24024,29 @@ const fn neither(a: bool) -> bool {
 }
 === crates/voltaic-cli/tests/ui/retired_method_call.vlt.md
 !! rejected VLT0115
+=== crates/voltaic-cli/tests/ui/retired_module_const.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The retired written `const` on a module-scope value
+//!
+//! A module-scope value `NAME : T = v` is a `const` without the keyword (#521), so a written
+//! `const` on one is `VLT0118`, by the owner's ruling of 2027-01-02. An associated constant,
+//! which names its type, and a local `const` keep the keyword, and neither is refused here.
+
+const LIMIT: u32 = 10;
+
+pub const OPEN: u32 = 1;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Square;
+
+impl Square {
+    const CORNERS: u32 = 4;
+}
+
+fn main() {
+    const LOCAL: u32 = 2;
+    println!("{LIMIT} {OPEN} {LOCAL}");
+}
 === crates/voltaic-cli/tests/ui/retired_move.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # The retired written `move`
@@ -26816,6 +26923,7 @@ fn tally(xs: Vec<u32>) -> usize {
     seen.len() + ages.len()
 }
 === crates/voltaic-fmt/tests/fmt/const_ladder.canonical.vlt
+!! retired VLT0118, read as `voltaic migrate` reads it
 // A `const` whose value is a ladder lays out like any other ladder.
 
 const LIMIT: u32 = {
@@ -26826,6 +26934,7 @@ const WIDE: u32 = {
     if cfg!(debug_assertions) { 10 } else { 100 }
 };
 === crates/voltaic-fmt/tests/fmt/const_ladder.vlt
+!! retired VLT0118, read as `voltaic migrate` reads it
 // A `const` whose value is a ladder lays out like any other ladder.
 
 const LIMIT: u32 = {
@@ -27750,6 +27859,7 @@ fn main() {
     ();
 }
 === crates/voltaic-fmt/tests/fmt/item_spacing.canonical.vlt
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! File header, then exactly one blank line.
 #![allow(dead_code)]
 
@@ -27794,6 +27904,7 @@ fn main() {
     ();
 }
 === crates/voltaic-fmt/tests/fmt/item_spacing.vlt
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! File header, then exactly one blank line.
 #![allow(dead_code)]
 type Grid = Vec<Vec<u8>>;
@@ -31748,7 +31859,15 @@ where
 }
 
 pub const fn twice(x: u32) -> u32 {
-    x * 2
+  x * 2
+}
+
+const fn halve(x: u32) -> u32 {
+    x / 2
+}
+
+pub async fn ready(n: u32) -> u32 {
+    halve(n)
 }
 
 pub unsafe fn first_byte(bytes: &[u8]) -> u8 {
@@ -34815,7 +34934,7 @@ const fn share(total: i64, parts: i64) -> i64 {
     total / parts
 }
 
-fn per_head(total: i64, n: i64) -> i64 {
+const fn per_head(total: i64, n: i64) -> i64 {
     match n {
         0 => 0,
         _ => share(total, n),
@@ -35325,7 +35444,7 @@ fn twice(f: impl Fn(u32) -> u32, x: u32) -> u32 {
     f(f(x))
 }
 
-fn classify(n: u32) -> u32 {
+const fn classify(n: u32) -> u32 {
     match n {
         0 => double(1),
         _ => double(n),

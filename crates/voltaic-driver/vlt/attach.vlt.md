@@ -593,8 +593,10 @@ instance_of class_name args target span member =
     leading: Vec.new!
 ```
 
-A function whose clauses name different receiver types is several members. 
-`split_receivers` cuts it into one function per run of clauses with the same receiver.
+A function whose clauses name different receiver types is several members.
+`split_receivers` cuts it into one function per run of clauses with the same receiver. A
+constant's equations, `SIDES Square = 4` and `SIDES Circle = 0`, are cut the same way, by
+the type each names, so that each fills its own type's constant (#521).
 
 ```voltaic
 pub split_receivers : FnDecl -> Vec FnDecl
@@ -630,7 +632,7 @@ group_starts f =
   it = f.clauses.iter!.enumerate!
   loop
     Some pair = it.next! else break
-    key = receiver_key pair.1
+    key = receiver_key pair.1 $ is_constant_name $ &f.name.text
     | pair.0 == 0       =
       starts.push 0
       held = key
@@ -645,14 +647,15 @@ unled clause =
   bare.leading = Vec.new!
   bare
 
-receiver_key : &Clause -> Option String
-receiver_key clause = 'done
+receiver_key : &Clause -> bool -> Option String
+receiver_key clause constant = 'done
   it = clause.patterns.iter!
   loop
     Some pattern = it.next! else break
     | pattern is Pattern.Receiver { ty, .. } =
       break 'done Some $ ty.text.clone!
-  None
+  | constant and clause.patterns.as_slice! is [Pattern.Binding owner] and owner.text.chars!.next!.is_some_and char.is_uppercase = Some owner.text.clone!
+  | _                                                                                                                           = None
 
 rename_params : &mut FnDecl -> &Clause -> ()
 rename_params decl clause =

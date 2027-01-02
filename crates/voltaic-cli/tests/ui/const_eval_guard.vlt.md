@@ -4,7 +4,7 @@ A guard leaves the length of the array a const comprehension fills unknown until
 so a const comprehension takes none.
 
 ```voltaic
-const ODD : [u32; 5] = [n | n in 0..10, n % 2 == 1]
+ODD : [u32; 5] = [n | n in 0..10, n % 2 == 1]
 
 main : ()
 main =

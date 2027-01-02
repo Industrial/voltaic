@@ -51,13 +51,13 @@ class Shape
   describe : &Self -> &'static str
   describe it = "a shape"
 
-const SIDES Square : u32 = 4
+SIDES Square = 4
 ```
 
 `Circle` writes no `describe`, so it uses the class's default.
 
 ```voltaic
-const SIDES Circle : u32 = 0
+SIDES Circle = 0
 ```
 
 A class can leave a type for its instances to choose, and a type chooses it with

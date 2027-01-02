@@ -36,8 +36,8 @@ records : Point -> Point @ base owned
 comprehension : Vec<u32> -> Vec<u32> @ xs shared
 macros : u32 -> () ! io @ n shared
 operators : Point -> Point ! mut p @ p owned
-blocks : u32 -> u32 ! async @ n owned
-statements : u32 -> u32 ! async + mut counter @ n shared
+blocks : u32 -> u32 @ n owned
+statements : u32 -> u32 ! mut counter @ n shared
 conditionals : Option<i32> -> &str @ o shared
 guarded : Option<i32> -> i32 @ o shared
 loops : Vec<i32> -> i32 ! mut sum + diverge @ xs shared

@@ -1,0 +1,14 @@
+error[VLT0118]: a written `async` is retired: it is inferred from what the function awaits
+  --> retired_async_marker.vlt.md:9:10
+  |
+9 | double : async i32 -> i32
+  |          ^^^^^
+  = help: delete it, or write `@async` above the signature when the function awaits nothing. `voltaic migrate` rewrites it
+
+error[VLT0118]: a written `async` is retired: it is inferred from what the function awaits
+  --> retired_async_marker.vlt.md:12:13
+   |
+12 | quadruple : async i32 -> i32
+   |             ^^^^^
+  = help: delete it, or write `@async` above the signature when the function awaits nothing. `voltaic migrate` rewrites it
+

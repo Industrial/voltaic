@@ -491,7 +491,10 @@ fixpoint text =
 `built_both` is what a rewrite that tries its edits one at a time holds each trial to: the
 Rust the text builds to and the sidecar it publishes, rendered as `voltaic sig --emit`
 renders it. Rust alone is not enough, because the page's gate then compares the sidecar and
-refuses the whole file for an edit that kept the Rust and moved a signature.
+refuses the whole file for an edit that kept the Rust and moved a signature. The walk reads
+the program `infer_async` has marked, and each row carries the function's emitted colour
+([`coloured_rows`](../annotate.vlt.md)), as `voltaic sig` does, so `@async` above a
+signature publishes the `async` the written marker did (#520).
 
 ```voltaic
 pub(crate) built_both : &Path -> &str -> Option (String, String)
@@ -500,9 +503,11 @@ built_both path text =
     | voltaic_parser.parse_source_accepting_self text is Ok parsed =
       program = parsed
       crate.settle_members_at (&mut program) (Path.new "")
-      found   = voltaic_lattice.walk_with (&program) (&crate.dependency_signatures (&program) (Path.new ""))
-      outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
-      Some (emitted, voltaic_lattice.render_sidecar $ &voltaic_lattice.of_report (&found) (&outcome))
+      crate.awaited.infer_async $ &mut program
+      found    = voltaic_lattice.walk_with (&program) (&crate.dependency_signatures (&program) (Path.new ""))
+      outcome  = voltaic_lattice.solve_with (&found.store) (&found.known)
+      coloured = crate.annotate.coloured_rows (&program) found
+      Some (emitted, voltaic_lattice.render_sidecar $ &voltaic_lattice.of_report (&coloured) (&outcome))
     | _                                                            = None
   | _                                 = None
 ```
