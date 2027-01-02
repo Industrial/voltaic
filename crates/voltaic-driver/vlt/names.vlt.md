@@ -159,7 +159,8 @@ hits_for name inside outside =
 ```
 
 `taken_names` lists the names the file already has: imported, declared, or exported by
-a module it globs.
+a module it globs, and every class the program holds, which counts the ones brought in
+from a sibling file and from the [`prelude`](prelude.vlt.md).
 
 ```voltaic
 taken_names : &Program -> &str -> Vec String
@@ -168,12 +169,13 @@ taken_names program source =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
+    | item is Item::Class c = taken.push (c.name.text.clone ())
     Item::Import decl = item else continue
     taken.extend (imported_names $ decl.path.as_str ())
     | &decl.alias is Some a = taken.push (a.text.clone ())
   taken
 
-imported_names : &str -> Vec String
+pub(crate) imported_names : &str -> Vec String
 imported_names path =
   inner =
     | path.find '{' is Some open = (path.split_at (open + 1)).1.trim_end_matches '}'

@@ -57,8 +57,9 @@ themselves.
 pub sidecar_text : String -> &Path -> String
 sidecar_text rendered input =
   Ok raw = std::fs::read_to_string input else return rendered
-  source = voltaic_text input raw
-  Ok program = voltaic_parser::parse_source $ &source else return rendered
+  read = voltaic_text input raw
+  Ok parsed = voltaic_parser::parse_source $ &read else return rendered
+  (program, source) = crate::prelude::extended parsed read
   text = published_source (&program) $ &source
   | text.is_empty () =
     return rendered
@@ -193,6 +194,13 @@ import_templates program from =
     found.text.push_str (&text)
     found.erased.extend (wanted.iter ().cloned ())
     found.items.extend parsed.items
+  | crate::prelude::wanted program && !crate::prelude::claimed_among (found.items.as_slice ()) =
+    text   = crate::prelude::source_for program
+    blank  = "\n".repeat offset
+    padded = format! \-> "{blank}{text}"
+    | (voltaic_parser::parse_source $ &padded) is Ok parsed =
+      found.text.push_str (&text)
+      found.items.extend parsed.items
   found
 ```
 
@@ -253,11 +261,12 @@ sibling_home : &Path -> &str -> Option Home
 sibling_home root path =
   target = (sibling root path)?
   Ok raw = std::fs::read_to_string $ &target.0 else return None
-  source = voltaic_text (&target.0) raw
-  Ok program = voltaic_parser::parse_source $ &source else return None
-  kinded    = crate::lowering::kinded_classes $ &program
-  templates = templates_of (&program) $ kinded.as_slice ()
-  escaped   = escapes (&program) (kinded.as_slice ()) $ templates.as_slice ()
+  read = voltaic_text (&target.0) raw
+  Ok parsed = voltaic_parser::parse_source $ &read else return None
+  (program, source) = crate::prelude::extended parsed read
+  kinded            = crate::lowering::kinded_classes $ &program
+  templates         = templates_of (&program) $ kinded.as_slice ()
+  escaped           = escapes (&program) (kinded.as_slice ()) $ templates.as_slice ()
   Some (Home {
     source,
     program,

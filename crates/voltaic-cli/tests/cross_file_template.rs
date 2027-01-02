@@ -29,7 +29,12 @@ fn scratch(label: &str) -> PathBuf {
   ));
   std::fs::remove_dir_all(&root).ok();
   std::fs::create_dir_all(&root).expect("should create the scratch crate");
-  for name in ["monad.vlt.md", "user.vlt.md"] {
+  for name in [
+    "monad.vlt.md",
+    "user.vlt.md",
+    "prelude_home.vlt.md",
+    "prelude_user.vlt.md",
+  ] {
     std::fs::copy(fixture(name), root.join(name)).expect("should copy a fixture");
   }
   root
@@ -118,4 +123,53 @@ fn without_the_import_the_template_is_not_copied() {
     !rust.contains("__vlt_both_option"),
     "only an import reaches a sibling's templates:\n{rust}"
   );
+}
+
+/// Industrial/voltaic#850: a template written over the prelude's `Monad`,
+/// in a file that declares no class, crosses files like one written over a
+/// class of the file's own.
+#[test]
+fn a_template_over_the_prelude_class_is_copied_in_the_caller() {
+  let root = scratch("prelude");
+  let out = root.join("prelude_user.vrs");
+  let run = voltaic(&[
+    Path::new("build"),
+    &root.join("prelude_user.vlt.md"),
+    Path::new("-o"),
+    &out,
+  ]);
+  let sig = voltaic(&[
+    Path::new("sig"),
+    Path::new("--emit"),
+    &root.join("prelude_home.vlt.md"),
+  ]);
+  let rust = std::fs::read_to_string(&out).unwrap_or_default();
+  let sidecar = std::fs::read_to_string(root.join("prelude_home.vlt.md.sig")).unwrap_or_default();
+  std::fs::remove_dir_all(&root).ok();
+  assert!(
+    run.status.success(),
+    "{}",
+    String::from_utf8_lossy(&run.stderr)
+  );
+  assert!(
+    sig.status.success(),
+    "{}",
+    String::from_utf8_lossy(&sig.stderr)
+  );
+  assert!(rust.contains("__vlt_both_option(x, y)"), "{rust}");
+  assert!(rust.contains("__vlt_both_result(x, y)"), "{rust}");
+  assert!(
+    !rust.contains("use crate::prelude_home"),
+    "the import of the erased template is dropped:\n{rust}"
+  );
+  assert!(
+    !rust.contains("trait"),
+    "no class reaches the Rust:\n{rust}"
+  );
+  for line in [
+    "| class Monad m",
+    "| pub both : Monad m => m a -> m b -> m (a, b)",
+  ] {
+    assert!(sidecar.contains(line), "{line:?} in:\n{sidecar}");
+  }
 }

@@ -17,7 +17,8 @@ The modules fall into groups:
 - **Checking.** [`check`](check.vlt.md), [`remap`](remap.vlt.md),
   [`lint`](lint.vlt.md) and [`judge`](judge.vlt.md).
 - **Across files.** [`resolve`](resolve.vlt.md), [`dependency`](dependency.vlt.md),
-  [`publish`](publish.vlt.md) and [`names`](names.vlt.md).
+  [`publish`](publish.vlt.md), [`names`](names.vlt.md) and [`prelude`](prelude.vlt.md),
+  the `Monad` class every program has without an import.
 - **Tools.** [`migrate`](migrate.vlt.md) with [`classify`](classify.vlt.md) and
   [`respell`](respell.vlt.md), [`hash`](hash.vlt.md), [`provide`](provide.vlt.md),
   [`kani`](kani.vlt.md) and [`python`](python.vlt.md).
@@ -75,6 +76,7 @@ module parallel
 module members
 module migrate
 module parameter
+module prelude
 module publish
 module ranged
 module realign
@@ -122,6 +124,7 @@ pub import literate::{code_blocks, is_literate, is_sidecar, is_voltaic, literate
 pub import lowering::{Access, Lowering, Oracle, Pure, erase, oracles}
 pub import members::{Moved, members, members_among}
 pub import migrate::{Gate, Side, apply, compare, compare_with, first_difference, gate, gate_recorded, gate_recorded_with, gate_with, normalised, transpile}
+pub import prelude::PRELUDE
 pub import provide::{Provision, is_schema, module_listing, provide, provided_by, provided_paths, provision_of, watched_by}
 pub import publish::{Imported, import_templates, inject, published_source, sidecar_text}
 pub import python::exported_names
