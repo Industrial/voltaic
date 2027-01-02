@@ -1,0 +1,6 @@
+Some(3)
+None
+Ok(42)
+true
+Some((1, 'x'))
+Err("first")

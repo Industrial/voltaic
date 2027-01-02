@@ -2090,6 +2090,33 @@ pub type Conn = Db;
 //!
 //! Doc 103 §6.6: a higher-kinded class, its instance and a template, published
 //! in this file's `.vlt.sig` and copied by the files that import the template.
+=== crates/voltaic-cli/tests/cross_file_template/prelude_home.vlt.md
+//! # prelude_home
+//!
+//! Industrial/voltaic#850: a template over the prelude's `Monad`. This file
+//! declares no class, so what it publishes in its `.vlt.sig` is the prelude's
+//! class and instances beside the template, and a file that imports the
+//! template copies it as if the class were written here.
+=== crates/voltaic-cli/tests/cross_file_template/prelude_user.vlt.md
+pub fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
+    __vlt_both_option(x, y)
+}
+
+pub fn named(x: Result<u8, String>, y: Result<char, String>) -> Result<(u8, char), String> {
+    __vlt_both_result(x, y)
+}
+
+pub fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+pub fn __vlt_both_result<A, B, E>(ma: Result<A, E>, mb: Result<B, E>) -> Result<(A, B), E> {
+    let a = ma?;
+    let b = mb?;
+    Ok((a, b))
+}
 === crates/voltaic-cli/tests/cross_file_template/user.vlt.md
 pub fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
     __vlt_both_option(x, y)
@@ -9267,6 +9294,88 @@ fn main() {
     println!("{}", tested(5));
     println!("{}", lambda_bound("ab"));
 }
+=== crates/voltaic-cli/tests/run/prelude_monad.vlt.md
+//! # prelude_monad
+//!
+//! Industrial/voltaic#850, run. This file declares no class and no instance,
+//! and its plain `do` blocks bind through the prelude's `Monad` and its
+//! `Option` and `Result` instances (`crates/voltaic-driver/vlt/prelude.vlt.md`).
+//! `both` is a template over the prelude's class, copied once at `Option` and
+//! once at `Result`; `summed` and `parsed` are `do` blocks at a function's tail.
+//! Each stops at the first `None` or `Err`.
+
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn __vlt_both_result<A, B, E>(ma: Result<A, E>, mb: Result<B, E>) -> Result<(A, B), E> {
+    let a = ma?;
+    let b = mb?;
+    Ok((a, b))
+}
+
+fn summed(ma: Option<u8>, mb: Option<u8>) -> Option<u8> {
+    let a = ma?;
+    let b = mb?;
+    Some(a + b)
+}
+
+fn parsed(x: &str, y: &str) -> Result<u32, std::num::ParseIntError> {
+    let a = u32::from_str_radix(x, 10)?;
+    let b = u32::from_str_radix(y, 10)?;
+    Ok(a * b)
+}
+
+fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
+    __vlt_both_option(x, y)
+}
+
+fn named(x: Result<u8, String>, y: Result<char, String>) -> Result<(u8, char), String> {
+    __vlt_both_result(x, y)
+}
+
+fn main() {
+    println!("{:?}", summed(Some(1), Some(2)));
+    println!("{:?}", summed(Some(1), None));
+    println!("{:?}", parsed("6", "7"));
+    println!("{}", parsed("6", "x").is_err());
+    println!("{:?}", paired(Some(1), Some('x')));
+    println!("{:?}", named(Err(String::from("first")), Ok('x')));
+}
+=== crates/voltaic-cli/tests/run/prelude_own_instance.vlt.md
+//! # prelude_own_instance
+//!
+//! Industrial/voltaic#850, run. This file keeps the prelude's `Monad` class
+//! and writes its own instance for `Option`, in the `closure` form, so a `do`
+//! over `Option` becomes `.and_then` closures. The prelude then adds only
+//! its `Result` instance: a file's own instance replaces the prelude's for
+//! that constructor rather than being refused as a second one.
+
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    ma.and_then(move |a| mb.and_then(move |b| Some((a, b))))
+}
+
+fn __vlt_both_result<A, B, E>(ma: Result<A, E>, mb: Result<B, E>) -> Result<(A, B), E> {
+    let a = ma?;
+    let b = mb?;
+    Ok((a, b))
+}
+
+fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
+    __vlt_both_option(x, y)
+}
+
+fn named(x: Result<u8, String>, y: Result<char, String>) -> Result<(u8, char), String> {
+    __vlt_both_result(x, y)
+}
+
+fn main() {
+    println!("{:?}", paired(Some(1), Some('x')));
+    println!("{:?}", paired(None, Some('x')));
+    println!("{:?}", named(Ok(1), Ok('x')));
+}
 === crates/voltaic-cli/tests/run/print_function.vlt.md
 //! # print_function
 //!
@@ -12867,6 +12976,8 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0132
 === crates/voltaic-cli/tests/ui/polymorphic_recursion_two.vlt.md
 !! rejected VLT0132
+=== crates/voltaic-cli/tests/ui/prelude_shadowed.vlt.md
+!! rejected VLT0130
 === crates/voltaic-cli/tests/ui/propagate_not_admitted.vlt.md
 !! rejected VLT0705
 === crates/voltaic-cli/tests/ui/provide_absolute_path.vlt.md
@@ -14934,17 +15045,103 @@ pub fn described(text: &str) -> Result<String, String> {
     Ok(format!("{value}"))
 }
 === crates/voltaic-emit/tests/statement_do/bare_row.vlt.md
-!! rejected VLT0130
+//! # A bare row in a statement-form do
+//!
+//! A `do` whose first row has no `<-` still runs it through `?` and discards the value. The fixture checks that `g` and `check a` come out as `g?;` and `check(a)?;`, with an ordinary binding between them. [doc 103 §4](<../../../../docs/103 - 105 - Specialised Classes.md>) has the statement form.
+
+fn check(a: u8) -> Option<()> {
+    Some(())
+}
+
+fn gate(g: Option<()>, ma: Option<u8>) -> Option<u8> {
+    // a row with no `<-` still binds, and discards its value
+    g?;
+    let a = ma?;
+    check(a)?;
+    let total = a + 1;
+    Some(total)
+}
 === crates/voltaic-emit/tests/statement_do/both.vlt.md
-!! rejected VLT0130
+//! # Two binds and a tail
+//!
+//! The plainest statement-form `do`: two `<-` rows and a final `Some`. It checks that each bind becomes one `let` through `?` and that the last row is the function's tail. [doc 103 §4](<../../../../docs/103 - 105 - Specialised Classes.md>) has the form.
+
+fn both(ma: Option<u8>, mb: Option<u8>) -> Option<(u8, u8)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
 === crates/voltaic-emit/tests/statement_do/clauses.vlt.md
-!! rejected VLT0130
+//! # A do in one clause of several
+//!
+//! Only the first clause of `first` has a `do` body. The fixture checks that the statement form is emitted inside that clause's match arm and that the second clause is untouched. [doc 103 §4](<../../../../docs/103 - 105 - Specialised Classes.md>) has the form.
+
+fn first(m: Option<u8>, __vlt_a1: bool) -> Option<u8> {
+    match (m, __vlt_a1) {
+        (m, true) => {
+            let a = m?;
+            Some(a)
+        }
+        (m, false) => None,
+    }
+}
 === crates/voltaic-emit/tests/statement_do/loop_row.vlt.md
-!! rejected VLT0130
+//! # Loops as rows of a do
+//!
+//! A `loop` is a row like any other. Here three loops sit among the rows of one `do`: one that breaks with a value, a labelled pair, and a counting loop whose break carries nothing. The fixture checks that the first two are bound through `?` and that the third stays a plain statement. [doc 103 §4](<../../../../docs/103 - 105 - Specialised Classes.md>) has the form.
+
+fn gate(g: Option<u8>, ma: Option<u8>) -> Option<u8> {
+    // a loop whose break carries a value is a row like any other
+    (loop {
+        break g;
+    })?;
+    ('outer: loop {
+        loop {
+            break 'outer g;
+        }
+    })?;
+    let mut spins = 0;
+    loop {
+        spins += 1;
+        if spins > 2 {
+            break;
+        }
+    }
+    let a = ma?;
+    Some(a)
+}
 === crates/voltaic-emit/tests/statement_do/rows.vlt.md
-!! rejected VLT0130
+//! # Every kind of row
+//!
+//! One `do` holding a bind, a bare `<- check a` row, an ordinary binding and a trailing expression, under a plain binding and a comment above it. The fixture checks that each kind of row keeps its own shape in the emitted Rust and that the comment survives. [doc 103 §4](<../../../../docs/103 - 105 - Specialised Classes.md>) has the form.
+
+fn check(a: u8) -> Option<()> {
+    Some(())
+}
+
+fn sum(ma: Option<u8>, mb: Option<u8>) -> Option<u8> {
+    let base = 1;
+    // every row binds through `?`
+    let a = ma?;
+    check(a)?;
+    let total = a + base;
+    let b = mb?;
+    Some(total + b)
+}
 === crates/voltaic-emit/tests/statement_do/then_await.vlt.md
-!! rejected VLT0130
+//! # A do beside a postfix bind
+//!
+//! `both` is a statement-form `do`; `later` binds with `x <- ready ()` outside any `do`, which is an `.await`. The fixture checks that the two meanings of `<-` stay apart in one file: `?` in the first, `.await` in the second. [doc 103 §4](<../../../../docs/103 - 105 - Specialised Classes.md>) has the form.
+
+fn both(ma: Option<u8>, mb: Option<u8>) -> Option<(u8, u8)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn later() {
+    let x = ready().await;
+}
 === crates/voltaic-fmt/tests/fmt/alignment.canonical.vlt
 !! rejected VLT0128
 === crates/voltaic-fmt/tests/fmt/alignment.vlt
@@ -18251,11 +18448,39 @@ fn opened(x: Result<u8, std::io::Error>, y: Result<u8, std::io::Error>) -> Resul
     __vlt_both_result(x, y)
 }
 === crates/voltaic-lattice/tests/kinds/do_ascribed.vlt.md
-!! rejected VLT0130
+//! # Do ascribed
+//!
+//! A program for `kinds.rs`, which solves it with Lattice and checks the case its name gives: do ascribed. The test concerns the first-order fragment of higher-kinded classes ([doc 103](<../../../../docs/103 - 105 - Specialised Classes.md>)).
+
+fn has_first(xs: Vec<u8>) -> bool {
+    let found: Option<u8> = (|| {
+        let a = xs.first()?;
+        Some(a)
+    })();
+    found.is_some()
+}
 === crates/voltaic-lattice/tests/kinds/do_declared_return.vlt.md
-!! rejected VLT0130
+//! # Do declared return
+//!
+//! A program for `kinds.rs`, which solves it with Lattice and checks the case its name gives: do declared return. The test concerns the first-order fragment of higher-kinded classes ([doc 103](<../../../../docs/103 - 105 - Specialised Classes.md>)).
+
+fn first(xs: Vec<u8>) -> Option<u8> {
+    let a = xs.first()?;
+    Some(a)
+}
 === crates/voltaic-lattice/tests/kinds/do_from_rows.vlt.md
-!! rejected VLT0130
+//! # Do from rows
+//!
+//! A program for `kinds.rs`, which solves it with Lattice and checks the case its name gives: do from rows. The test concerns the first-order fragment of higher-kinded classes ([doc 103](<../../../../docs/103 - 105 - Specialised Classes.md>)).
+
+fn present(ma: Option<u8>, mb: Option<u8>) -> bool {
+    let found = (|| {
+        let a = ma?;
+        let b = mb?;
+        Some((a, b))
+    })();
+    found.is_some()
+}
 === crates/voltaic-lattice/tests/kinds/do_in_lambda.vlt.md
 //! # Do in lambda
 //!
@@ -18270,9 +18495,31 @@ fn summed(y: Option<u8>, xs: Vec<Option<u8>>) -> Vec<Option<u8>> {
     xs.into_iter().map(add).collect()
 }
 === crates/voltaic-lattice/tests/kinds/do_in_lambda_unkinded.vlt.md
-!! rejected VLT0130
+//! # Do in lambda unkinded
+//!
+//! A program for `kinds.rs`, which solves it with Lattice and checks the case its name gives: do in lambda unkinded. The test concerns the first-order fragment of higher-kinded classes ([doc 103](<../../../../docs/103 - 105 - Specialised Classes.md>)).
+
+fn summed(y: Option<u8>, xs: Vec<Option<u8>>) -> Vec<Option<u8>> {
+    let add = |x| (|| {
+        let a = x?;
+        let b = y?;
+        Some(a + b)
+    })();
+    xs.into_iter().map(add).collect()
+}
 === crates/voltaic-lattice/tests/kinds/do_nested.vlt.md
-!! rejected VLT0130
+//! # Do nested
+//!
+//! A program for `kinds.rs`, which solves it with Lattice and checks the case its name gives: do nested. The test concerns the first-order fragment of higher-kinded classes ([doc 103](<../../../../docs/103 - 105 - Specialised Classes.md>)).
+
+fn paired(ma: Result<u8, String>, mb: Result<u8, String>) -> Result<(u8, u8), String> {
+    let a = ma?;
+    let b = (|| {
+        let c = mb?;
+        Ok(c)
+    })()?;
+    Ok((a, b))
+}
 === crates/voltaic-lattice/tests/kinds/do_unresolved.vlt.md
 !! rejected VLT0130
 === crates/voltaic-lattice/tests/kinds/field_escape_rejected.vlt.md
@@ -20058,11 +20305,39 @@ impl Shape for Square {
 === crates/voltaic-parser/tests/cross_file_instance/with_its_class.vlt.md
 !! rejected VLT0118
 === crates/voltaic-parser/tests/do_block/nested.vlt.md
-!! rejected VLT0130
+//! # A do inside a do
+//!
+//! `found` is bound to a `do` whose second bind is itself a `do`. `do_block.rs` checks that the parser builds both blocks and leaves choosing their form to the driver.
+
+fn paired(ma: Option<u8>, mb: Option<u8>) -> Option<(u8, u8)> {
+    let found = (|| {
+        let a = ma?;
+        let b = (|| {
+            let c = mb?;
+            Some(c)
+        })()?;
+        Some((a, b))
+    })();
+    found
+}
 === crates/voltaic-parser/tests/do_block/plain.vlt.md
-!! rejected VLT0130
+//! # A plain do
+//!
+//! Two binds and a final `Some` in one `do` at the tail of `both`. `do_block.rs` checks that the parser leaves the block's form unresolved, since choosing the statement or the closure form is the driver's `specialise` pass ([doc 103](<../../../../docs/103 - 105 - Specialised Classes.md>)).
+
+fn both(ma: Option<u8>, mb: Option<u8>) -> Option<(u8, u8)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
 === crates/voltaic-parser/tests/do_block/single_row.vlt.md
-!! rejected VLT0130
+//! # A do with one row
+//!
+//! `lifted` is a `do` holding only `ma`. `do_block.rs` checks that a block with a single row and no bind still parses as a `do`.
+
+fn lifted(ma: Option<u8>) -> Option<u8> {
+    ma
+}
 === crates/voltaic-parser/tests/implied_subject/implied.vlt.md
 !! rejected VLT0801
 === crates/voltaic-parser/tests/implied_subject/named.vlt.md

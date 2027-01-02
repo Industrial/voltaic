@@ -3,8 +3,9 @@
 Under `--idiomatic`, lift rewrites some Rust into the Voltaic a person would write rather
 than its literal transcription. Each rewrite is checked by the round trip like everything
 else, and withdrawn if it does not build to the same Rust
-([doc 129 §8](<../../../docs/129 - 131 - Voltaic Lift.md#8---idiomatic>)). `PRELUDE` is the
-`Monad` class with its `Option` and `Result` instances that a rewrite into `do` needs.
+([doc 129 §8](<../../../docs/129 - 131 - Voltaic Lift.md#8---idiomatic>)). A rewrite into
+`do` needs the `Monad` class and its instances, and every program has those from the
+driver's prelude (Industrial/voltaic#850), so lift writes none.
 
 ```voltaic
 import quote::ToTokens
@@ -15,8 +16,6 @@ import crate::expr::lift_expr
 import crate::pat::lift_pat
 import crate::stmt::{block_like, statement}
 import crate::text::{Forced, Hatch, has_comment, idiom_at, mark, spanned}
-
-pub const PRELUDE : &str = "class Monad m\n  pure : a -> m a\n  bind : m a -> (a -> m b) -> m b\n\n@voltaic::lowering statement\ninstance Monad Option\n  pure a = Some a\n\n  bind m f = f m?\n\n@voltaic::lowering statement\ninstance Monad (Result e)\n  pure a = Ok a\n\n  bind m f = f m?\n\n"
 ```
 
 `statement_idiom` rewrites one statement: a formatting macro into an interpolated string,

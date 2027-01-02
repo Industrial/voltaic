@@ -361,6 +361,20 @@ admitting a construct at all, not a quality to aim for.
 > Voltaic's: under `#[voltaic::lowering(closure, repeated)]` a row whose source is a name
 > bound outside the closure that runs it is `VLT0134` (doc 103 §6.4); element captures stay
 > rustc's.
+>
+> **The fourth was lifted on 2027-01-02, by the owner's decision on Industrial/voltaic#850**
+> (Voltaic 3.3.0). Every program now has a prelude: the `Monad` class with its `Option`
+> and `Result` instances, both `statement`-lowered, exactly the text twenty-three files
+> downstream had each been carrying (and `voltaic lift --idiomatic` had been writing at
+> the top of every file with a `do`). It is Voltaic source the driver adds the way it adds
+> a sibling's published template, and it is erased like any higher-kinded class, so it
+> adds no runtime symbol, no bundled crate and no line of Rust. A file that declares or
+> imports its own `Monad` gets nothing from it, instances included, so a file written
+> before 3.3 compiles unchanged; a file that writes its own instance for `Option` or
+> `Result` keeps the prelude's class and replaces that one instance.
+> `crates/voltaic-driver/vlt/prelude.vlt.md` is the design, and
+> `crates/voltaic-cli/tests/run/prelude_monad.vlt.md`, `prelude_own_instance.vlt.md` and
+> `tests/ui/prelude_shadowed.vlt.md` the witnesses. The other three stay declined.
 
 > **Closed 2026-11-30.** This note read, while the comprehension row was still second
 > in the table above:
@@ -427,7 +441,7 @@ admitting a construct at all, not a quality to aim for.
 | Construct | From | Reason |
 |---|---|---|
 | Bracket type arguments | Emerald | requires translating every type expression, where doc 03 §14.1 carries a type verbatim |
-| A Voltaic standard library or prelude | — | doc 02 §1.1. Voltaic has crates.io; Emerald spent 112 of its 203 plans building a standard library, and that is the cost this refusal avoids |
+| A Voltaic standard library or prelude | — | doc 02 §1.1. Voltaic has crates.io; Emerald spent 112 of its 203 plans building a standard library, and that is the cost this refusal avoids. **The prelude half was lifted on 2027-01-02** (Industrial/voltaic#850, the owner's decision, Voltaic 3.3.0): the `Monad` class and its `Option` and `Result` instances, compile-time only and erased before the Rust, shadowed by a file's own `Monad` (the note under the higher-kinded section above, and the *Lifted* table below). The standard library half stands: the prelude adds no runtime symbol and no bundled crate |
 | `voltaic lean`, the `voltaic-lean` crate and the hand-written Lean proofs | Voltaic 2 (#65, #67) | removed at 3.0.0 (#500). The Lean 4 model was generated, but someone had to state and prove each theorem by hand, and that cannot be automated. The owner's rule is that a proof costs the author nothing or the proof tooling goes. `scripts/lean-check.sh`, the `:lean-check` gate and `crates/voltaic-diag/proofs/` went with it |
 
 ---
@@ -446,6 +460,7 @@ until plan 86 lifted the second, which is what a venue is for:
 | General monadic comprehension | plan 86, `do .method` | the block modifier, which plan 60 had already made a type-free discrimination |
 | General monadic comprehension over user types | plan 105, plain `do` (doc 103) | the author's own instance, resolved per `do` and specialised before emission — 2026-11-30 |
 | Higher-kinded abstraction (`Monad m`) | plan 105, specialised classes (doc 103) | `* -> *` only, one monomorphic copy per constructor, so rank-1 holds — 2026-11-30 |
+| Compiler-shipped instances, and a prelude | Industrial/voltaic#850, the owner's decision (3.3.0) | `Monad` with `Option` and `Result` instances only, Voltaic source erased before the Rust, and shadowed whole by a file's own `Monad` — 2027-01-02 |
 | Effect handlers, tail-resumptive | #135, user-declared effects (doc 114) | a capability threaded as a generic parameter, never `&dyn`; one-shot shipped as #549 on #54's state enum (doc 125 §9, 2026-12-20), and multi-shot stays declined — 2026-12-12 |
 | Kinds `* -> * -> *` and `(* -> *) -> *` | plan 117 (doc 115) | `Bifunctor` and higher-kinded data, inferred from use and specialised like `Monad m`; `* -> * -> *` shipped 2026-12-15, higher-kinded data in the plan's second slice — ruled 2026-12-12 |
 

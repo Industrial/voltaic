@@ -4,4 +4,3 @@ interpolate : &syn::Macro -> Option<String> ! none + mut i + mut next + diverge 
 only_expr : &syn::Block -> Option<&syn::Expr> ! none @ block shared
 comprehension : &syn::Expr -> Option<String> ! none @ expr shared
 binds : &str -> &Forced -> &syn::Signature -> &syn::Block -> usize -> &mut Vec<Hatch> -> Option<Vec<String>> ! none + mut bound @ source shared, forced shared, sig shared, block shared, indent shared, hatches shared
-PRELUDE : &str

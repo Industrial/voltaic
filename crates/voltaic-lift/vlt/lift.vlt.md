@@ -290,14 +290,7 @@ render source file forced stmts =
     out.push_str (&comments.join "\n")
     out.push '\n'
 
-  monadic = out.lines ().any (\l -> l.ends_with " = do")
-  lead =
-    | monadic = crate::idiom::PRELUDE
-    | _       = ""
-  shift = lead.len ()
-  text  = format! \-> "{lead}{(out.trim_end ())}\n"
-  regions := (regions.into_iter ().map (\r -> (r.0, r.1 + shift, r.2 + shift))).collect ()
-  marks := (marks.into_iter ().map (\m -> (m.0 + shift, m.1 + shift, m.2))).collect ()
+  text = format! \-> "{(out.trim_end ())}\n"
   Ok (Rendered {
     text,
     hatches,

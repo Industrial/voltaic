@@ -1,0 +1,7 @@
+error[VLT0130]: cannot resolve which instance this `do` binds through
+  --> prelude_shadowed.vlt.md:29:13
+   |
+29 | named x y = do
+   |             ^^
+  = help: a plain `do` takes its bind from a specialised class instance, and none is resolved here. Name the bind method instead, as in `do .and_then` (doc 103 §5).
+

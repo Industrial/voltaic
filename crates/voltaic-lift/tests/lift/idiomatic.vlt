@@ -1,19 +1,3 @@
-class Monad m
-  pure : a -> m a
-  bind : m a -> (a -> m b) -> m b
-
-@voltaic::lowering statement
-instance Monad Option
-  pure a = Some a
-
-  bind m f = f m?
-
-@voltaic::lowering statement
-instance Monad (Result e)
-  pure a = Ok a
-
-  bind m f = f m?
-
 import std::num::ParseIntError
 
 -- A `?` chain in a function returning `Result` reads as a `do` block.
