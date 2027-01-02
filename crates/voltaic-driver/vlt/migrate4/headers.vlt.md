@@ -30,9 +30,12 @@ the type reads only the classes above it; a header whose type arguments are not 
 own parameters; a `given` bound with type arguments; a bound on an inherent block,
 `instance given <T: Clone, U> (Pair T U)`, since 4.0 has no constrained `Self` block; and
 an attributed instance of a class this file declares, whose block under the type the parser
-refuses (`VLT0148`). `unsafe instance` is #524's, and an inherent instance with no members
-says nothing, so both are left as they are. A block already under its type, whose header
-line is indented (`nested`), is 4.0 already and stays where it is (#700).
+refuses (`VLT0148`); and an `instance` header inside a function body or an inline module
+(`local_header`, the word read where `retired` reads it), whose block goes under its `data`
+in that body, which this rewrite does not reach. `unsafe instance` is #524's, and an
+inherent instance with no members says nothing, so both are left as they are. A block
+already under its type, whose header line is indented (`nested`), is 4.0 already and stays
+where it is (#700).
 
 `HEADERS` is the registry's entry and `headers_rewrite` its run. It reads the syntax tree
 for what each instance implements and for the types the file declares, and lines for where
@@ -46,6 +49,7 @@ take the receiver implicitly.
 
 ```voltaic
 import voltaic_ast.{InstanceDecl, Item}
+import voltaic_lexer.{Keyword, TokenKind}
 
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 
@@ -58,7 +62,20 @@ pub HEADERS : Rewrite = Rewrite
   run: headers_rewrite
 
 headers_rewrite : &Path -> &str -> Result Rewritten Refusal
-headers_rewrite _path text = 'done
+headers_rewrite path text =
+  | local_header text is Some at = Err $ manual at "an `instance` header inside a function body or an inline module, which 4.0 refuses: write its block under its `data` in the same body, without the word, by hand"
+  | _                            = top_level_headers path text
+
+local_header : &str -> Option usize
+local_header text =
+  | voltaic_lexer.lex text is Ok tokens =
+    lines : Vec (&str) = (text.split '\n').collect!
+    worded             = voltaic_parser.contextual_keywords $ &tokens
+    ((worded.iter!.filter (t -> t.kind == TokenKind.Kw Keyword.Instance)).map (t -> header_line text t.span.0)).find (at -> nested lines.as_slice! $ *at)
+  | _                                   = None
+
+top_level_headers : &Path -> &str -> Result Rewritten Refusal
+top_level_headers _path text = 'done
   | voltaic_parser.parse_source_accepting_self text is Ok program =
     lines : Vec (&str) = (text.split '\n').collect!
     classes : Vec String = (program.items.iter!.filter_map class_name_of).collect!

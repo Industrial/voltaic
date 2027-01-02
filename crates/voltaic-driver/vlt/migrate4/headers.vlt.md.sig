@@ -1,6 +1,8 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-headers_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut end + mut i + mut j + mut named + mut start + diverge @ _path shared, text owned
+headers_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut end + mut i + mut j + mut named + mut start + diverge @ path owned, text owned
+local_header : &str -> Option<usize> ! none @ text shared
+top_level_headers : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut end + mut i + mut j + mut named + mut start + diverge @ _path shared, text owned
 nested : &[&str] -> usize -> bool @ lines shared, at shared
 worded : &[&str] -> usize -> bool @ lines shared, at shared
 empty_inherent : &InstanceDecl -> bool @ decl shared
@@ -21,4 +23,4 @@ given_clause : &str -> usize -> Result<Vec<String>, Refusal> ! fail Refusal @ li
 member_line_of : &str -> bool -> usize -> Result<String, Refusal> ! fail Refusal @ line shared, local shared, _at shared
 rebuilt : &[&str] -> &[(usize, usize)] -> &[(usize, Vec<String>)] -> &[usize] -> String ! mut i + diverge @ lines shared, removed shared, placed shared, respelled shared
 HEADERS : Rewrite
-hash vh1:dc1f04769e73702605aeadb56c7f513fa75ead3034d4414677cfae207aac0bb9 HEADERS
+hash vh1:ebbff3c61a9f3ebfb3da419205426bb0274fd5e8d4e285ef9554ed6ab0a84ae7 HEADERS

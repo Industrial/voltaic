@@ -34,17 +34,21 @@ const MANUAL: [&str; 3] = ["ascription", "coalesce", "fallible"];
 /// must still print what it printed. `strings`, which holds `String::from("inner")`
 /// in a string hole, was refused at `dotted` until the rewrite opened a space before
 /// the bracket (#505). Since `voltaic migrate` runs the 4.0 rewrites over the text its
-/// 3.0 pass wrote, in the same run (#513), these three reach a rewrite that names
+/// 3.0 pass wrote, in the same run (#513), these four reach a rewrite that names
 /// what is left for a person: a blanket instance over a type variable, a same-depth
-/// `:=`, and an update of an unnamed record. `specialised`, whose instances are over
+/// `:=`, a local instance, and an update of an unnamed record. `specialised`, whose instances are over
 /// type constructors this file does not declare, was among them until #789: those
 /// now become top-level blocks. `class`, whose move reordered its `impl`s, and
 /// `receiver`, whose class is declared below its type, were among them until the
 /// owner's ruling of 2027-01-01 on #523 let a top-level block stand anywhere in
 /// the file that declares its type, so `headers` deletes the word in place.
-const REFUSED_4: [(&str, &str); 3] = [
+/// `local` declares a class and its instance inside a function body, whose 4.0
+/// block goes under the local `data`; `headers` reaches only the top level, and
+/// since the `instance` header is refused it names the local one as manual.
+const REFUSED_4: [(&str, &str); 4] = [
   ("binder", "headers"),
   ("control", "reassign"),
+  ("local", "headers"),
   ("record", "record"),
 ];
 

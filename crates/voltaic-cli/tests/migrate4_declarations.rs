@@ -181,6 +181,14 @@ fn a_bound_on_an_inherent_block_is_manual() {
   refuses("headers", "headers", "bounded_inherent", "inherent block");
 }
 
+/// #523: an `instance` header inside a function body is refused by `retired`,
+/// and `headers` reaches only the top level, so it names the local one as manual
+/// rather than leaving a file that no longer builds.
+#[test]
+fn an_instance_in_a_function_body_is_manual() {
+  refuses("headers", "headers", "local", "function body");
+}
+
 /// #700: a block already under its type is left where it is; moving it again
 /// put the `Display` impl after the memberless `Error` instance. #523: the
 /// `Error` instance loses the word where it stands, as its header alone.
