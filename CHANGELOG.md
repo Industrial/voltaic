@@ -11,6 +11,29 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.3.0] - 2027-01-02
+
+**A prelude.** Additive: a 3.2 program compiles to the same Rust. Cut on the
+`release/3.x` branch like 3.2.0, so none of the Voltaic 4 work on `main` is in it.
+
+- Every program has the `Monad` class with `statement` instances for `Option` and
+  `Result`, without writing or importing them (Industrial/voltaic#850, the owner's
+  reversal of two entries in `docs/DECLINED.md`). A plain `do` over either, and a
+  template such as `both : Monad m => m a -> m b -> m (a, b)`, need no class in the
+  file. The prelude is Voltaic source, `voltaic_driver::PRELUDE`, added like a
+  sibling's published template and erased like any higher-kinded class, so it emits no
+  Rust. A template over it crosses files through the `.vlt.sig` as before.
+- **Compatibility.** A file that declares or imports its own `Monad` (the 23 copies
+  downstream, and every file `voltaic lift --idiomatic` wrote) gets nothing from the
+  prelude and compiles unchanged. A file that writes only its own instance for `Option`
+  or `Result` keeps the prelude's class and replaces that one instance. Migrating is
+  deleting the copy: when a file's `class Monad` and its two instances are exactly the
+  prelude's text, removing them changes no generated Rust.
+- A plain `do` over `Option` or `Result` in a file with no class was `VLT0130`; it now
+  builds. `tests/ui/unresolved_do.vlt.md` keeps the refusal with `Vec` rows.
+- `voltaic lift --idiomatic` no longer writes the `Monad` class and instances at the top
+  of a file with a `do`: the prelude is the same text.
+
 ## [3.2.0] - 2027-01-02
 
 **A build script in one call.** Additive: no 3.1 program or API changes meaning, and
