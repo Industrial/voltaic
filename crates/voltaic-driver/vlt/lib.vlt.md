@@ -12,7 +12,7 @@ The modules fall into groups:
 - **Analysis.** [`annotate`](annotate.vlt.md) is the pipeline. [`visit`](visit.vlt.md)
   is the one traversal every rewriting pass shares; each pass is a module that supplies
   a hook for it.
-- **Building.** [`compile_dir`](compile_dir.vlt.md), [`compile_tree`](compile_tree.vlt.md)
+- **Building.** [`build`](build.vlt.md) (a build script in one call), [`compile_dir`](compile_dir.vlt.md), [`compile_tree`](compile_tree.vlt.md)
   and [`cache`](cache.vlt.md).
 - **Checking.** [`check`](check.vlt.md), [`remap`](remap.vlt.md),
   [`lint`](lint.vlt.md) and [`judge`](judge.vlt.md).
@@ -25,6 +25,8 @@ The modules fall into groups:
 The file declares the modules and re-exports the crate's public names.
 
 ```voltaic
+pub module build
+
 module cache
 module check
 module capture

@@ -11,6 +11,37 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.2.0] - 2027-01-02
+
+**A build script in one call.** Additive: no 3.1 program or API changes meaning, and
+this release is cut from the 3.1.0 tag on the `release/3.x` branch, so none of the
+Voltaic 4 work on `main` is in it.
+
+- `voltaic_driver::build` (new module) is the `build.rs` that every crate written in
+  Voltaic carried a copy of. `compile_dirs(&[("src", ""), ("tests/vlt", "tests")])`
+  compiles several source directories into `OUT_DIR` in one call, skipping one that
+  does not exist, prints every rerun directive (each directory's too, so an added file
+  reruns the script), and on a failure prints every directory's diagnostics and exits
+  1. `compile_dirs_in` is the same without the printing or the exit, returning the
+  `Result`.
+- `compile_dirs` also writes `OUT_DIR/voltaic.rs`, the `voltaic!` macro: after
+  `include!(concat!(env!("OUT_DIR"), "/voltaic.rs"));`, `voltaic!(pub cli)` replaces
+  the hand-written `mod cli { include!(concat!(env!("OUT_DIR"), "/cli.rs")); }`, with
+  doc comments and attributes before the name, a list of names, a subdirectory
+  (`voltaic!("tests" => golden, run)`), a `listed` module list
+  (`voltaic!(pub features in "features")`) and a file's items in place
+  (`voltaic!(include app)`). `INCLUDE_MACRO` is its text.
+- `listed(source, into, prefix, each)` writes `OUT_DIR/<into>/mod.rs`, one module per
+  Voltaic source in `source` in name order, and with `each` a `pub fn all()` calling
+  every module's function, so a directory of cases, areas or changes needs no list
+  kept by hand. `listing` and `module_names` are its parts.
+- `git_rev(variable)` bakes the build's git revision in as `variable` for a program's
+  `--version`: the builder's value when it sets one (a Nix build), else the short
+  revision of `HEAD` when the crate is the top of its work tree, with the rerun
+  directives that keep it current.
+
+`compile_dir` and every other 3.1 entry point are unchanged.
+
 ## [3.1.0] - 2026-12-23
 
 **Voltaic 3.1.** The first release after 3.0, built from what using 3.0 turned up:
