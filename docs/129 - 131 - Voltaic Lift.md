@@ -46,7 +46,7 @@ copied verbatim into a `rust` block.
 | `vlt/lift.vlt` | `lift` and `lift_with`: parse, render, build, compare, repeat |
 | `vlt/item.vlt` | functions, `data` from structs and enums, members from inherent impls, `import`, `const`, `type` |
 | `vlt/impls.vlt` | `instance` headers from trait impls and generic impls, the `given <…>` binder, the trailing `where`, type parameters of a `data` |
-| `vlt/idiom.vlt` | the three `--idiomatic` rewrites and the `Monad` prelude they need (§8) |
+| `vlt/idiom.vlt` | the three `--idiomatic` rewrites (§8); the `Monad` prelude they need is the driver's since 3.3.0 |
 | `vlt/stmt.vlt` | blocks, `let`, assignment, ladders from `if` and `match`, `loop` from `loop`, `while` and `for` |
 | `vlt/expr.vlt` | expressions, literals, macro calls |
 | `vlt/pat.vlt`, `vlt/ty.vlt` | patterns and types |
@@ -257,8 +257,9 @@ means something else, and it cannot be combined with `--unverified`.
 A bare name is excluded because Voltaic inlines it: `"{(name)}"` builds to
 `format!("{name}")`, which is not the Rust `format!("{}", name)` that was written.
 
-**The `do` rewrite needs a class.** A `do` block binds through a `Monad` instance, so a
-file that uses one gets this at its top:
+**The `do` rewrite needs a class, and since 3.3.0 every program has it.** A `do` block
+binds through a `Monad` instance. Until 3.3.0 lift wrote this at the top of every file
+that used one:
 
 ```text
 class Monad m
@@ -272,10 +273,12 @@ instance Monad Option
   bind m f = f m?
 ```
 
-and the same instance for `Result e`. A higher-kinded class is a shape and a
-statement-lowered instance is erased (GRAMMAR, *Higher-kinded classes*), so these lines
-emit no Rust and the round trip is unaffected. A file with no `do` block does not get
-them.
+and the same instance for `Result e`. Those lines are now the driver's prelude
+(Industrial/voltaic#850, `crates/voltaic-driver/vlt/prelude.vlt.md`), which every
+program has without writing it, so lift writes nothing. A higher-kinded class is a shape
+and a statement-lowered instance is erased (GRAMMAR, *Higher-kinded classes*), so the
+prelude emits no Rust and the round trip is unaffected. A file that was lifted before
+3.3.0 keeps its copy and still compiles: a file's own `Monad` shadows the prelude.
 
 `crates/voltaic-lift/tests/lift/idiomatic.rs` and its `.vlt` hold one case of each
 rewrite, and two cases that are deliberately left alone: a typed `?` binding and a bare
