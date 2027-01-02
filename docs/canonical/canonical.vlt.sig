@@ -24,7 +24,7 @@ tally : ?88 -> u32 -> () @ it unique, __vlt_a1 shared
 first : Square -> Self::Item @ it shared
 perimeter : Square -> f64 @ it shared
 show : Holder -> &str @ it shared
-describe : T -> String @ it shared
+describe : t -> String @ it shared
 fmt : Square -> &mut std::fmt::Formatter<'_> -> std::fmt::Result @ it shared, f shared
 fmt : Wrapper -> &mut Formatter<'_> -> Result @ it shared, f owned
 expressions : Vec<u32> -> u32 @ xs shared
@@ -68,13 +68,13 @@ Qid.0 field
 ParseError.0 field
 Square.first method
 Square.perimeter method
-T.describe method
+t.describe method
 Square.fmt method
 Wrapper.fmt method
 instance Scale<f64> Meters
 instance Container Square
 instance Show Holder<T>
-instance Describe T
+instance Describe t
 instance std::fmt::Display Square
 instance Display Wrapper
 Scale.scale requires &self -> t -> Self

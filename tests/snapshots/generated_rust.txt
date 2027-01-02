@@ -4135,6 +4135,7 @@ fn total(p: Point) -> f64 {
 === crates/voltaic-cli/tests/migrate/data_old.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/do_block.migrated.vlt
+!! retired VLT0118, read as `voltaic migrate` reads it
 // A `do` block is unchanged in 3.0: the retired `export` beside it is respelled and the block is kept.
 
 pub fn doubled(held: Option<u64>) -> Option<u64> {
@@ -9097,6 +9098,7 @@ impl std::fmt::Display for Ledger {
     }
 }
 === crates/voltaic-cli/tests/migrate4/headers/bounded_inherent.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # A bound on an inherent block
 //!
 //! `instance given <T: Clone, U> (Pair T U)` is an inherent impl with a bound,
@@ -9206,6 +9208,7 @@ fn checked(x: Result<u8, String>, y: Result<u8, String>) -> Result<(u8, u8), Str
     __vlt_both_result(x, y)
 }
 === crates/voltaic-cli/tests/migrate4/headers/constructors.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
 //! # Instances for type constructors this file does not declare
 //!
 //! `Option` and `Result e` are foreign type constructors, so each instance's home is the top
@@ -16356,8 +16359,8 @@ fn main() {
 //! The words #524, #525 and #526 took off the keyword list are names again, as
 //! [doc 141 §5.4](<../../../../docs/141 - Names, Records and Declarations.md#54-both-spellings>)
 //! and §6.1 say. A binding or a parameter may be called `union`, `static`, `extern`, `unsafe`,
-//! `fn`, `impl`, `dyn`, `continue`, `with`, `return` or `deriving`, and each reaches rustc as `r#name` where
-//! Rust reserves it; `with`, `deriving` and `union` are not Rust's, and stay bare. A word is a name wherever a
+//! `fn`, `impl`, `dyn`, `continue`, `with`, `return`, `deriving` or `instance`, and each reaches rustc as `r#name` where
+//! Rust reserves it; `with`, `deriving`, `instance` and `union` are not Rust's, and stay bare. A word is a name wherever a
 //! name is meant: before `=`, inside a string hole, and as an operand that a closing bracket or an
 //! operator follows. The words #524 and #525 retired are names in more places still, because
 //! their construct can stand in so few: `extern` is a marker only before its ABI string,
@@ -16393,7 +16396,8 @@ fn main() {
         r#unsafe,
         r#dyn
     );
-    println!("{} {with} {} {deriving}", r#continue, r#return);
+    let instance = deriving + 1;
+    println!("{} {with} {} {deriving} {instance}", r#continue, r#return);
     let r#impl = scaled(r#extern, r#unsafe);
     let r#fn = scaled(r#dyn, r#impl);
     let cell = Cell {
@@ -23840,12 +23844,62 @@ fn read(w: &Word) -> u32 {
 }
 === crates/voltaic-cli/tests/ui/retired_if.vlt.md
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/retired_instance_foreign.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The removed `instance` header on a foreign trait
+//!
+//! A foreign trait kept the `instance` header in 3.x. Voltaic 4 writes its block without the
+//! word too, `std.fmt.Display Square` at the top level or `std.fmt.Display` under
+//! `data Square` (#523). `VLT0118`.
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+impl std::fmt::Display for Square {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "square of {}", self.side)
+    }
+}
+
+fn main() {
+    println!("{}", Square { side: 2.0 });
+}
+=== crates/voltaic-cli/tests/ui/retired_instance_given.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # The removed `instance given` header
+//!
+//! `instance given <T: Clone, U> (Pair T U)` is an inherent block with a bound. The
+//! `instance` header is removed in Voltaic 4 (#523), with the `given` list it carries, and a
+//! `Self` block under `data Pair` takes no clause, so this block has no Voltaic 4 spelling: it
+//! is written in a `rust` block. `VLT0118`, once, at the header's first word.
+
+struct Pair<T, U> {
+    first: T,
+    second: U,
+}
+
+impl<T: Clone, U> Pair<T, U> {
+    fn left(&self) -> T {
+        self.first.clone()
+    }
+}
+
+fn main() {
+    let p = Pair {
+        first: 1,
+        second: "x",
+    };
+    println!("{}", p.left());
+}
 === crates/voltaic-cli/tests/ui/retired_instance_header.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
-//! # The retired `instance` header
+//! # The removed `instance` header
 //!
-//! The `instance` header is deleted for a class declared in the program: each member names
-//! its type itself. `VLT0118`, and `voltaic migrate --headers` removes it.
+//! The `instance` header is removed in Voltaic 4 (#523): an instance is a class block without
+//! the word, here `Shape Square`, anywhere in the file, or `Shape` under `data Square`.
+//! `VLT0118`, and `voltaic migrate --only headers` removes it.
 
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Square {
@@ -31665,18 +31719,18 @@ impl Display for Seed {
 pub type Grid<T> = Vec<Vec<T>>;
 
 impl<T: Clone, U> Pair<T, U> {
-    pub const SIDES: usize = 2;
+  pub const SIDES: usize = 2;
 
-    pub fn left(&self) -> T {
-        self.first.clone()
-    }
+  pub fn left(&self) -> T {
+    self.first.clone()
+  }
 
-    pub fn swap(self) -> Pair<U, T> {
-        Pair {
-            first: self.second,
-            second: self.first,
-        }
+  pub fn swap(self) -> Pair<U, T> {
+    Pair {
+      first: self.second,
+      second: self.first,
     }
+  }
 }
 
 impl std::error::Error for Seed {
@@ -31712,9 +31766,9 @@ pub struct Named<'a> {
 }
 
 impl<'a> Named<'a> {
-    pub fn name(&self) -> &'a str {
-        self.name
-    }
+  pub fn name(&self) -> &'a str {
+    self.name
+  }
 }
 === crates/voltaic-lift/tests/lift/items.vlt
 // A small program, lifted by hand-checking.
