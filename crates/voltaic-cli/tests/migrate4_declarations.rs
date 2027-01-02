@@ -174,6 +174,14 @@ fn a_closure_bound_with_a_lifetime_becomes_a_clause_and_a_where() {
   migrates("given", "given", "closure_bound");
 }
 
+/// #505: a ` : given <` in a string literal, which never closes on its line, is
+/// not a signature; the rewrite used to refuse `given_retired.vlt.md` itself for
+/// one.
+#[test]
+fn a_given_inside_a_string_is_left_and_the_signature_rewritten() {
+  migrates("given", "given", "quoted");
+}
+
 /// #505: a bound on an inherent block has no 4.0 spelling, so the header stays
 /// and the file is refused as manual, not by the Rust that would differ.
 #[test]

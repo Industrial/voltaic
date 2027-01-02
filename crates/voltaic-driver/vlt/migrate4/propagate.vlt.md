@@ -44,7 +44,12 @@ same way read either way. In both cases the file is left unchanged and reported 
 Only a file with more errors armed is read as 3.x and marked. Before `EITHER`, such a file
 was marked, and the compiler's own crates, which do not build alone, had `~` written before
 calls 4.0 already propagates, `self.step!` becoming `~self.step!`, with the 3.x gate seeing
-no change (#513).
+no change (#513). A file with no site to mark is asked too when arming it changes its Rust,
+since the calls that then propagate are ones Lattice could not type, and a file that does
+not build at all as 3.x read it but builds armed is read as relying on the default
+(`UNBUILT`), as `examples/error_union` does with its unsigned `load`: until #505 the first was
+refused as manual and the second as a file that does not build, though both were already
+4.0. `reviewed` is the unchanged file with its reason for review.
 
 ```voltaic
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
@@ -62,7 +67,7 @@ ATTRIBUTE = "@!voltaic::propagate"
 
 propagate_rewrite : &Path -> &str -> Result Rewritten Refusal
 propagate_rewrite path text =
-  | crate.migrate4.page.built_both path text is Some was =
+  | crate.migrate4.page.built_both path text is Some was                                =
     | voltaic_parser.parse_source text is Ok program =
       edits = crate.discharge.propagation_edits (&program) path
       armed = text.lines!.any (l -> l.trim! == ATTRIBUTE)
@@ -70,11 +75,7 @@ propagate_rewrite path text =
         | armed or edits.marks.is_empty! = None
         | _                              = read_as path text
       | armed                 = Ok $ unchanged_renames $ dropped path text edits.drops.as_slice! $ &was
-      | review is Some reason = Ok (Rewritten
-        text: text.to_string!
-        renames: Vec.new!
-        dropped: Vec.new!
-        manual: vec $ refused reason)
+      | review is Some reason = Ok $ reviewed text reason
       | _                     =
         marks = marked path text edits.marks.as_slice! $ &was
         | (voltaic_parser.parse_source $ &marks) is Ok again =
@@ -85,13 +86,16 @@ propagate_rewrite path text =
             | not documented marks top and same path (&topped) (&was) = top
             | _                                                       = first_undocumented marks
           head = armed_text marks at
-          | not same path (&head) (&was) = Err $ refused "manual: armed, the file builds to different Rust: a call Lattice cannot type, or one whose value could be the `Result` or its payload (VLT0717), needs `~` or a type written by hand"
+          | not same path (&head) (&was) =
+            | edits.marks.is_empty! and read_as path text is Some reason = Ok $ reviewed text reason
+            | _                                                          = Err $ refused "manual: armed, the file builds to different Rust: a call Lattice cannot type, or one whose value could be the `Result` or its payload (VLT0717), needs `~` or a type written by hand"
           | _                            =
             moved = shifted later.drops.as_slice! at $ head.len! - marks.len!
             Ok $ unchanged_renames $ dropped path (&head) moved.as_slice! $ &was
         | _                                                  = Err $ refused "a `~` this rewrite wrote does not parse"
     | _                                              = Err $ refused "the file does not parse"
-  | _                                                    = Err $ refused "the file does not build, so no edit can be held to its Rust"
+  | (crate.migrate4.page.built_both path $ &armed_text text (first_code text)).is_some! = Ok $ reviewed text UNBUILT
+  | _                                                                                   = Err $ refused "the file does not build, so no edit can be held to its Rust"
 
 armed_text : &str -> usize -> String
 armed_text text at =
@@ -133,6 +137,9 @@ documented text at = text[0..at].lines!.next_back!.is_some_and (line -> line.tri
 RELIES : &str
 RELIES = "review: rustc reports fewer errors for this file armed than as 3.x read it, with no propagation, so it is read as already relying on #513's propagation and no `~` is written (#785)"
 
+UNBUILT : &str
+UNBUILT = "review: the file does not build as 3.x read it, with no propagation, and builds armed, so it is read as already relying on #513's propagation and no `~` is written (#505)"
+
 EITHER : &str
 EITHER = "review: rustc reports as many errors for this file read as 3.x read it, with no propagation, as armed, where its calls propagate, so both readings are as plausible and no `~` is written; if the file is 3.x source, write `~` before each call whose `Result` it keeps (#513)"
 
@@ -154,6 +161,9 @@ refused reason = Refusal line: None reason: reason.to_string!
 
 unchanged_renames : String -> Rewritten
 unchanged_renames text = Rewritten text: text renames: Vec.new! dropped: Vec.new! manual: Vec.new!
+
+reviewed : &str -> &str -> Rewritten
+reviewed text reason = Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: (vec $ refused reason)
 
 same : &Path -> &str -> &(String, String) -> bool
 same path text was = (crate.migrate4.page.built_both path text).is_some_and (built -> &built == was)

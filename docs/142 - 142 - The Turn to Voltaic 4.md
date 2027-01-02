@@ -157,7 +157,9 @@ nothing) unless the rewrite declares which sidecar field moves and why; none of 
   and the reason (§9 OQ3).
 - **The apply is scoped by its paths.** The crossing passes `crates/<crate>/vlt`; batch 9
   passes a corpus directory less the files `tools/literate/stay.txt` names (doc 137 §5.3:
-  `tests/migrate/**` and `tests/fmt/**` keep old spellings on purpose).
+  `tests/migrate/**` and `tests/fmt/**` keep old spellings on purpose). `examples/lexical.vlt`
+  is one of them: a lexer fixture that deliberately does not parse, which a run handed
+  `examples/` whole refuses by name, as it refuses any file it cannot read (#505).
 - **An already-migrated file gates against itself** and is a no-op, the test doc 101 §10.7
   added for row 103, carried over, so a crate can be migrated twice.
 - `--only <rewrite>` and `--until <rewrite>` run a slice of the list, for review and for

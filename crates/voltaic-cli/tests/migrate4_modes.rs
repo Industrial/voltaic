@@ -29,7 +29,11 @@ fn no_sidecar(_: &Path, _: &str) -> Result<String, String> {
 }
 
 fn migrates(topic: &str, rewrite: Rewrite) {
-  let path = fixture(topic, "written.vlt.md");
+  migrates_case(topic, "written", rewrite);
+}
+
+fn migrates_case(topic: &str, case: &str, rewrite: Rewrite) {
+  let path = fixture(topic, &format!("{case}.vlt.md"));
   let page = read(&path);
   let outcome = migrate_text(&path, &page, &[rewrite], no_sidecar);
   assert_eq!(outcome.stopped, None, "the rewrite should pass its gate");
@@ -39,7 +43,7 @@ fn migrates(topic: &str, rewrite: Rewrite) {
     prose_of(&path, &page),
     "the prose is untouched"
   );
-  let expected = fixture(topic, "written.migrated.vlt.md");
+  let expected = fixture(topic, &format!("{case}.migrated.vlt.md"));
   if std::env::var_os("VOLTAIC_UPDATE").is_some() {
     std::fs::write(&expected, &outcome.text).expect("should write the expectation");
     panic!("rewrote {}: review it", expected.display());
@@ -60,6 +64,14 @@ fn an_inferable_mut_goes_and_an_unused_one_stays() {
 #[test]
 fn an_inferable_borrow_goes_and_a_generic_one_stays() {
   migrates("borrow", BORROW);
+}
+
+/// #505: deleting `&file` would leave `generated` unsettled where `shown
+/// generated` reads it, so the borrow the inference wrote there would go. The
+/// deletion in that definition goes back; the one in `count` stays.
+#[test]
+fn a_borrow_whose_deletion_unsettles_another_argument_stays() {
+  migrates_case("borrow", "unsettled", BORROW);
 }
 
 #[test]
