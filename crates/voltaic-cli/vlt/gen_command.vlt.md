@@ -52,41 +52,39 @@ pub(crate) data Tally
 pub(crate) parse_gen_args : &[String] -> Result GenArgs String
 parse_gen_args args =
   paths : Vec PathBuf = Vec.new!
-  workspace = false
-  check = false
-  rustfmt = false
-  plain = false
-  json = false
-  it = args.into_iter!
-  loop
-    Some arg = it.next! else break
-    | arg.as_str! is "--workspace"                 =
-      workspace = true
-    | arg.as_str! is "--check"                     =
-      check = true
-    | arg.as_str! is "--rustfmt"                   =
-      rustfmt = true
-    | arg.as_str! is "--plain"                     =
-      plain = true
-    | arg.as_str! is "--json"                      =
-      json = true
-    | arg.as_str! is flag and flag.starts_with '-' =
-      help = usage!
-      return Err $ format "error: unknown flag `{flag}`\n\n{help}"
-    | arg.as_str! is path                          = paths.push (PathBuf.from path)
-  | workspace       =
+  parsed = GenArgs dirs: None workspace: false check: false rustfmt: false plain: false json: false
+  (args.iter!.try_for_each (arg -> gen_arg arg (&mut paths) $ &mut parsed))?
+  | parsed.workspace =
     | not paths.is_empty! = Err $ "error: `gen --workspace` takes no paths; it finds the workspace above the current directory".to_string!
-    | _                   = Ok (GenArgs dirs: None workspace: workspace check: check rustfmt: rustfmt plain: plain json: json)
-  | paths.len! != 2 =
+    | _                   = Ok parsed
+  | paths.len! != 2  =
     help = usage!
     Err $ format "error: gen needs a source directory and an output directory, or --workspace\n\n{help}"
-  | _               = Ok (GenArgs
-    dirs: Some (paths[0].clone!, paths[1].clone!)
-    workspace: workspace
-    check: check
-    rustfmt: rustfmt
-    plain: plain
-    json: json)
+  | _                = Ok (GenArgs dirs: (Some (paths[0].clone!, paths[1].clone!)) ...parsed)
+
+gen_arg : &str -> &mut Vec PathBuf -> &mut GenArgs -> Result () String
+gen_arg arg paths parsed =
+  | arg is "--workspace"                 =
+    parsed.workspace = true
+    Ok ()
+  | arg is "--check"                     =
+    parsed.check = true
+    Ok ()
+  | arg is "--rustfmt"                   =
+    parsed.rustfmt = true
+    Ok ()
+  | arg is "--plain"                     =
+    parsed.plain = true
+    Ok ()
+  | arg is "--json"                      =
+    parsed.json = true
+    Ok ()
+  | arg is flag and flag.starts_with '-' =
+    help = usage!
+    Err $ format "error: unknown flag `{flag}`\n\n{help}"
+  | arg is path                          =
+    paths.push (PathBuf.from path)
+    Ok ()
 ```
 
 `gen_command` runs the three passes. A source whose output already exists in place
@@ -116,34 +114,13 @@ gen_command args =
       Some stale = it1.next! else break
       sweep (&job.src) (&stale) parsed.check $ &mut tally
 
-  mut diagnostics = Vec.new!
-  mut warnings = Vec.new!
-  first        = planned.first!.map_or_else PathBuf.new (j -> j.out.clone!)
-  cache        = voltaic_driver.GenCache.for_output $ &first
-  it = (&planned).into_iter!
-  loop
-    Some job = it.next! else break
-    it1 = (voltaic_driver.vlt_tree $ &job.src).into_iter!
-    loop
-      Some rel = it1.next! else break
-      source = job.src.join (&rel)
-      target = job.out.join (voltaic_driver.replace_suffix (&rel) "rs")
-      | job.src == job.out and target.is_file! and not (map_beside $ &target).is_file! =
-        shown = target.display!.to_string!
-        return Err $ format "error: refusing to overwrite {shown}: it has no .rs.map beside it, so voltaic did not write it"
-      label = shown_under (&source) $ job.base.as_deref!
-      | voltaic_driver.emit_file_cached (&source) (&label) (&cache) (Some $ &Skeletons) is Err found = diagnostics.extend found
-      | voltaic_driver.emit_file_cached (&source) (&label) (&cache) (Some $ &Skeletons) is Ok pair   =
-        emitted = pair.0
-        warnings.extend emitted.warnings.clone!
-        (write_pair (&target) (&emitted) parsed.rustfmt parsed.check $ &mut tally)?
-        | not parsed.check and not emitted.artifact.is_empty! =
-          skeleton = crate.explain_command.skeleton_path $ &target
-          shown    = skeleton.display!.to_string!
-          (voltaic_driver.write_changed (&skeleton) (&emitted.artifact)).map_err (e -> format "error: cannot write {shown}: {e}")
-
+  diagnostics : Vec voltaic_diag.Diagnostic = Vec.new!
+  warnings : Vec voltaic_diag.Diagnostic = Vec.new!
+  first = planned.first!.map_or_else PathBuf.new (j -> j.out.clone!)
+  cache = voltaic_driver.GenCache.for_output $ &first
+  (planned.iter!.try_for_each (job -> (voltaic_driver.vlt_tree $ &job.src).iter!.try_for_each (rel -> emit_one job rel (&parsed) (&cache) (&mut diagnostics) (&mut warnings) $ &mut tally)))?
   | parsed.json and not diagnostics.is_empty! =
-    mut everything = warnings.clone!
+    everything = warnings.clone!
     everything.extend diagnostics.clone!
     Err $ crate.diagnostics_json.refuse (&everything) parsed.plain true
   | _                                         =
@@ -166,6 +143,31 @@ gen_command args =
         | parsed.check and not tally.drift.is_empty! = Err $ String.new!
         | _                                          = Ok ()
       | _           = ~summary tally parsed.check
+```
+
+`emit_one` writes one source's Rust and skeleton, or records its diagnostics. A target
+that exists in place with no `.rs.map` beside it is refused.
+
+```voltaic
+emit_one : &Job -> &PathBuf -> &GenArgs -> &voltaic_driver.GenCache -> &mut Vec voltaic_diag.Diagnostic -> &mut Vec voltaic_diag.Diagnostic -> &mut Tally -> Result () String
+emit_one job rel parsed cache diagnostics warnings tally =
+  source = job.src.join rel
+  target = job.out.join (voltaic_driver.replace_suffix rel "rs")
+  | job.src == job.out and target.is_file! and not (map_beside $ &target).is_file! =
+    shown = target.display!.to_string!
+    Err $ format "error: refusing to overwrite {shown}: it has no .rs.map beside it, so voltaic did not write it"
+  | _                                                                              =
+    label = shown_under (&source) $ job.base.as_deref!
+    | voltaic_driver.emit_file_cached (&source) (&label) cache (Some $ &Skeletons) is Err found = diagnostics.extend found
+    | voltaic_driver.emit_file_cached (&source) (&label) cache (Some $ &Skeletons) is Ok pair   =
+      emitted = pair.0
+      warnings.extend emitted.warnings.clone!
+      (write_pair (&target) (&emitted) parsed.rustfmt parsed.check tally)?
+      | not parsed.check and not emitted.artifact.is_empty! =
+        skeleton = crate.explain_command.skeleton_path $ &target
+        shown    = skeleton.display!.to_string!
+        (voltaic_driver.write_changed (&skeleton) (&emitted.artifact)).map_err (e -> format "error: cannot write {shown}: {e}")
+    Ok ()
 ```
 
 `summary` prints the tally, and fails under `--check` with the list of paths that are out

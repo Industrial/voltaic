@@ -7,8 +7,9 @@
 //! 2.0 binary is needed here.
 //!
 //! Each program is migrated the way `docs/MIGRATION.md` §3.11 says, with
-//! `--interpolation` and then the default pass, and must then build, compile and
-//! print what it printed under 2.0.
+//! `--interpolation` and then the default pass, then `--only continue` and
+//! `--only return` as §3.12 ends, and must then build, compile and print what it
+//! printed under 2.0.
 //!
 //! Three hold a construct whose 3.0 lowering differs from 2.0's (`??`, `catch`,
 //! `try`), so no respelling keeps their Rust and the gate refuses them. They must be
@@ -33,17 +34,21 @@ const MANUAL: [&str; 3] = ["ascription", "coalesce", "fallible"];
 /// must still print what it printed. `strings`, which holds `String::from("inner")`
 /// in a string hole, was refused at `dotted` until the rewrite opened a space before
 /// the bracket (#505). Since `voltaic migrate` runs the 4.0 rewrites over the text its
-/// 3.0 pass wrote, in the same run (#513), these three reach a rewrite that names
+/// 3.0 pass wrote, in the same run (#513), these four reach a rewrite that names
 /// what is left for a person: a blanket instance over a type variable, a same-depth
-/// `:=`, and an update of an unnamed record. `specialised`, whose instances are over
+/// `:=`, a local instance, and an update of an unnamed record. `specialised`, whose instances are over
 /// type constructors this file does not declare, was among them until #789: those
 /// now become top-level blocks. `class`, whose move reordered its `impl`s, and
 /// `receiver`, whose class is declared below its type, were among them until the
 /// owner's ruling of 2027-01-01 on #523 let a top-level block stand anywhere in
 /// the file that declares its type, so `headers` deletes the word in place.
-const REFUSED_4: [(&str, &str); 3] = [
+/// `local` declares a class and its instance inside a function body, whose 4.0
+/// block goes under the local `data`; `headers` reaches only the top level, and
+/// since the `instance` header is refused it names the local one as manual.
+const REFUSED_4: [(&str, &str); 4] = [
   ("binder", "headers"),
   ("control", "reassign"),
+  ("local", "headers"),
   ("record", "record"),
 ];
 
@@ -105,7 +110,10 @@ fn voltaic(args: &[&str], dir: &Path) -> Output {
 }
 
 /// Migrate `<name>.vlt` in `dir` as the guide says. The answer is the default
-/// pass's: whether it succeeded, and what it printed.
+/// pass's: whether it succeeded, and what it printed. A file the default pass
+/// took to 4.0 then takes the two rewrites held to the tests, `--only continue`
+/// and `--only return`, as `docs/MIGRATION.md` §3.12 runs them last: `return` is
+/// refused since #526, so a 2.0 program that wrote one builds only after them.
 fn migrate(name: &str, dir: &Path) -> (bool, String) {
   let file = format!("{name}.vlt");
   voltaic(&["migrate", "--interpolation", &file], dir);
@@ -113,14 +121,19 @@ fn migrate(name: &str, dir: &Path) -> (bool, String) {
   if CULLED.contains(&name) && out.status.success() {
     out = voltaic(&["migrate", &file], dir);
   }
-  (
-    out.status.success(),
-    format!(
-      "{}{}",
-      String::from_utf8_lossy(&out.stdout),
-      String::from_utf8_lossy(&out.stderr)
-    ),
-  )
+  let mut said = format!(
+    "{}{}",
+    String::from_utf8_lossy(&out.stdout),
+    String::from_utf8_lossy(&out.stderr)
+  );
+  if out.status.success() {
+    for only in ["continue", "return"] {
+      let held = voltaic(&["migrate", "--only", only, &file], dir);
+      said.push_str(&String::from_utf8_lossy(&held.stdout));
+      said.push_str(&String::from_utf8_lossy(&held.stderr));
+    }
+  }
+  (out.status.success(), said)
 }
 
 /// What the migrated `<name>.vlt` prints, or why it does not get that far. A

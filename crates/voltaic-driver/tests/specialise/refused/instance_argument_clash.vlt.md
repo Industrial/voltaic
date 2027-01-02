@@ -9,7 +9,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering statement
-instance Monad (Result a)
+Monad (Result a)
   pure x = Ok x
 
   bind m f = f m?

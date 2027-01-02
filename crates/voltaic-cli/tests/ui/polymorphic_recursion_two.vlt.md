@@ -10,7 +10,7 @@ class Bifunctor p
   bimap : (a -> b) -> (c -> d) -> p a c -> p b d
   paired : a -> c -> p a c
 
-instance Bifunctor Result
+Bifunctor Result
   bimap f _g (Ok a)  = Ok $ f a
   bimap _f g (Err e) = Err $ g e
 

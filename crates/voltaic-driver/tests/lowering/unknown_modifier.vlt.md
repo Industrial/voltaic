@@ -8,7 +8,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering closure sideways
-instance Monad Option
+Monad Option
   pure a = Some a
 
   bind m f = m.and_then f

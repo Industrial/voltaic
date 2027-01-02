@@ -8,6 +8,6 @@ error[VLT0118]: `guard` is no longer a statement keyword
 error[VLT0102]: expected an expression
   --> retired_guard.vlt.md:12:5
    |
-12 |     return 0
+12 |     break 'done 0
    |     ^
 

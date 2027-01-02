@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 
 use voltaic_diag::Code;
-use voltaic_driver::{CONTINUE_GUARD, DEFAULT_PASS, Rewrite, migrate_text, prose_of};
+use voltaic_driver::{CONTINUE_GUARD, DEFAULT_PASS, RETURN_TAIL, Rewrite, migrate_text, prose_of};
 use voltaic_parser::ParseFailure;
 
 fn fixture(name: &str) -> PathBuf {
@@ -236,6 +236,16 @@ fn retired_continue() {
     .chain([CONTINUE_GUARD])
     .collect();
   retires("retired_continue", "`continue` is removed", &rewrites);
+}
+
+#[test]
+fn retired_return() {
+  let rewrites: Vec<Rewrite> = DEFAULT_PASS
+    .iter()
+    .copied()
+    .chain([CONTINUE_GUARD, RETURN_TAIL])
+    .collect();
+  retires("retired_return", "`return` is removed", &rewrites);
 }
 
 #[test]

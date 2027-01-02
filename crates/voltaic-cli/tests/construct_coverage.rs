@@ -841,8 +841,9 @@ const WITNESSES: &[Covers] = &[
   },
   Covers {
     row: "Instances over a type constructor, instance C (T a)",
-    spelling: "`instance Monad (Result e)`",
-    witness: Witness::Toks(&["instance", "«id»", "(", "«id»", "«id»", ")"]),
+    // The 4.0 block, `instance` deleted (#523): `tests/run/specialised_result.vlt.md`.
+    spelling: "`Monad (Result e)`",
+    witness: Witness::Toks(&["Monad", "(", "Result", "«id»", ")"]),
   },
   // --- plan 84's verbatim binder, and the six shapes it reaches ---
   //

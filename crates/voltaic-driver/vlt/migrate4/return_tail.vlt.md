@@ -248,8 +248,8 @@ function_head trimmed = not NOT_A_HEAD.iter!.any (word -> trimmed.starts_with (*
 member_block : &str -> bool
 member_block trimmed = MEMBER_BLOCKS.iter!.any (word -> trimmed.starts_with (*word))
 
-NOT_A_HEAD : [&str; 14] = ["data ", "pub data ", "type ", "pub type ", "class ", "pub class ", "instance ", "pub instance ", "import ", "pub import ", "module ", "pub module ", "@", "errors "]
-MEMBER_BLOCKS : [&str; 8] = ["class ", "pub class ", "instance ", "pub instance ", "data ", "pub data ", "errors ", "pub errors "]
+NOT_A_HEAD : [&str; 18] = ["data ", "pub data ", "pub(crate) data ", "type ", "pub type ", "pub(crate) type ", "class ", "pub class ", "pub(crate) class ", "instance ", "pub instance ", "import ", "pub import ", "module ", "pub module ", "pub(crate) module ", "@", "errors "]
+MEMBER_BLOCKS : [&str; 10] = ["class ", "pub class ", "pub(crate) class ", "instance ", "pub instance ", "data ", "pub data ", "pub(crate) data ", "errors ", "pub errors "]
 
 in_loop : &[String] -> usize -> bool
 in_loop lines at = 'done
@@ -643,7 +643,7 @@ left_for_hand lines at =
 
 class_of : &[String] -> usize -> &'static str
 class_of lines at =
-  | in_loop lines at                                                                                                                = "a value return out of a loop, which no ladder row can say: restructure the loop, or end it with a labelled block's `break`"
+  | in_loop lines at                                                                                                                = "a value return out of a loop, which no ladder row can say: write the loop as a search (`find`, `find_map`, `any`) or a fold (`try_fold`)"
   | site_of lines at == Site.Guard and (guard_split $ lines[at].trim!).is_some_and (parts -> not plain_guard (&parts.0) (&parts.2)) = "a guard binding with `mut`, a type or a pattern over several lines"
   | not chain_of_rows lines at                                                                                                      = "inside a binding's value, a lambda or another expression that is not the function's result"
   | _                                                                                                                               =

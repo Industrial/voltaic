@@ -31,8 +31,6 @@ arrow_parts : &Ty -> Option<(Ty, Ty)> ! none @ held shared
 refusals : &Path -> &str -> &[Unresolved] -> Vec<Diagnostic> @ path shared, source shared, open shared
 refusal_message : &Unresolved -> String @ one shared
 refusal_help : &Unresolved -> String @ one shared
-retired_headers : &Program -> &[Requirement] -> Vec<Unresolved> @ program shared, known shared
-RETIRED_HEADER : &str
 Filled.name field
 Filled.ty field
 Filled.span field
@@ -47,17 +45,15 @@ Analysis.methods field
 Analysis.instances field
 hash vh1:67740bfedc527ae89ef209bf43300e1c137471c6375520658b0ca17374ec78b2 Unresolved
 hash vh1:05e52d854307e515a57f3c26df249c9db0b68bea146b2b20e13b276581fe1dc3 Analysis
-hash vh1:1efe22443604f154c6212c0c206bdf713082493259ebbf70d5fddf01ec99b703 annotate
-hash vh1:9daf712c8f033c882ba991726e7470f5c8227835413dd99e4ead540d76b8719a analyse
-hash vh1:0d20888c1434f654b80150dfd1a9e98855e6cf5f86e5a89d92161f893131c682 analyse_at
-hash vh1:cc83962caf6e48bfe7f48a0255348d5763fbbc6c59c7e48f90615a1f97910183 analyse_with
-hash vh1:ad95b3e518789ac72f506ec6560f5884221b998cde0c7c8275b11ada6dd9f623 refinable
+hash vh1:15cb7617e02b554640f3afdc1f6e4b02cd851a61e97742eb460d1f97e683a0b5 annotate
+hash vh1:3b96ef95aa1b3c619f702e90f8c39015ebbf0e9a87856043919ce4f69b27ca17 analyse
+hash vh1:9fbedd4e17bcaecf233fb67d81070b073a5ce44d7f912b94c807c7ce38a16b95 analyse_at
+hash vh1:0b29c96af2bd6410e5918bdefd8e59b8aec4a9777bedd67ca0ebaaec1cab6603 analyse_with
+hash vh1:f82611227ad735260a3f3115095bd56ccb2e19e5522d35a35a12756f3ae308c6 refinable
 hash vh1:d50a6ca6b275d2efc93128e71c854d818ecd127e66fbc2b7d56ba08c225fa640 propagated_walk
 hash vh1:04db1db2ea255b1735650ecb0d2800d3be94c5b77b47513ded8471cbef2fe37b rewalked
 hash vh1:63191c359e16d724267745bab52e9926f714809a013573d30e8ebae45b6ee30d sidecar_report
 hash vh1:9354a0a5fd065167d81d382c10323f2106d3daf1c3cc3d6fdac918e1d01acdaa coloured_rows
-hash vh1:b736a2b8204eccee70f029dde920590c6eff36502e04e0c568cb12737adbff33 settle_members
-hash vh1:2b2791316971d1ca777e96e566facb82d6459d22cd9cacf2446731c471b494ce settle_members_at
-hash vh1:c48f217f72a891c1b2656d18514e57dd4e2ae8a6d368fa800b7379db4c85f3e5 refusals
-hash vh1:5d216691be04d784b78b41ebdbd02c1b5599c16ad32eeacc8891f105a28ed1d5 retired_headers
-hash vh1:3bcad9472be6e4ac71107aef62191b339a0f5aea684e36e71cd84246adcb29b5 RETIRED_HEADER
+hash vh1:b8bcf93785a1d51885baeb5cbc30741bb1fd2bdeb50208e607d494a3e331ffb9 settle_members
+hash vh1:9a1cb13f0361a6493ba21d56f3bf9101874693a07b6d7edcf619b094303eb323 settle_members_at
+hash vh1:99b03482df977c740af9b6b0d4d78b1013e56cc2caf82c1dda493438d3e1def2 refusals

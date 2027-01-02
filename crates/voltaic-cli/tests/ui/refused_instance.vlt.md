@@ -15,12 +15,12 @@ class Chain m
   link : m a -> (a -> m b) -> m b
 
 @voltaic::lowering statement
-instance Monad Option
+Monad Option
   pure a = Some a
   bind m f = f m?
 
 @voltaic::lowering closure
-instance Chain Option
+Chain Option
   wrap a = Some a
   link m f = .and_then f m
 

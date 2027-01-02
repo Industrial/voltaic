@@ -6,7 +6,7 @@ The `Bifunctor` instance defines `second`, which the class does not have. `lower
 class Bifunctor p
   bimap : (a -> b) -> (c -> d) -> p a c -> p b d
 
-instance Bifunctor Result
+Bifunctor Result
   bimap f _g (Ok a)  = Ok $ f a
   bimap _f g (Err e) = Err $ g e
 

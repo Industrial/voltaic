@@ -2,8 +2,9 @@
 edition 4.0
 absorb : Agreement -> &Agreement -> () ! mut it @ it unique, other shared
 new : Agreement
-parse_sig_args : &[String] -> Result<SigArgs, String> ! fail String + mut against + mut check + mut emit + mut index + mut json + mut require + mut verify + mut why + diverge @ args shared
-sig_command : &[String] -> Result<(), String> ! fail String + io + mut against + mut blanks + mut check + mut contradictions + mut emit + mut index + mut json + mut missing + mut offending + mut require + mut it + mut sidecar + mut stale + mut tally + mut told + mut verify + mut why + panic + diverge @ args shared
+parse_sig_args : &[String] -> Result<SigArgs, String> ! fail String + mut parsed @ args shared
+sig_args_from : &[String] -> &mut SigArgs -> Result<(), String> ! fail String + mut parsed @ args shared, parsed owned
+sig_command : &[String] -> Result<(), String> ! fail String + io + mut blanks + mut contradictions + mut missing + mut offending + mut parsed + mut it + mut sidecar + mut stale + mut tally + mut told + panic + diverge @ args shared
 sidecar_path : &Path -> PathBuf @ input shared
 built : &PathBuf -> Result<voltaic_lattice::Sidecar, String> ! fail String + io + mut sidecar @ input shared
 built_from : &str -> &str -> Result<voltaic_lattice::Sidecar, String> ! fail String + mut sidecar @ shown shared, source shared
@@ -51,8 +52,8 @@ hash vh1:14fa913a2a927f877acddf2903eb5286585a6d45575afeb685114c8e20de0efa DENIAB
 hash vh1:5eb67c9bdb2ade0a55c39c3178305f25d52aa1dffe20881b6116985795fa4e94 Agreement
 hash vh1:16a6d47659b7516b90356340ac31676400ded5e378ff3797c5e717a02fd8017b Agreement::absorb
 hash vh1:b36f2d1921edfcdf063325379a998f8631e12523207ee3c4150a88328bb850d8 Agreement::new
-hash vh1:f7fd0120357c72b6a4b6a967c2a367eb826d612abad1c92188971c8ee2bee35f parse_sig_args
-hash vh1:2e5e56bca35ad401dbbe90dc116406687ffb1a725fd837a26ba6410b7fc71adf sig_command
+hash vh1:0719c6681f9b9b9b05b2063592c74409dff0e5fa3556d16a49a63040f275c2b9 parse_sig_args
+hash vh1:1b61e98ad6350f524961135ee23b9400be2cb1df8672b1ab1eb00efd530867e7 sig_command
 hash vh1:29ff71a4627fbaeaf001fb275071fae11eae96e35c48b1e1af9cb00bce539e7d sidecar_path
 hash vh1:a4f14548ced317d5d2b0d5e8b55f0c7df82f507b57e44274c293e5de9321341c built
 hash vh1:fe5ce9043dbda80faa29eeea2745249a01e29791596f0cbde44f94ed4020011d built_from

@@ -10,7 +10,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering parameter mut Option
-instance Monad (Search s)
+Monad (Search s)
   pure a = Some a
   bind m f = m.and_then f
 

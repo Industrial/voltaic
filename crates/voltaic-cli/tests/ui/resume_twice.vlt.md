@@ -14,7 +14,7 @@ class Ask
   ask : &Self -> u64 -> u64
 
 @voltaic::lowering resumable derives "Clone Copy Debug"
-instance Monad Poll
+Monad Poll
   pure a = a
 
   bind m f = f m

@@ -59,7 +59,7 @@ finish start =
   state = start
   loop
     | state is Order.Done value =
-      return value
+      break value
     state = state.step!
 
 main =

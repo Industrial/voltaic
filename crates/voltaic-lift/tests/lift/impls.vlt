@@ -45,16 +45,23 @@ pub data Seed (Vec u32)
 
 pub type Grid t = Vec (Vec t)
 
-instance given <T: Clone, U> (Pair T U)
-  pub const SIDES : usize = 2
+rust
+  impl<T: Clone, U> Pair<T, U> {
+    pub const SIDES: usize = 2;
 
-  pub left : &Self -> T
-  left it = it.first.clone!
+    pub fn left(&self) -> T {
+      self.first.clone()
+    }
 
-  pub swap : Self -> Pair U T
-  swap it = Pair first: it.second second: it.first
+    pub fn swap(self) -> Pair<U, T> {
+      Pair {
+        first: self.second,
+        second: self.first,
+      }
+    }
+  }
 
-instance std.error.Error Seed
+std.error.Error Seed
 
 pub widen : given <U: From<T>, T> T -> U
 widen x = x.into!
@@ -89,6 +96,9 @@ rust
     name: &'a str,
   }
 
-instance given <'a> (Named 'a)
-  pub name : &Self -> &'a str
-  name it = it.name
+rust
+  impl<'a> Named<'a> {
+    pub fn name(&self) -> &'a str {
+      self.name
+    }
+  }

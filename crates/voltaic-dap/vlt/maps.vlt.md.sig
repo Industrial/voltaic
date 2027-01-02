@@ -1,7 +1,7 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
 placed : Mapped -> usize -> Option<(usize, usize)> ! none + mut best @ it shared, line shared
-line_of : Mapped -> usize -> Option<usize> ! none + mut n + diverge @ it shared, generated_line shared
+line_of : Mapped -> usize -> Option<usize> ! none @ it shared, generated_line shared
 lines_between : Mapped -> usize -> usize -> Vec<usize> @ it shared, first shared, last shared
 add_root : Maps -> &Path -> () ! io @ it unique, root shared
 for_source : Maps -> &Path -> Option<Mapped> ! none + io + mut best + diverge @ it unique, path shared
@@ -36,11 +36,11 @@ Maps.new method
 hash vh1:2d0b6936e25778724049a378b515a9786ee745d390b5ed5ad06c15300cb5ded0 MAX_DEPTH
 hash vh1:cdb7cd6a2bc83f935f5738ed79f763289f7a944f034b64ab85ab6b570f27a736 Mapped
 hash vh1:fd5607e99f1da66689f64f403cce4ad16207c3927a1d2880c0fb337aa7948a59 Mapped::placed
-hash vh1:75640d6cefc927bda79f720da51314353e2504826babecf1f947cacef14d9a00 Mapped::line_of
+hash vh1:87d9c19a5b7831049dc4c09239bd175e3f2b1241f9831a968498a38195aeba5e Mapped::line_of
 hash vh1:1a29841d228f45fb48bb97e5461ef5f99428a3ec1ac6e508ac6d1f6a9e8d169e Mapped::lines_between
 hash vh1:220d99acecb6ba99b3a31ff31c79375ba76aebc0398db1070cf22450f0daed35 Maps
 hash vh1:729d8ab8c2d1e72a12131f4e7d34e5e15f42504266cecf45b8003306dc7e685f Maps::add_root
-hash vh1:45fbbfd452c7addeb3bb47a4877952835110126982c3abc55068dc170bc62d69 Maps::for_source
-hash vh1:cc95864390a663cd93ca0ca25b82831e67b5e6618c38c20f3aa976ea503d184c Maps::for_generated
+hash vh1:a0eb599ae727995f36929c5b2b9b5bc111ec648c2c752e1157a5bb3657fa7e96 Maps::for_source
+hash vh1:7c28989cf9cc0257093ebbaa54527230430cf13e7c3383e01bcf123c51e24f3b Maps::for_generated
 hash vh1:793837639748eeea393ef4edfb47d6a787acca2890ef1a756e08566f0bc759bd Maps::new
 hash vh1:29cfbbbc0ee7ebbc883e52b1135210707606e892d44f43d7c0f484b6a3244bd3 canonical

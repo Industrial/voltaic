@@ -10,7 +10,7 @@ class Monad m
   pure : a -> m a
   bind : m a -> (a -> m b) -> m b
 
-instance Monad Option
+Monad Option
   pure a = Some a
   bind m f = f m?
 

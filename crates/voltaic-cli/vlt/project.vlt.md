@@ -44,14 +44,7 @@ pub(crate) data Project
 
 ```voltaic
 pub(crate) find_root : &Path -> Option PathBuf
-find_root start =
-  at = Some start
-  loop
-    Some dir = at else break
-    | (dir.join "Cargo.toml").is_file! =
-      return Some $ dir.to_path_buf!
-    at = dir.parent!
-  None
+find_root start = (start.ancestors!.find (dir -> (dir.join "Cargo.toml").is_file!)).map (dir -> dir.to_path_buf!)
 ```
 
 `Project::read` runs `cargo metadata --offline --no-deps` on the manifest, finds the
@@ -114,9 +107,9 @@ pub(crate) dependency_line : &Value -> Option String
 dependency_line dependency =
   | not (dependency.get "kind").is_some_and (k -> k.is_null!) = None
   | _                                                         =
-    name       = text_at dependency "name"
-    key        = (text_at dependency "rename").unwrap_or_else (-> name.clone!)
-    mut fields = Vec.new!
+    name   = text_at dependency "name"
+    key    = (text_at dependency "rename").unwrap_or_else (-> name.clone!)
+    fields = Vec.new!
     | key != name = fields.push (format "package = {(quoted (&name))}")
     located = ~located_at dependency
     | located is Some field = fields.push field

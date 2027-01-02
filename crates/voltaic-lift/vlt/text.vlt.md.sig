@@ -6,7 +6,7 @@ spanned : &str -> proc_macro2::Span -> String @ source shared, span shared
 dedented : &str -> Vec<String> ! mut least @ text shared
 item_hatch : &str -> String ! mut least @ text owned
 expr_hatch : &str -> usize -> String ! mut least @ text shared, indent shared
-has_comment : &str -> bool ! mut i + mut quoted + diverge @ text shared
+has_comment : &str -> bool ! mut found + mut i + mut quoted + diverge @ text shared
 gap_comments : &str -> usize -> Vec<String> @ text shared, indent shared
 gap_is_plain : &str -> bool @ text shared
 shorten : &impl std::fmt::Display -> String @ shown shared
@@ -38,9 +38,9 @@ hash vh1:7063f893fa5630dbaf62cb6c338d79800a9dd0b9d4419de43cc68e34188e37f5 spanne
 hash vh1:86232d78d8ef6a386dcf4bd3d45a7b616bb68771625f7aad0274e11577e1d1cf dedented
 hash vh1:20b842ed16a6d84d358fedc87b3b1056eb52242a430a45ab96edb5d9106353a1 item_hatch
 hash vh1:438d706cfe933cd51df74c73c481a024042d1f51a88cad23245749b72ae8a32d expr_hatch
-hash vh1:47f7cd9635f7a3b273c25f845f0035ba89a7083570b8323520b8ba9486530197 has_comment
+hash vh1:180df506ea8c461db289a5d8636502570513d614ff1e1219543b09eaaa93ce94 has_comment
 hash vh1:78ef1c95054ab66d2bd308212b95a4dd15e7ee6fca20d6dd60325d2e39089fb6 gap_comments
-hash vh1:6f883cbb48cc13f33fea3ba4457650958db26cf9528d6479c27d47520867d445 gap_is_plain
+hash vh1:42ddddfd07c483e9544e06ee522ce97be8f1f34fb0842150388a4549da5dc67d gap_is_plain
 hash vh1:b6ae9dce68898dd6717075ffb5a714e7e0ba3e04da715e236980bf9eccdb8da9 shorten
 hash vh1:b9db70083ae3087ebfcec67c53bc503d47d10eebedafcdfa3a9e28f5ec47c298 Forced
 hash vh1:dfb191f8e810ecff14838994b7991f15cf6726a58ddd0e60be220f94fe81eec4 kept_reason
@@ -52,5 +52,5 @@ hash vh1:f8612f5f5f3fad30783e97e2d6b3ba93eca5fb7166330e15bea2341adc40d9dd MARK
 hash vh1:8c916dad8f81dc5c52365881de217caa90f7be20fa44adf2d449a559abdf3e33 mark
 hash vh1:72c86f7d1df59dafaa1eddbbf437a12c07b18701bb7ca1551fab11d09ab38d83 unmark
 hash vh1:8bca619c6ccbf5a994045680f9104e4b7a21d33a0b5e039c96e791448af5340a one_line
-hash vh1:7d1ca460adc0880fec0c7be930b41c72f3a15354a402deb6e81c638ee4ea296e rename_word
+hash vh1:6acae4859cc47d57cf7e6046f7251f6f1ff370e2c6b90564c0717229b1c9bf05 rename_word
 hash vh1:9bd8a575229aad76e4d2e906808d153745d867cb528efe459fa7c8c29014d17b RESERVED

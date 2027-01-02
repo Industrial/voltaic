@@ -92,10 +92,10 @@ migrate_command args =
     only = parsed.only.as_deref!
     upto = parsed.upto.as_deref!
     rewrites = voltaic_driver.selected only upto
-    mut tally = Tally.new!
+    tally = Tally.new!
     written = 0
     refused : Vec String = Vec.new!
-    mut checklist = String.new!
+    checklist = String.new!
     entries : Vec Value = Vec.new!
     it = kept.iter!
     loop
@@ -103,7 +103,7 @@ migrate_command args =
       shown  = path.display!.to_string!
       source = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
       | voltaic_driver.is_literate path =
-        mut entry = Map.new!
+        entry = Map.new!
         crate.diagnostics_json.put (&mut entry) "path" $ Value.String $ shown.clone!
         | not parsed.json = print "{shown}: page"
         turned = ~fourth path (&source) rewrites.as_slice! (&parsed) $ &mut entry
@@ -116,7 +116,7 @@ migrate_command args =
         tally.record verdict.kind
         | not parsed.json = ~report path (&verdict)
         checklist.push_str (&checked path (&verdict))
-        mut entry = file_json (&shown) $ &verdict
+        entry = file_json (&shown) $ &verdict
         | parsed.dry_run =
           | verdict.kind != Class.Manual and (~rewritten path (&source)).is_ok_and (text -> text == source) =
             turned = ~fourth path (&source) rewrites.as_slice! (&parsed) $ &mut entry
@@ -169,9 +169,8 @@ migrate_command args =
       untouched   = turned_away - counted.1
       | counted.1 == 0 = print "{counted.0} written, {untouched} refused and left untouched"
       | _              = print "{counted.0} written, {untouched} refused and left untouched, {counted.1} partly migrated (written up to the rewrite that refused)"
-      | refused.is_empty! =
-        return Ok ()
-      Err $ format "error: not migrated: {turned_away}"
+      | refused.is_empty! = Ok ()
+      | _                 = Err $ format "error: not migrated: {turned_away}"
 ```
 
 `written_and_partly` counts the files from their entries: one written with nothing refused,
@@ -224,7 +223,7 @@ file_json shown verdict =
     Some finding = it.next! else break
     | finding.kind == Class.Auto = ()
     | _                          =
-      mut one = Map.new!
+      one = Map.new!
       crate.diagnostics_json.put (&mut one) "line" $ Value.from finding.line
       crate.diagnostics_json.put (&mut one) "class" $ Value.String $ finding.kind.to_string!
       crate.diagnostics_json.put (&mut one) "construct" $ Value.String $ finding.construct.clone!
@@ -745,14 +744,7 @@ recorded_gate path migrated strict original =
     | _                                   = Err $ String.from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated; pass `--original <the voltaic binary of the release it was written for>` (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree) to build it"
 
 pub(crate) recorded_beside : &Path -> Option PathBuf
-recorded_beside path =
-  it = ["xrs", "vrs"].into_iter!
-  loop
-    Some extension = it.next! else break
-    candidate = path.with_extension extension
-    | candidate.is_file! =
-      return Some candidate
-  None
+recorded_beside path = (["xrs", "vrs"].into_iter!.map (extension -> path.with_extension extension)).find (candidate -> candidate.is_file!)
 ```
 
 `replace` writes a file through a temporary beside it and a rename, so a failed write
@@ -804,16 +796,12 @@ uncrossed inputs files = (files.into_iter!.filter (f -> inputs.contains f or not
 pub(crate) crossed : &Path -> bool
 crossed path =
   full = path.canonicalize!.unwrap_or_else (_ -> path.to_path_buf!)
-  it = full.ancestors!
-  loop
-    Some dir = it.next! else break
-    | (std.fs.read_to_string $ dir.join "seed/GENERATION") is Ok listed =
-      Ok rest = full.strip_prefix dir else return false
+  | full.ancestors!.find_map (dir -> (std.fs.read_to_string $ dir.join "seed/GENERATION").ok!.map (listed -> (dir, listed))) is Some found =
+    | full.strip_prefix found.0 is Ok rest =
       parts : Vec String = (rest.components!.map (c -> c.as_os_str!.to_string_lossy!.to_string!)).collect!
-      | parts.len! < 3 or parts[0] != "crates" =
-        return false
-      return listed.lines!.any (line -> crossed_row line $ &parts[1])
-  false
+      parts.len! >= 3 and parts[0] == "crates" and found.1.lines!.any (line -> crossed_row line $ &parts[1])
+    | _                                    = false
+  | _                                                                                                                                      = false
 
 crossed_row : &str -> &str -> bool
 crossed_row line name =
@@ -831,115 +819,105 @@ sdx_note path =
     Some $ format "error: Voltaic {REMOVED_IN} no longer reads `.sdx`; `voltaic migrate {shown}` renames it to `.vlt` and migrates it"
 ```
 
-`parse_migrate_args` reads the inputs and the flags.
+`parse_migrate_args` reads the inputs and the flags, one argument at a time through
+`migrate_flag`, which answers the flag still waiting for its value.
 
 ```voltaic
 pub(crate) parse_migrate_args : &[String] -> Result MigrateArgs String
 parse_migrate_args args =
-  inputs         = Vec.new!
-  dry_run        = false
-  simplify       = false
-  review         = None
-  wants_review   = false
-  headers        = false
-  imports        = false
-  propagate      = false
-  interpolation  = false
-  members        = false
-  respell_it     = false
-  receivers      = false
-  strict         = false
-  json           = false
-  original       = None
-  wants_original = false
-  only           = None
-  upto           = None
-  wants_only     = false
-  wants_until    = false
-  crates         = Vec.new!
-  wants_crates   = false
+  parsed = MigrateArgs
+    inputs: Vec.new!
+    dry_run: false
+    simplify: false
+    review: None
+    headers: false
+    imports: false
+    propagate: false
+    interpolation: false
+    members: false
+    respell_it: false
+    receivers: false
+    strict: false
+    original: None
+    json: false
+    only: None
+    upto: None
+    crates: Vec.new!
+  read = ~(args.iter!.try_fold None (wants arg -> migrate_flag (&mut parsed) wants arg))
+  | read is Err message = Err message
+  | read is Ok pending  =
+    wants = pending.as_deref!
+    | wants == Some "--review"                          = Err $ String.from "error: --review needs a path for the checklist"
+    | wants == Some "--original"                        = Err $ String.from "error: --original needs the path of the voltaic binary the source was written for (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree)"
+    | wants == Some "--only" or wants == Some "--until" = Err $ String.from "error: --only and --until need the name of a 4.0 rewrite"
+    | wants == Some "--crates"                          = Err $ String.from "error: --crates needs the crates to read as dependencies, separated by commas"
+    | parsed.inputs.is_empty!                           =
+      help = usage!
+      Err $ format "error: migrate needs a .vlt, a .vlt.md, a .sdx or a directory\n\n{help}"
+    | _                                                 = Ok parsed
 
-  it = args.into_iter!
-  loop
-    Some arg = it.next! else break
-    | wants_review   =
-      review       = Some $ PathBuf.from arg
-      wants_review = false
-    | wants_original =
-      original       = Some $ PathBuf.from arg
-      wants_original = false
-    | wants_only     =
-      only       = Some $ arg.clone!
-      wants_only = false
-    | wants_until    =
-      upto        = Some $ arg.clone!
-      wants_until = false
-    | wants_crates   =
-      crates.extend ((arg.split ',').filter_map crate_name)
-      wants_crates = false
-    | _              =
-      | arg.as_str! is "--dry-run"                   =
-        dry_run = true
-      | arg.as_str! is "--strict"                    =
-        strict = true
-      | arg.as_str! is "--json"                      =
-        json = true
-      | arg.as_str! is "--headers"                   =
-        headers = true
-      | arg.as_str! is "--simplify"                  =
-        simplify = true
-      | arg.as_str! is "--imports"                   =
-        imports = true
-      | arg.as_str! is "--it"                        =
-        respell_it = true
-      | arg.as_str! is "--receivers"                 =
-        receivers = true
-      | arg.as_str! is "--members"                   =
-        members = true
-      | arg.as_str! is "--interpolation"             =
-        interpolation = true
-      | arg.as_str! is "--propagate"                 =
-        propagate = true
-      | arg.as_str! is "--original"                  =
-        wants_original = true
-      | arg.as_str! is "--review"                    =
-        wants_review = true
-      | arg.as_str! is "--only"                      =
-        wants_only = true
-      | arg.as_str! is "--until"                     =
-        wants_until = true
-      | arg.as_str! is "--crates"                    =
-        wants_crates = true
-      | arg.as_str! is flag and flag.starts_with '-' =
-        help = usage!
-        return Err $ format "error: unknown flag `{flag}`\n\n{help}"
-      | arg.as_str! is path                          = inputs.push (PathBuf.from path)
-
-  | wants_review              = Err $ String.from "error: --review needs a path for the checklist"
-  | wants_original            = Err $ String.from "error: --original needs the path of the voltaic binary the source was written for (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree)"
-  | wants_only or wants_until = Err $ String.from "error: --only and --until need the name of a 4.0 rewrite"
-  | wants_crates              = Err $ String.from "error: --crates needs the crates to read as dependencies, separated by commas"
-  | inputs.is_empty!          =
+migrate_flag : &mut MigrateArgs -> Option String -> &String -> Result (Option String) String
+migrate_flag parsed wants arg =
+  waiting = wants.as_deref!
+  | waiting == Some "--review"                   =
+    parsed.review = Some $ PathBuf.from arg
+    Ok None
+  | waiting == Some "--original"                 =
+    parsed.original = Some $ PathBuf.from arg
+    Ok None
+  | waiting == Some "--only"                     =
+    parsed.only = Some $ arg.clone!
+    Ok None
+  | waiting == Some "--until"                    =
+    parsed.upto = Some $ arg.clone!
+    Ok None
+  | waiting == Some "--crates"                   =
+    parsed.crates.extend ((arg.split ',').filter_map crate_name)
+    Ok None
+  | arg.as_str! is "--dry-run"                   =
+    parsed.dry_run = true
+    Ok None
+  | arg.as_str! is "--strict"                    =
+    parsed.strict = true
+    Ok None
+  | arg.as_str! is "--json"                      =
+    parsed.json = true
+    Ok None
+  | arg.as_str! is "--headers"                   =
+    parsed.headers = true
+    Ok None
+  | arg.as_str! is "--simplify"                  =
+    parsed.simplify = true
+    Ok None
+  | arg.as_str! is "--imports"                   =
+    parsed.imports = true
+    Ok None
+  | arg.as_str! is "--it"                        =
+    parsed.respell_it = true
+    Ok None
+  | arg.as_str! is "--receivers"                 =
+    parsed.receivers = true
+    Ok None
+  | arg.as_str! is "--members"                   =
+    parsed.members = true
+    Ok None
+  | arg.as_str! is "--interpolation"             =
+    parsed.interpolation = true
+    Ok None
+  | arg.as_str! is "--propagate"                 =
+    parsed.propagate = true
+    Ok None
+  | arg.as_str! is "--original"                  = Ok $ Some $ arg.clone!
+  | arg.as_str! is "--review"                    = Ok $ Some $ arg.clone!
+  | arg.as_str! is "--only"                      = Ok $ Some $ arg.clone!
+  | arg.as_str! is "--until"                     = Ok $ Some $ arg.clone!
+  | arg.as_str! is "--crates"                    = Ok $ Some $ arg.clone!
+  | arg.as_str! is flag and flag.starts_with '-' =
     help = usage!
-    Err $ format "error: migrate needs a .vlt, a .vlt.md, a .sdx or a directory\n\n{help}"
-  | _                         = Ok (MigrateArgs
-    inputs: inputs
-    dry_run: dry_run
-    simplify: simplify
-    review: review
-    headers: headers
-    imports: imports
-    propagate: propagate
-    interpolation: interpolation
-    members: members
-    respell_it: respell_it
-    receivers: receivers
-    strict: strict
-    original: original
-    json: json
-    only: only
-    upto: upto
-    crates: crates)
+    Err $ format "error: unknown flag `{flag}`\n\n{help}"
+  | _                                            =
+    parsed.inputs.push (PathBuf.from arg)
+    Ok None
 
 crate_name : &str -> Option String
 crate_name name =

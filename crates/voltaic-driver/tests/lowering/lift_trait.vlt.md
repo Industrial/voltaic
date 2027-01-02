@@ -8,7 +8,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering statement lift = std::future::ready
-instance Monad Future
+Monad Future
   pure a = std::future::ready a
 
   bind m f = f m.await

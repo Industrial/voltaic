@@ -96,41 +96,36 @@ pub(crate) data LiftArgs
 
 pub(crate) parse_lift_args : &[String] -> Result LiftArgs String
 parse_lift_args args =
-  input : Option PathBuf = None
-  out : Option PathBuf = None
-  check = false
-  unverified = false
-  idiomatic = false
-  json = false
-  wants_out = false
+  parsed    = LiftArgs input: None out: None check: false unverified: false idiomatic: false json: false
+  wants_out = (args.iter!.try_fold false (wants arg -> lift_arg arg wants $ &mut parsed))?
+  | parsed.idiomatic and parsed.unverified = Err $ String.from "error: --idiomatic needs the round trip, so it cannot be combined with --unverified"
+  | wants_out                              = Err $ String.from "error: --out needs a path"
+  | _                                      = Ok parsed
 
-  it = args.into_iter!
-  loop
-    Some arg = it.next! else break
-    | wants_out =
-      out       = Some $ PathBuf.from arg
-      wants_out = false
-      ()
-    | _         =
-      | arg.as_str! is "--out" or "-o"               =
-        wants_out = true
-      | arg.as_str! is "--unverified"                =
-        unverified = true
-      | arg.as_str! is "--idiomatic"                 =
-        idiomatic = true
-      | arg.as_str! is "--check"                     =
-        check = true
-      | arg.as_str! is "--json"                      =
-        json = true
-      | arg.as_str! is flag and flag.starts_with '-' =
-        help = usage!
-        return Err $ format "error: unknown flag `{flag}`\n\n{help}"
-      | arg.as_str! is path                          =
-        input = Some $ PathBuf.from path
-
-  | idiomatic and unverified = Err $ String.from "error: --idiomatic needs the round trip, so it cannot be combined with --unverified"
-  | wants_out                = Err $ String.from "error: --out needs a path"
-  | _                        = Ok (LiftArgs input: input out: out check: check unverified: unverified idiomatic: idiomatic json: json)
+lift_arg : &String -> bool -> &mut LiftArgs -> Result bool String
+lift_arg arg wants_out parsed =
+  | wants_out                                    =
+    parsed.out = Some $ PathBuf.from arg
+    Ok false
+  | arg.as_str! is "--out" or "-o"               = Ok true
+  | arg.as_str! is "--unverified"                =
+    parsed.unverified = true
+    Ok false
+  | arg.as_str! is "--idiomatic"                 =
+    parsed.idiomatic = true
+    Ok false
+  | arg.as_str! is "--check"                     =
+    parsed.check = true
+    Ok false
+  | arg.as_str! is "--json"                      =
+    parsed.json = true
+    Ok false
+  | arg.as_str! is flag and flag.starts_with '-' =
+    help = usage!
+    Err $ format "error: unknown flag `{flag}`\n\n{help}"
+  | _                                            =
+    parsed.input = Some $ PathBuf.from arg
+    Ok false
 
 test "reads an input, an output and the check flag"
   parsed = .expect "should parse" $ parse_lift_args $ &[String.from "a.rs", String.from "--out", String.from "a.vlt", String.from "--check"]

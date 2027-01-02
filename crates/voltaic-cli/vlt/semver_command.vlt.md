@@ -18,7 +18,8 @@ import crate.semver_rules.{Bump, Finding, bump_of, bump_word, compare_interfaces
 ```
 
 `SemverArgs` is the parsed command line: the two directories, or the revision and the one
-directory, the declared bump and `--json`.
+directory, the declared bump and `--json`. `semver_flag` reads one argument, answering the
+flag still waiting for its value.
 
 ```voltaic
 @derive Debug Clone PartialEq Eq
@@ -30,32 +31,40 @@ pub(crate) data SemverArgs
 
 pub(crate) parse_semver_args : &[String] -> Result SemverArgs String
 parse_semver_args args =
-  inputs   = Vec.new!
-  base     = None
-  declared = None
-  json     = false
-  mut it   = args.iter!
-  loop
-    Some arg = it.next! else break
-    | arg == "--json"     =
-      json = true
-    | arg == "--base"     =
-      Some revision = it.next! else return Err $ "error: `--base` needs a git revision".to_string!
-      base = Some $ revision.clone!
-    | arg == "--check"    =
-      Some word = it.next! else return Err $ "error: `--check` needs the declared bump: major, minor, patch or none".to_string!
-      Some bump = bump_of word else return Err $ format "error: `{word}` is not a bump; declare major, minor, patch or none"
-      declared = Some bump
-    | arg.starts_with '-' =
-      help = usage!
-      return Err $ format "error: unknown flag `{arg}`\n\n{help}"
-    | _                   = inputs.push (PathBuf.from arg)
-  wanted =
-    | base.is_some! = 1
-    | _             = 2
-  | inputs.len! != wanted and base.is_some! = Err $ "error: `semver --base <revision>` takes one directory of sources".to_string!
-  | inputs.len! != wanted                   = Err $ "error: semver compares two directories of interface files, the old then the new".to_string!
-  | _                                       = Ok (SemverArgs inputs: inputs base: base declared: declared json: json)
+  parsed = SemverArgs inputs: Vec.new! base: None declared: None json: false
+  read   = ~(args.iter!.try_fold None (wants arg -> semver_flag (&mut parsed) wants arg))
+  | read is Err message = Err message
+  | read is Ok pending  =
+    wanted =
+      | parsed.base.is_some! = 1
+      | _                    = 2
+    | pending.as_deref! == Some "--base"                    = Err $ "error: `--base` needs a git revision".to_string!
+    | pending.as_deref! == Some "--check"                   = Err $ "error: `--check` needs the declared bump: major, minor, patch or none".to_string!
+    | parsed.inputs.len! != wanted and parsed.base.is_some! = Err $ "error: `semver --base <revision>` takes one directory of sources".to_string!
+    | parsed.inputs.len! != wanted                          = Err $ "error: semver compares two directories of interface files, the old then the new".to_string!
+    | _                                                     = Ok parsed
+
+semver_flag : &mut SemverArgs -> Option String -> &str -> Result (Option String) String
+semver_flag parsed wants arg =
+  waiting = wants.as_deref!
+  | waiting == Some "--base"            =
+    parsed.base = Some $ arg.to_string!
+    Ok None
+  | waiting == Some "--check"           =
+    | bump_of arg is Some bump =
+      parsed.declared = Some bump
+      Ok None
+    | _                        = Err $ format "error: `{arg}` is not a bump; declare major, minor, patch or none"
+  | arg == "--json"                     =
+    parsed.json = true
+    Ok None
+  | arg == "--base" or arg == "--check" = Ok $ Some $ arg.to_string!
+  | arg.starts_with '-'                 =
+    help = usage!
+    Err $ format "error: unknown flag `{arg}`\n\n{help}"
+  | _                                   =
+    parsed.inputs.push (PathBuf.from arg)
+    Ok None
 
 test "semver takes two directories"
   args   = vec "old".to_string! "new".to_string! "--check".to_string! "minor".to_string!
@@ -84,7 +93,7 @@ pub(crate) semver_command : &[String] -> Result () String
 semver_command args =
   parsed = parse_semver_args args
   sides =
-    | &parsed.base is Some revision = (~regenerated_sides revision $ &parsed.inputs[0])?
+    | &parsed.base is Some revision = regenerated_sides revision $ &parsed.inputs[0]
     | _                             = (crate.interface.interface_set $ &parsed.inputs[0], crate.interface.interface_set $ &parsed.inputs[1])
   found     = compare_sets sides.0.as_slice! $ sides.1.as_slice!
   answer_of = verdict $ found.as_slice!
@@ -94,10 +103,9 @@ semver_command args =
   | short =
     declared = bump_word $ parsed.declared.unwrap_or Bump.Nothing
     needed   = bump_word answer_of
-    | parsed.json =
-      return Err $ String.new!
-    return Err $ format "error: this change needs a {needed} release, and {declared} was declared"
-  Ok ()
+    | parsed.json = Err $ String.new!
+    | _           = Err $ format "error: this change needs a {needed} release, and {declared} was declared"
+  | _     = Ok ()
 ```
 
 `printed` writes one line per finding with the fact's text before and after, then the

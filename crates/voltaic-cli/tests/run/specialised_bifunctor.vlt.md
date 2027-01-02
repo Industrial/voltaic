@@ -18,12 +18,12 @@ class Bifunctor p
   bimap : (a -> b) -> (c -> d) -> p a c -> p b d
 
 -- erased instance: its `bimap` is copied, and this comment moves onto the copy.
-instance Bifunctor Result
+Bifunctor Result
   -- each side is mapped by its own function
   bimap f _g (Ok a)  = Ok $ f a
   bimap _f g (Err e) = Err $ g e
 
-instance Bifunctor (Tagged t)
+Bifunctor (Tagged t)
   bimap f _g (Value a)  = Value $ f a
   bimap _f g (Failed c) = Failed $ g c
   bimap _f _g (Note t)  = Note t

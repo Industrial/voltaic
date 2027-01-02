@@ -4,8 +4,9 @@ classify : &str -> Input @ text shared
 bound_name : &str -> Option<String> ! none @ text shared
 opens_block : &str -> bool @ line shared
 is_signature : &str -> bool @ line shared
-parse_repl_args : &[String] -> Result<Options, String> ! fail String + mut i + diverge @ args shared
-repl_command : &[String] -> Result<(), String> ! fail String + io + mut i + diverge @ args shared
+parse_repl_args : &[String] -> Result<Options, String> ! fail String @ args shared
+repl_args_from : &[String] -> &mut Options -> Result<(), String> ! fail String @ args shared, options owned
+repl_command : &[String] -> Result<(), String> ! fail String + io + diverge @ args shared
 handle : &mut Session -> &str -> bool ! io @ session shared, text shared
 prompt : bool -> &str -> () ! io @ interactive shared, text shared
 step : &mut Session -> &str -> Result<bool, String> ! fail String + io @ session shared, text shared
@@ -21,6 +22,6 @@ hash vh1:266a3a3805ab5b4247b7440312460600d8b0284e5baca915d7b98653913647b0 classi
 hash vh1:de7dc26607bfdf7ec247c449ef9b582ce7fb965d63e22cce289508d9c8c764fc bound_name
 hash vh1:14ccda6fda9f6dc0b1e19a8ed03eef57cfbfaea09bf9e9ee040c3d6afb316705 opens_block
 hash vh1:2baa0d33ab4bf731dc50d7a7f9efa63c9f628eeb36246e143b72c8bade6b3aef is_signature
-hash vh1:61c70bd4fd2261788c716227203253d5495424104e1725435d46dfdb685baa11 parse_repl_args
-hash vh1:b9e23ba861d59bf3800b3dd0194e1f7c74dfde8193367dbbe68ad399e4f3cec3 repl_command
-hash vh1:b6460eb33cef1e200376d97f3891c421bd48b32a0faa3d45444799f0f0ae936b step
+hash vh1:503a8642287725adda25d330b3bf5d19af06efd4e5b7837c4764d2fd97845243 parse_repl_args
+hash vh1:c115ed4ef88d05c33a70d0635077403945bb417c1ecd0fcfd1aba5e03b598253 repl_command
+hash vh1:6738b47931ea9ff45111a933dc91fa8551ec83b5d02ca7b32660064e053ee61f step

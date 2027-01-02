@@ -1493,14 +1493,18 @@ top-level block as the `instance` it was. A `given` header or an attributed inhe
 moves under its type, which writes its `impl` after the type; a move that would reorder the
 Rust's items is refused as manual, `keeps the impl order` (#698).
 
-`instance` is still accepted after batch 10: #527 retires it last, by doc 138's batch row,
-once the manual shapes above have a rewrite. The crossing of 2027-01-01 deleted 31 headers
+A written `instance` header is `VLT0118` (`ui/retired_instance_header`,
+`ui/retired_instance_foreign`, `ui/retired_instance_given`), refused at its first word
+with the `given` list it carries. The crossing of 2027-01-01 deleted 31 headers
 in the compiler's crates (27 in lattice, emit, diag and fmt; 4 in driver and mcp), moved
 `watch_command`'s `@cfg test` inherent block under `data Dir` by hand, wrote
 `examples/binder.vlt.md`'s blanket instance as `Display t => Describe t` (#782), and deleted
-70 headers from 60 test fixtures. No code `instance` is left in the compiler's sources
-outside #845's files, which hold three `instance Drop` headers; what the corpora keep is a
-migrator input, a `ui/` case, or a shape `headers` refuses.
+70 headers from 60 test fixtures; PR #845 deleted the last three, `instance Drop` in
+`cli/session`, `lsp/checks` and `lsp/evaluations`. A shape the table marks manual that has
+no 4.0 spelling, a bounded inherent block or one for a type with a lifetime, is written in
+a `rust` block, and that is what `voltaic lift` writes for one. What the corpora keep is a
+migrator input, a record of a removed construct under `tests/unreachable/`, or one of the
+`attach` fixtures that compare a 3.x inherent block with its receiver equations.
 
 Until the owner's ruling of 2027-01-01 a
 top-level class block for a type this file declares was `VLT0148`; the code now names an
@@ -1598,7 +1602,7 @@ too, by the owner's ruling of 2026-12-28: an early exit becomes the function's r
 | `P = e else return v` + rest | `\| e is P =` + rest indented, then `\| _ = v` | `migrate4/return` |
 | a ladder whose rows all exit with `return v` | each `return v` is `v`; rest under `\| _ =` | `migrate4/return` |
 | `return v` as the last statement | `v` | `migrate4/return` |
-| a value `return` out of a loop, inside a binding or a lambda, or nested | a labelled block's `break 'label v`, or restructured | **manual** |
+| a value `return` out of a loop, inside a binding or a lambda, or nested | a ladder row with the rest under `\| _ =`, a search (`find`, `find_map`, `position`, `any`), a fold (`try_fold`, `try_for_each`), or a recursive helper over the rest of a slice | **manual** |
 
 The examples are `crates/voltaic-cli/tests/migrate4/with/both.vlt.md` and
 `crates/voltaic-cli/tests/migrate4/continue/shapes.vlt.md`, each beside its
@@ -1610,10 +1614,27 @@ The `return` rewrite (`crates/voltaic-cli/tests/migrate4/return/shapes.vlt.md`, 
 `voltaic migrate --only return`; it writes the sites it has a shape for and reports each
 one it cannot rewrite as `manual:`, with its line and its class, as `continue` does.
 
-`with` and `continue` are `VLT0118` (`retired/retired_with.vlt.md`,
-`retired/retired_continue.vlt.md`). `return` is still accepted after batch 10: the `return`
-rewrite leaves 219 sites in the compiler's own crates as manual (a value returned out of a
-loop, a `return` inside an expression, and ladder shapes), so #526 refuses it later.
+`with`, `continue` and `return` are `VLT0118` (`retired/retired_with.vlt.md`,
+`retired/retired_continue.vlt.md`, `retired/retired_return.vlt.md`). A labelled `break 'done v`
+out of the body labelled `f x = 'done` still compiles (`crates/voltaic-cli/tests/run/early_exit.vlt.md`),
+and like the `return` it replaces it drops nothing linear silently: the linear check refuses
+it (`ui/linear_return`, `ui/linear_labelled`).
+
+**Owner's ruling of 2027-01-01 (#526 Q1).** A labelled break is not how a migrated early exit
+should read, and the compiler's crates write none. An exit is one of these:
+
+- a ladder row, with the rest of the body under `| _ =`;
+- a search over the iterator;
+- a fold into a `Result` or `Option`;
+- for an argument parser, a recursive helper over `[arg, rest @ ..]`.
+
+A mutable flag set before a plain `break` is the same early return spelled differently. Keep
+a plain `break` only in a loop whose every turn does I/O or carries state that a fold would
+reorder. [Doc 141 §7.2](<141 - Names, Records and Declarations.md#72-return-culled-by-the-owners-ruling-of-2026-12-28>)
+has the census and the five loops the crates keep.
+
+**Owner's ruling of 2027-01-01 (#526 Q2).** A test fixture moves to 4.0 unless it is a
+migrator's input, which stays 3.x because being 3.x is what it tests.
 
 #### Operator declarations, pattern synonyms, `over` and broadcasting are removed (#536)
 
@@ -1681,15 +1702,16 @@ the target, and the last row says which of the retired words batch 10 already re
 |---|---|
 | keywords | `data` `class` `type` `where` `pub` `import` `module` `test` `rust` `do` `loop` `break` `else` `is` `or` `and` `not` `Self` `true` `false` |
 | contextual words, never reserved | `as` `dyn` `fn` `impl` `mut` (in a type) `from` `raw` `in` `ref` `par` `via` `unit` `pattern` `over` `infix` `infixl` `infixr` `extern` (the export marker) `async` (the block modifier) `const` (a local or associated constant) |
-| retired, and `VLT0118` after batch 10 | `newtype` `errors` `union` `extern` (the block) `static` `unsafe` `continue` `with` `move`, the operator `:=`, since 2027-01-01 a written `async` or `const` after a signature's `:` (#520, #521), and since 2027-01-02 a written `const` on a module-scope value (#521) |
-| retired, still accepted after batch 10 | `instance` and `given` (#523, #527), `return` (#526), `mut` on a binding (#518) |
+| retired, and `VLT0118` after batch 10 | `newtype` `errors` `union` `extern` (the block) `static` `unsafe` `continue` `with` `move`, the operator `:=`, since 2027-01-01 a written `async` or `const` after a signature's `:` (#520, #521), since 2027-01-02 a written `const` on a module-scope value (#521), `return` (#526) and the `instance` header (#523) |
+| retired, still accepted after batch 10 | `given` in a signature (#523, #527), `mut` on a binding (#518) |
 
 `and` and `not` are contextual words in the tree as batch 10 leaves it, not lexer keywords,
 so a binding named `not` is refused by the migrator (#506's entry) rather than by the lexer.
-A word leaving the list is not an ordinary name until #527 cuts the table: a binding named
-`with` is still refused. The words #524 and #525 retired are the exception: `union`,
-`static`, `extern`, `unsafe`, `impl` and `dyn` are names wherever their construct cannot
-stand (the entries for #524 and #525 say where).
+The words #524, #525 and #526 retired are names wherever their construct cannot stand:
+`union`, `static`, `extern`, `unsafe`, `impl` and `dyn` (the entries for #524 and #525 say
+where), and `continue`, `with`, `return` and `deriving`, which the lexer hands over as names
+and the parser reads as the 3.x construct only where one begins
+(`crates/voltaic-cli/tests/run/keyword_freed.vlt.md`).
 
 #### What 4.0 does not change
 

@@ -9,7 +9,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering statement
-instance Monad Option
+Monad Option
   bind m f = f m?
 
 both : Monad m => m a -> m b -> m (a, b)

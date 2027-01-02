@@ -32,7 +32,7 @@ members_command files dry_run =
   at = 0
   loop
     Some reason = reasons.get at else break
-    mut run = 0
+    run = 0
     loop
       Some other = reasons.get (at + run) else break
       | other != reason =
@@ -69,35 +69,37 @@ members_one path source dry_run =
         | done.contains name = ()
         | _                  =
           done.push $ name.clone!
-          mut group : Vec usize = Vec.new!
-          mut nth = 0
+          group : Vec usize = Vec.new!
+          nth = 0
           loop
             Some other = all.names.get nth else break
             | other == name = group.push $ all.indices[nth]
             nth += 1
-          mut trial = allowed.clone!
+          trial = allowed.clone!
           trial.extend $ group.clone!
           attempt = voltaic_driver.members_among (&program) true (&trial)
           | gated path source (&attempt) is Ok _    = allowed.extend $ group.clone!
           | gated path source (&attempt) is Err why =
-            mut each = 0
+            each = 0
             loop
               | each >= group.len! =
                 break
               extra.push $ format "moving it is refused: {why}"
               each += 1
+
     | allowed.is_empty! =
-      mut left = all.kept.clone!
+      left = all.kept.clone!
       left.extend extra
-      return Ok (0, left)
-    found    = voltaic_driver.members_among (&program) true (&allowed)
-    migrated = gated path source $ &found
-    | not dry_run =
-      (replace path (&migrated))?
-      | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
-    left = all.kept.clone!
-    left.extend extra
-    Ok (found.moved, left)
+      Ok (0, left)
+    | _                 =
+      found    = voltaic_driver.members_among (&program) true (&allowed)
+      migrated = gated path source $ &found
+      | not dry_run =
+        (replace path (&migrated))?
+        | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
+      left = all.kept.clone!
+      left.extend extra
+      Ok (found.moved, left)
 ```
 
 `gated` formats the rewritten program and checks it is canonical, parses, and keeps the

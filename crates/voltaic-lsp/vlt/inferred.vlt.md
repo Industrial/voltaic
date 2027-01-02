@@ -73,21 +73,18 @@ a span.
 
 ```voltaic
 pub(crate) declaration : &Program -> Span -> Option Span
-declaration program at =
-  it = program.items.iter!
-  loop
-    Some item = it.next! else break
-    | item is Item.Fn decl        =
-      | decl.span == at =
-        return Some decl.name.span
-    | item is Item.Instance block =
-      it1 = block.members.iter!
-      loop
-        Some member = it1.next! else break
-        | member is ClassMember.Method decl and decl.span == at =
-          return Some decl.name.span
-    | _                           = ()
-  None
+declaration program at = program.items.iter!.find_map (item -> declared_at item at)
+
+declared_at : &Item -> Span -> Option Span
+declared_at item at =
+  | item is Item.Fn decl and decl.span == at = Some decl.name.span
+  | item is Item.Instance block              = block.members.iter!.find_map (member -> method_at member at)
+  | _                                        = None
+
+method_at : &ClassMember -> Span -> Option Span
+method_at member at =
+  | member is ClassMember.Method decl and decl.span == at = Some decl.name.span
+  | _                                                     = None
 ```
 
 `indentation` is the whitespace at the start of the line holding an offset, so a
@@ -110,7 +107,7 @@ hints source within =
   low = offset_of source within.start
   high = offset_of source within.end
   (definitions, locals) = analyse source
-  mut labelled = Vec.new!
+  labelled = Vec.new!
   it = definitions.into_iter!
   loop
     Some one = it.next! else break
@@ -157,8 +154,8 @@ actions source uri within =
       edit = TextEdit
         range: Range start: at end: at
         new_text: format "{one.name} : {written}\n{indent}"
-      edits       = vec edit
-      mut changes = HashMap.new!
+      edits   = vec edit
+      changes = HashMap.new!
       changes.insert uri.clone! edits
       found.push (CodeActionOrCommand.CodeAction (CodeAction
         title: format "Write the inferred signature of `{one.name}`"

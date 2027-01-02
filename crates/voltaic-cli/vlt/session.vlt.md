@@ -52,11 +52,11 @@ pub(crate) data Answer
 
 pub(crate) Answer.read : &str -> String -> Option Answer
 Answer.read text row =
-  mut lines = text.splitn 3 '\n'
-  head      = lines.next!
-  ty        = head.to_string!
-  flag      = lines.next!
-  rest      = lines.next!.unwrap_or ""
+  lines = text.splitn 3 '\n'
+  head  = lines.next!
+  ty    = head.to_string!
+  flag  = lines.next!
+  rest  = lines.next!.unwrap_or ""
   debug =
     | flag == "debug" = Some $ rest.to_string!
     | _               = None
@@ -146,45 +146,46 @@ pub(crate) data Session
     path     = dir.join "session.vlt"
     program  = (voltaic_parser.parse_source $ &text).map_err (failure -> it.told (diagnose (Path.new SHOWN) (&text) (&failure)))
     analysis = voltaic_driver.analyse_at (&mut program) (&path)
-    | not analysis.open.is_empty! =
-      return Err $ it.told (voltaic_driver.refusals (Path.new SHOWN) (&text) analysis.open.as_slice!)
-    row = main_row $ &program
-    hide_value $ &mut program
-    scope   = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
-    emitted = voltaic_emit.emit_with_map (&program) (&text) SHOWN
-    drop scope
-    vrs       = dir.join "session.vrs"
-    vrs_shown = vrs.display!.to_string!
-    ((std.fs.write (&path) (&text)).map_err (e -> format "error: cannot write the session: {e}"))?
-    ((std.fs.write (&vrs) (&emitted.0)).map_err (e -> format "error: cannot write {vrs_shown}: {e}"))?
-    built  = it.run_compiler (&vrs)
-    binary = built.0
-    out    = built.1
-    | out.status.success! =
-      return Ok (binary, row)
-    stderr = String.from_utf8_lossy $ &out.stderr
-    messages : Vec RustcMessage = ((stderr.lines!.filter_map RustcMessage.parse).filter (m -> m.path.ends_with "session.vrs")).collect!
-    | messages.is_empty! =
-      trimmed = stderr.trim_end!
-      return Err $ format "error: the session did not build:\n{trimmed}"
-    diagnostics : Vec voltaic_diag.Diagnostic = ((messages.iter!.filter (m -> m.is_error!)).map (m -> remap m (&emitted.1) SHOWN (&text) (&vrs_shown) (&emitted.0))).collect!
-    Err $ it.told diagnostics
+    | not analysis.open.is_empty! = Err $ it.told (voltaic_driver.refusals (Path.new SHOWN) (&text) analysis.open.as_slice!)
+    | _                           =
+      row = main_row $ &program
+      hide_value $ &mut program
+      scope   = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
+      emitted = voltaic_emit.emit_with_map (&program) (&text) SHOWN
+      drop scope
+      vrs       = dir.join "session.vrs"
+      vrs_shown = vrs.display!.to_string!
+      ((std.fs.write (&path) (&text)).map_err (e -> format "error: cannot write the session: {e}"))?
+      ((std.fs.write (&vrs) (&emitted.0)).map_err (e -> format "error: cannot write {vrs_shown}: {e}"))?
+      built  = it.run_compiler (&vrs)
+      binary = built.0
+      out    = built.1
+      | out.status.success! = Ok (binary, row)
+      | _                   =
+        stderr = String.from_utf8_lossy $ &out.stderr
+        messages : Vec RustcMessage = ((stderr.lines!.filter_map RustcMessage.parse).filter (m -> m.path.ends_with "session.vrs")).collect!
+        | messages.is_empty! =
+          trimmed = stderr.trim_end!
+          Err $ format "error: the session did not build:\n{trimmed}"
+        | _                  =
+          diagnostics : Vec voltaic_diag.Diagnostic = ((messages.iter!.filter (m -> m.is_error!)).map (m -> remap m (&emitted.1) SHOWN (&text) (&vrs_shown) (&emitted.0))).collect!
+          Err $ it.told diagnostics
 
   pub(crate) run_compiler : &Path -> Result (PathBuf, Output) String
   run_compiler vrs =
-    | &project is Some found_local =
-      return cargo_build (&dir) found_local
-    rustc       = (rustc_path!).ok_or_else (-> "error: no rustc found. `voltaic eval` compiles every input, so it needs the Rust toolchain on PATH.".to_string!)
-    binary      = dir.join "session"
-    incremental = format "incremental={(.display (dir.join "incremental"))}"
-    mut command = Command.new $ &rustc
-    command.args (["--edition", "2024", "--error-format=short", "--crate-name", "session", "-C", "opt-level=0", "-C", "debuginfo=0", "-C", "strip=debuginfo", "-A", "warnings", "-C"])
-    command.arg incremental
-    command.arg "-o"
-    command.arg (&binary)
-    command.arg vrs
-    out = command.output!.map_err (e -> format "error: cannot run rustc: {e}")
-    Ok (binary, out)
+    | &project is Some found_local = cargo_build (&dir) found_local
+    | _                                 =
+      rustc       = (rustc_path!).ok_or_else (-> "error: no rustc found. `voltaic eval` compiles every input, so it needs the Rust toolchain on PATH.".to_string!)
+      binary      = dir.join "session"
+      incremental = format "incremental={(.display (dir.join "incremental"))}"
+      mut command = Command.new $ &rustc
+      command.args (["--edition", "2024", "--error-format=short", "--crate-name", "session", "-C", "opt-level=0", "-C", "debuginfo=0", "-C", "strip=debuginfo", "-A", "warnings", "-C"])
+      command.arg incremental
+      command.arg "-o"
+      command.arg (&binary)
+      command.arg vrs
+      out = command.output!.map_err (e -> format "error: cannot run rustc: {e}")
+      Ok (binary, out)
 
   pub(crate) evaluate : &str -> Result Answer String
   evaluate expression =
@@ -193,18 +194,18 @@ pub(crate) data Session
     _gone  = (std.fs.remove_file $ &report).ok!
     status = ((Command.new $ &built.0).env "VOLTAIC_EVAL_REPORT" (&report)).status!
     ran    = status.map_err (e -> format "error: cannot run the compiled input: {e}")
-    | not ran.success! =
-      return Err $ format "error: the input did not finish: {ran}"
-    text = (std.fs.read_to_string $ &report).map_err (e -> format "error: the input finished without reporting its value: {e}")
-    (Answer.read (&text) built.1).ok_or_else (-> "error: the input's report is malformed".to_string!)
+    | not ran.success! = Err $ format "error: the input did not finish: {ran}"
+    | _                =
+      text = (std.fs.read_to_string $ &report).map_err (e -> format "error: the input finished without reporting its value: {e}")
+      (Answer.read (&text) built.1).ok_or_else (-> "error: the input's report is malformed".to_string!)
 
   pub(crate) define : &mut Self -> &str -> Result (Vec String) String
   define definition =
     definitions.push definition.to_string!
     | it.compile "()" is Err message =
       _dropped = definitions.pop!
-      return Err message
-    Ok $ judgements (&it.source "()") $ definition
+      Err message
+    | _                                = Ok $ judgements (&it.source "()") $ definition
 
   pub(crate) bind : &mut Self -> &str -> &str -> Result Answer String
   bind name value =
@@ -259,7 +260,7 @@ Session.open kept project =
     project: project
     found: std.cell.RefCell.new $ Vec.new!)
 
-instance Drop Session
+Drop Session
   drop : &mut Self -> ()
   drop it =
     | it.owned =
@@ -321,8 +322,8 @@ hide_binder pattern =
 test "the value's binder takes the generated name"
   mut session = .expect "should open" $ Session.open None None
   session.values.push "x = 1".to_string!
-  text        = session.source "x + 1"
-  mut program = .expect "the session parses" $ voltaic_parser.parse_source $ &text
+  text    = session.source "x + 1"
+  program = .expect "the session parses" $ voltaic_parser.parse_source $ &text
   hide_value $ &mut program
   emitted = voltaic_emit.emit_with_map (&program) (&text) SHOWN
   assert (emitted.0.contains "let __vlt_value = x + 1;") "{emitted.0}"
@@ -390,22 +391,22 @@ pub(crate) data Options
     flag = args[i].as_str!
     | flag == "--no-project"                                           =
       standalone = true
-      return Ok 1
-    | flag != "--load" and flag != "--session" and flag != "--project" =
-      return Ok 0
-    Some value = args.get (i + 1) else return Err $ format "error: `{flag}` needs a path"
-    path = PathBuf.from value
-    | flag == "--load"    = loads.push path
-    | flag == "--session" =
-      session = Some path
-    | _                   =
-      project = Some path
-    Ok 2
+      Ok 1
+    | flag != "--load" and flag != "--session" and flag != "--project" = Ok 0
+    | args.get (i + 1) is Some value                                   =
+      path = PathBuf.from value
+      | flag == "--load"    = loads.push path
+      | flag == "--session" =
+        session = Some path
+      | _                   =
+        project = Some path
+      Ok 2
+    | _                                                                = Err $ format "error: `{flag}` needs a path"
 
   pub(crate) open : &Self -> Result Session String
   open =
-    chosen     = crate.project.choose project.clone! standalone
-    mut opened = (Session.open session.clone! chosen)?
+    chosen = crate.project.choose project.clone! standalone
+    opened = (Session.open session.clone! chosen)?
     each = loads.iter!
     loop
       Some load = each.next! else break
@@ -418,8 +419,8 @@ pub(crate) Options.new : Self
 Options.new = Options loads: Vec.new! session: None project: None standalone: false
 
 test "takes the session flags and leaves the rest"
-  args        = ["--load".to_string!, "a.vlt".to_string!, "--no-project".to_string!, "1".to_string!]
-  mut options = Options.new!
+  args    = ["--load".to_string!, "a.vlt".to_string!, "--no-project".to_string!, "1".to_string!]
+  options = Options.new!
   assert_eq (options.take (&args) 0) (Ok 2)
   assert_eq (options.take (&args) 2) (Ok 1)
   assert_eq (options.take (&args) 3) (Ok 0)
@@ -427,8 +428,8 @@ test "takes the session flags and leaves the rest"
   assert options.standalone
 
 test "a path flag needs its path"
-  args        = ["--project".to_string!]
-  mut options = Options.new!
-  taken       = options.take (&args) 0
+  args    = ["--project".to_string!]
+  options = Options.new!
+  taken   = options.take (&args) 0
   assert taken.is_err!
 ```

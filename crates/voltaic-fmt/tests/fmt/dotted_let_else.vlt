@@ -5,21 +5,21 @@ data Shape
   | Square i32
 
 area : Shape -> i32
-area shape =
+area shape = 'done
   Shape.Circle {
     r,
     d,
-  } = shape else return 0
+  } = shape else break 'done 0
   xs = [shape] : Vec (&crate.Shape)
   y  = 3 as std.primitive.i32
   r + d + y
 
 kept : Shape -> i32
-kept shape =
+kept shape = 'done
   Shape::Circle {
     r,
     d,
-  } = shape else return 0
+  } = shape else break 'done 0
   xs = [shape] : Vec (&crate::Shape)
   y  = 3 as std::primitive::i32
   r + d + y

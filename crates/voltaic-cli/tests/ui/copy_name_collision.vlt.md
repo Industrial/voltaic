@@ -27,14 +27,14 @@ and_then (it X a) f =
   | it.value is None   = X value: None
 
 @voltaic::lowering closure
-instance Monad PX
+Monad PX
   pure a = PX
     value: Some a
 
   bind m f = m.and_then f
 
 @voltaic::lowering closure
-instance Monad X
+Monad X
   pure a = X
     value: Some a
 

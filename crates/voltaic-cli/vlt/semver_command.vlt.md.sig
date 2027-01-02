@@ -1,7 +1,8 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-parse_semver_args : &[String] -> Result<SemverArgs, String> ! fail String + mut base + mut declared + mut json + diverge @ args shared
-semver_command : &[String] -> Result<(), String> ! fail String + io + mut base + mut declared + mut json + mut read + diverge @ args shared
+parse_semver_args : &[String] -> Result<SemverArgs, String> ! fail String @ args shared
+semver_flag : &mut SemverArgs -> Option<String> -> &str -> Result<Option<String>, String> ! fail String + mut parsed @ parsed unique, wants shared, arg shared
+semver_command : &[String] -> Result<(), String> ! fail String + io + mut read @ args shared
 printed : &[Finding] -> Bump -> Option<Bump> -> () ! io @ found shared, answer_of shared, declared shared
 document : &[Finding] -> Bump -> Option<Bump> -> Value @ found shared, answer_of shared, declared shared
 change_json : &Finding -> Value @ one shared
@@ -13,7 +14,7 @@ SemverArgs.base field
 SemverArgs.declared field
 SemverArgs.json field
 hash vh1:4469f08fdce361bb465d324f1ed456e9afe8ed585fd6d6efddaf7b0c13e80704 SemverArgs
-hash vh1:72d525bb129689fe78a7fb3987b9073c90c94092360cb60c77bdba03372a7d24 parse_semver_args
-hash vh1:a196b128b691b1cb36674d58d6f0beac6879d86934beed107f77d607d4367b02 semver_command
+hash vh1:5f94e5fcb90e87b4212a74f6a48ba5e03addc32def20e4a52c2be24ff905cb35 parse_semver_args
+hash vh1:3712fa037b9fdaadab525a0584b6742d4d4a8804a82aab0ae453477c0b938425 semver_command
 hash vh1:2a304e74c28a3f8dbf3ad9c8dab2ad61ea8fbf6fa8e7599e3194684f402bff81 regenerated
-hash vh1:b3a980068a24187e449637f131b2697135a91f372bc54c1520d1ea074e66f0d0 one_file
+hash vh1:9c010a4a9a99c07e10da47991084a02f0a404f93936229f0c1e441653f81058d one_file

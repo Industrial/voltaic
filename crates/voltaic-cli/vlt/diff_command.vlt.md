@@ -49,18 +49,13 @@ pub(crate) diff_command : &[String] -> Result () String
 diff_command args =
   semantic = args.iter!.any (a -> a == "--semantic")
   json = args.iter!.any (a -> a == "--json")
-  words : Vec String = Vec.new!
-  it = args.iter!
-  loop
-    Some arg = it.next! else break
-    | arg == "--semantic" or arg == "--json" = ()
-    | arg.starts_with '-'                    =
-      help = usage!
-      return Err $ format "error: unknown flag `{arg}`\n\n{help}"
-    | _                                      = words.push arg.clone!
-  | not semantic    = Err $ "error: `voltaic diff` compares by meaning only: pass `--semantic <base>`; a textual diff is git's".to_string!
-  | words.is_empty! = Err $ "error: `diff --semantic` needs the base revision to compare with".to_string!
-  | _               =
+  words : Vec String = (args.iter!.filter (a -> not a.starts_with '-')).cloned!.collect!
+  | args.iter!.find (a -> a.starts_with '-' and a.as_str! != "--semantic" and a.as_str! != "--json") is Some arg =
+    help = usage!
+    Err $ format "error: unknown flag `{arg}`\n\n{help}"
+  | not semantic                                                                                                 = Err $ "error: `voltaic diff` compares by meaning only: pass `--semantic <base>`; a textual diff is git's".to_string!
+  | words.is_empty!                                                                                              = Err $ "error: `diff --semantic` needs the base revision to compare with".to_string!
+  | _                                                                                                            =
     base = words.remove 0
     here = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
     root = repository_root $ &here
@@ -93,15 +88,13 @@ the base or are new and untracked, sorted.
 
 ```voltaic
 narrowing : &Path -> &Path -> &[String] -> Result (Vec String) String
-narrowing root here named =
-  out = Vec.new!
-  it = named.iter!
-  loop
-    Some one = it.next! else break
-    full = (here.join one).canonicalize!.unwrap_or_else (_ -> here.join one)
-    Ok inside = full.strip_prefix root else return Err $ format "error: {one} is outside the repository"
-    out.push (inside.display!.to_string!)
-  Ok out
+narrowing root here named = (named.iter!.map (one -> inside_repository root here one)).collect!
+
+inside_repository : &Path -> &Path -> &String -> Result String String
+inside_repository root here one =
+  full = (here.join one).canonicalize!.unwrap_or_else (_ -> here.join one)
+  | full.strip_prefix root is Ok inside = Ok $ inside.display!.to_string!
+  | _                                   = Err $ format "error: {one} is outside the repository"
 
 changed_files : &Path -> &str -> &[String] -> Result (Vec String) String
 changed_files root base wanted =
@@ -164,8 +157,8 @@ classified file old_path new_path =
     Some old = gone.next! else break
     partner = added.iter!.position (new -> same_under (&was.normalised) (&now.normalised) (&old.name) $ &new.name)
     | partner is Some at =
-      new         = added.remove at
-      mut renamed = row file (&new.name) "renamed" (&old.hash) $ &new.hash
+      new     = added.remove at
+      renamed = row file (&new.name) "renamed" (&old.hash) $ &new.hash
       renamed.from = Some $ old.name.clone!
       rows.push renamed
     | _                  = rows.push (row file (&old.name) "removed" (&old.hash) "")
@@ -228,7 +221,7 @@ with_api file rows findings =
           out[at].row = "api"
       ()
     | _                                                                                                 =
-      mut extra = row file (&found.name) "api" (&found.was) $ &found.now
+      extra = row file (&found.name) "api" (&found.was) $ &found.now
       extra.bump = Some (found.bump, found.rule)
       out.push extra
       ()

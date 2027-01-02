@@ -2,6 +2,7 @@
 edition 4.0
 diff_command : &[String] -> Result<(), String> ! fail String + io + mut extra + mut out + mut renamed @ args shared
 narrowing : &Path -> &Path -> &[String] -> Result<Vec<String>, String> ! fail String @ root shared, here shared, named shared
+inside_repository : &Path -> &Path -> &String -> Result<String, String> ! fail String @ root shared, here shared, one shared
 changed_files : &Path -> &str -> &[String] -> Result<Vec<String>, String> ! fail String @ root shared, base owned, wanted shared
 side : &Path -> Result<Side, String> ! fail String + io @ path shared
 classified : &str -> &Path -> &Path -> Result<Vec<Row>, String> ! fail String + io + mut extra + mut out + mut renamed @ file shared, old_path shared, new_path shared
@@ -27,4 +28,4 @@ Side.normalised field
 Side.interface field
 hash vh1:66e6c9e3e7bee0b337fe47da6de537c04d1a0c2c06cacabac246b4db4cfd5152 PROVES
 hash vh1:eb462486213bf99a602dcbf73c4379a9ad61080e44e609cbc10288167837f263 Row
-hash vh1:cb85e92f86d3e3691a19fc6a9206aefbda928a3e9f5b8f5f91315b9239903f93 diff_command
+hash vh1:aa73353af7516075f3635920c1e05a7154050bdec546f88ecca485d27c50f1b7 diff_command

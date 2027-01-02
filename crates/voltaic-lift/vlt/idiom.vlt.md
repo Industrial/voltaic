@@ -64,12 +64,8 @@ built l = l.init.as_ref!.is_some_and (init -> init.expr.as_ref! is Expr.Macro _)
 interpolate : &syn.Macro -> Option String
 interpolate mac =
   ident = mac.path.get_ident!?
-  name  = ident.to_string!
-  lead : usize =
-    | name == "write" or name == "writeln"                        = 1
-    | name == "format" or name == "println" or name == "eprintln" = 0
-    | _                                                           =
-      return None
+  name = ident.to_string!
+  lead : usize = lead_of $ &name
   parsed : syn.Result (syn.punctuated.Punctuated syn.Expr syn.token.Comma) = mac.parse_body_with syn.punctuated.Punctuated.parse_terminated
   args : Vec syn.Expr = parsed.ok!.into_iter!.collect!
   | args.len! < lead + 1 = None
@@ -104,7 +100,7 @@ interpolate mac =
               i += 1
               ()
             | _                                                              =
-              mut spec = String.new!
+              spec = String.new!
               i += 1
               loop
                 | i >= count or chars[i] == '}' = break
@@ -118,15 +114,9 @@ interpolate mac =
                 out.push '}'
                 ()
               | _     =
-                | not spec.is_empty! and spec != ":?" or next >= args.len! =
-                  return None
-                arg = &args[next]
+                shown = placeholder (&args) next $ &spec
                 next += 1
-                | arg is Expr.Path _ =
-                  return None
-                shown = (lift_expr arg).ok!
-                | spec == ":?" = out.push_str (&format "{{({shown}) | ?}}")
-                | _            = out.push_str (&format "{{({shown})}}")
+                out.push_str (&shown)
           | next != args.len! or next == lead + 1 and name == "format" = None
           | name == "format"                                           = Some out
           | lead == 1                                                  =
@@ -136,6 +126,21 @@ interpolate mac =
           | _                                                          = Some $ format "{name} {out}"
       | _                      = None
     | _                            = None
+
+lead_of : &str -> Option usize
+lead_of name =
+  | name == "write" or name == "writeln"                        = Some 1
+  | name == "format" or name == "println" or name == "eprintln" = Some 0
+  | _                                                           = None
+
+placeholder : &[syn.Expr] -> usize -> &str -> Option String
+placeholder args next spec =
+  | not spec.is_empty! and spec != ":?" or next >= args.len! = None
+  | &args[next] is Expr.Path _                               = None
+  | _                                                        =
+    shown = (lift_expr $ &args[next]).ok!
+    | spec == ":?" = Some $ format "{{({shown}) | ?}}"
+    | _            = Some $ format "{{({shown})}}"
 
 only_expr : &syn.Block -> Option (&syn.Expr)
 only_expr block =
@@ -216,36 +221,37 @@ binds source forced sig block indent hatches =
           it = block.stmts.iter!.enumerate!
           loop
             Some pair = it.next! else break
-            start = pair.1.span!.byte_range!.start
-            | not idiom_at forced start =
-              return None
-
-            | pair.0 + 1 == count =
-              Stmt.Expr tail None = pair.1 else return None
-              | block_like tail =
-                return None
-              shown = (lift_expr tail).ok!
-              out.extend (mark (vec $ format "{pad}{shown}") start)
-              ()
-            | _                   =
-              Stmt.Local l = pair.1 else return None
-              init = l.init.as_ref!?
-              | not l.attrs.is_empty! or init.diverge.is_some! or block_like (&init.expr) =
-                return None
-
-              | init.expr.as_ref! is Expr.Try t =
-                Pat.Ident name = &l.pat else return None
-                | name.by_ref.is_some! or name.mutability.is_some! or name.subpat.is_some! =
-                  return None
-                value = (lift_expr $ &t.expr).ok!
-                out.extend (mark (vec $ format "{pad}{name.ident} <- {value}") start)
-                bound += 1
-                ()
-              | _                               =
-                lines = (statement source forced pair.1 indent hatches).ok!
-                out.extend (mark lines start)
+            drawn = draw source forced pair.1 (pair.0 + 1 == count) (&pad) indent hatches
+            out.extend drawn.0
+            bound += drawn.1
           | bound == 0 = None
           | _          = Some out
       | _                         = None
     | _                                   = None
+
+draw : &str -> &Forced -> &syn.Stmt -> bool -> &str -> usize -> &mut Vec Hatch -> Option (Vec String, usize)
+draw source forced stmt last pad indent hatches =
+  start = stmt.span!.byte_range!.start
+  | not idiom_at forced start = None
+  | last                      =
+    | stmt is Stmt.Expr tail None =
+      | block_like tail = None
+      | _               =
+        shown = (lift_expr tail).ok!
+        Some (mark (vec $ format "{pad}{shown}") start, 0)
+    | _                           = None
+  | stmt is Stmt.Local l      =
+    init = l.init.as_ref!?
+    | not l.attrs.is_empty! or init.diverge.is_some! or block_like (&init.expr) = None
+    | init.expr.as_ref! is Expr.Try t                                           =
+      | &l.pat is Pat.Ident name =
+        | name.by_ref.is_some! or name.mutability.is_some! or name.subpat.is_some! = None
+        | _                                                                        =
+          value = (lift_expr $ &t.expr).ok!
+          Some (mark (vec $ format "{pad}{name.ident} <- {value}") start, 1)
+      | _                        = None
+    | _                                                                         =
+      lines = (statement source forced stmt indent hatches).ok!
+      Some (mark lines start, 0)
+  | _                         = None
 ```

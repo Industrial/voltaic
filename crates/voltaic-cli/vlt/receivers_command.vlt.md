@@ -37,7 +37,7 @@ receivers_command files dry_run =
   at = 0
   loop
     Some reason = reasons.get at else break
-    mut run = 0
+    run = 0
     loop
       Some other = reasons.get (at + run) else break
       | other != reason =
@@ -112,7 +112,7 @@ class_edits source wide =
         i += 1
         ()
       | _                          =
-        mut e = i
+        e = i
         loop
           | e >= tokens.len! or ends_line (&tokens[e]) =
             break
@@ -120,9 +120,9 @@ class_edits source wide =
         | not wide and column source tokens[i].span.0 == 0 =
           in_class = tokens[i].kind == TokenKind.Kw Keyword.Class or tokens[i].kind == TokenKind.Kw Keyword.Pub and i + 1 < e and tokens[i + 1].kind == TokenKind.Kw Keyword.Class
         | in_class or wide                                 =
-          mut c     = i
-          mut depth = 0
-          mut colon = false
+          c     = i
+          depth = 0
+          colon = false
           loop
             | c >= e                                           =
               break
@@ -182,9 +182,9 @@ receivers_data path source dry_run =
       walk = wanted.iter!
       loop
         Some one = walk.next! else break
-        mut trial = chosen.clone!
+        trial = chosen.clone!
         trial.extend $ found[*one].short.clone!
-        mut other = chosen.clone!
+        other = chosen.clone!
         other.extend $ found[*one].plain.clone!
         name = found[*one].name.clone!
         | (gated path source $ &trial).is_ok!   =
@@ -194,17 +194,17 @@ receivers_data path source dry_run =
           chosen = other
           count += 1
         | gated path source (&other) is Err why = left.push $ format "`{name}`: respelling is refused: {why}"
-    | chosen.is_empty! =
-      return Ok (0, left)
-    migrated = gated path source $ chosen
-    | not dry_run =
-      (replace path (&migrated))?
-      | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
-    Ok (count, left)
+    | chosen.is_empty! = Ok (0, left)
+    | _                =
+      migrated = gated path source $ chosen
+      | not dry_run =
+        (replace path (&migrated))?
+        | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
+      Ok (count, left)
 
 gated : &std.path.Path -> &str -> &[(usize, usize, String)] -> Result String String
 gated path source edits =
-  mut sorted = edits.to_vec!
+  sorted = edits.to_vec!
   sorted.sort_by_key (e -> (e.0, e.1))
   spliced  = splice source (&sorted)
   program  = (voltaic_parser.parse_source_accepting_self $ &spliced).map_err (_ -> String.from "the rewritten source does not parse")
@@ -242,7 +242,7 @@ pieces source =
         i += 1
         ()
       | _                          =
-        mut e = i
+        e = i
         loop
           | e >= tokens.len! or ends_line (&tokens[e]) =
             break
@@ -316,8 +316,9 @@ signature tokens from to =
 ```
 
 `refused` is a piece that stays, and `piece` chooses between `ref_piece` and
-`owned_piece` by how the receiver is taken. `equals`, `ident_is`, `units`, `body_end`,
-`bound_elsewhere` and `method_next` read the equations that follow a signature.
+`owned_piece` by how the receiver is taken. `equals` (with `nesting` and `depth_step`), `ident_is`,
+`units`, `body_end`, `bound_elsewhere` and `method_next` read the equations that follow a
+signature.
 
 ```voltaic
 refused : &str -> String -> Piece
@@ -352,18 +353,20 @@ piece source tokens from to sig =
 
 equals : &[Token] -> usize -> usize
 equals tokens from =
-  j     = from
-  depth = 0
-  loop
-    | j >= tokens.len! or ends_line (&tokens[j])    =
-      return 0
-    | opens $ &tokens[j]                            =
-      depth += 1
-    | closes $ &tokens[j]                           =
-      depth -= 1
-    | tokens[j].kind == TokenKind.Eq and depth == 0 =
-      return j
-    j += 1
+  end =
+    | (from..tokens.len!).position (j -> ends_line $ &tokens[j]) is Some k = from + k
+    | _                                                                    = tokens.len!
+  | (from..end).position (j -> tokens[j].kind == TokenKind.Eq and nesting (&tokens[from..j]) == 0) is Some k = from + k
+  | _                                                                                                        = 0
+
+nesting : &[Token] -> i32
+nesting tokens = (tokens.iter!.map depth_step).sum!
+
+depth_step : &Token -> i32
+depth_step token =
+  | opens token  = 1
+  | closes token = -1
+  | _            = 0
 
 pub(crate) ident_is : &Token -> &str -> bool
 ident_is token text =
@@ -377,9 +380,9 @@ units tokens from to =
   loop
     | j >= to =
       break
-    mut end = j + 1
+    end = j + 1
     | opens $ &tokens[j] =
-      mut depth = 1
+      depth = 1
       loop
         | end >= to or depth == 0 =
           break
@@ -398,15 +401,7 @@ body_end heads at region =
   | _                               = region
 
 bound_elsewhere : &[Token] -> usize -> usize -> &str -> usize -> bool
-bound_elsewhere tokens from to word skip =
-  j = from
-  loop
-    | j >= to                                                                                          =
-      break
-    | j != skip and ident_is (&tokens[j]) word and not (j > 0 and tokens[j - 1].kind == TokenKind.Dot) =
-      return true
-    j += 1
-  false
+bound_elsewhere tokens from to word skip = (from..to).any (j -> j != skip and ident_is (&tokens[j]) word and not (j > 0 and tokens[j - 1].kind == TokenKind.Dot))
 
 method_next : &[Token] -> usize -> bool
 method_next tokens at =
@@ -416,51 +411,65 @@ method_next tokens at =
 ```
 
 `ref_piece` removes a borrowed receiver from the signature and drops it from each
-equation's head, writing `it` for its uses. `line_start` is the start of an offset's
-line.
+equation's head, writing `it` for its uses; `ref_head` makes one equation's edits, or the
+reason it stays, and `receiver_named` checks how an equation names its receiver.
+`line_start` is the start of an offset's line.
 
 ```voltaic
 ref_piece : &str -> &[Token] -> &Sig -> &[usize] -> usize -> Piece
 ref_piece source tokens sig heads region =
-  nargs = sig.chunks.len! - 1
-  short : Vec (usize, usize, String) = Vec.new!
-  plain : Vec (usize, usize, String) = Vec.new!
   a = sig.chunks[sig.recv].0
   b = sig.chunks[sig.recv + 1].0
   cut = (tokens[a].span.0, tokens[b].span.0, String.new!)
-  short.push cut.clone!
-  plain.push cut
-  at = 0
-  loop
-    Some head = heads.get at else break
-    end      = body_end heads at region
-    q        = equals tokens $ *head
-    params   = units tokens (*head + 1) q
-    explicit = params.len! == nargs
-    | not explicit and params.len! + 1 != nargs =
-      return refused (&sig.name) $ String.from "the parameters do not match the signature"
-    mut skip = tokens.len!
+  each : Result (Vec Split) String = ((0..heads.len!).map (at -> ref_head source tokens sig heads region at)).collect!
+  | each is Err reason = refused (&sig.name) reason
+  | each is Ok parts   =
+    short : Vec (usize, usize, String) = vec $ cut.clone!
+    plain : Vec (usize, usize, String) = vec cut
+    walk = parts.into_iter!
+    loop
+      Some part = walk.next! else break
+      short.extend part.0
+      plain.extend part.1
+    Piece name: sig.name.clone! short: short plain: plain why: None
+
+type Edit = (usize, usize, String)
+type Split = (Vec Edit, Vec Edit)
+
+ref_head : &str -> &[Token] -> &Sig -> &[usize] -> usize -> usize -> Result Split String
+ref_head source tokens sig heads region at =
+  nargs    = sig.chunks.len! - 1
+  head     = heads[at]
+  end      = body_end heads at region
+  q        = equals tokens head
+  params   = units tokens (head + 1) q
+  explicit = params.len! == nargs
+  | not explicit and params.len! + 1 != nargs                    = Err $ String.from "the parameters do not match the signature"
+  | explicit and not receiver_named tokens params[sig.recv] true = Err $ String.from "the receiver is named otherwise"
+  | _                                                            =
+    short : Vec (usize, usize, String) = Vec.new!
+    plain : Vec (usize, usize, String) = Vec.new!
+    skip =
+      | explicit = params[sig.recv].0
+      | _        = tokens.len!
     | explicit =
       u = params[sig.recv]
-      | u.1 - u.0 != 1 or not (ident_is (&tokens[u.0]) "self" or ident_is (&tokens[u.0]) "it" or ident_is (&tokens[u.0]) "_") =
-        return refused (&sig.name) $ String.from "the receiver is named otherwise"
-      skip = u.0
       stop =
         | sig.recv + 1 < params.len! = tokens[params[sig.recv + 1].0].span.0
         | _                          = tokens[q].span.0
       drop = (tokens[u.0].span.0, stop, String.new!)
       short.push drop.clone!
       plain.push drop
-    mut used = false
-    mut j    = q + 1
+    used = false
+    j    = q + 1
     loop
       | j >= end                                              =
         break
       | ident_is (&tokens[j]) "self"                          =
         used = true
         plain.push (tokens[j].span.0, tokens[j].span.1, "it".to_string!)
-        | j + 2 < tokens.len! and tokens[j + 1].kind == TokenKind.Dot and &tokens[j + 2].kind is TokenKind.Ident field and not method_next tokens (j + 3) and not bound_elsewhere tokens (*head) end field (j + 2) = short.push (tokens[j].span.0, tokens[j + 2].span.0, String.new!)
-        | _                                                                                                                                                                                                        = short.push (tokens[j].span.0, tokens[j].span.1, "it".to_string!)
+        | j + 2 < tokens.len! and tokens[j + 1].kind == TokenKind.Dot and &tokens[j + 2].kind is TokenKind.Ident field and not method_next tokens (j + 3) and not bound_elsewhere tokens head end field (j + 2) = short.push (tokens[j].span.0, tokens[j + 2].span.0, String.new!)
+        | _                                                                                                                                                                                                     = short.push (tokens[j].span.0, tokens[j].span.1, "it".to_string!)
       | source[tokens[j].span.0..source.len!].starts_with '"' =
         found = string_edits source tokens[j].span.0 tokens[j].span.1
         | not found.is_empty! =
@@ -468,10 +477,11 @@ ref_piece source tokens sig heads region =
         short.extend found.clone!
         plain.extend found
       j += 1
-    | used and bound_elsewhere tokens (*head + 1) end "it" skip and not (explicit and ident_is (&tokens[skip]) "it") =
-      return refused (&sig.name) $ String.from "`it` is already bound"
-    at += 1
-  Piece name: sig.name.clone! short: short plain: plain why: None
+    | used and bound_elsewhere tokens (head + 1) end "it" skip and not (explicit and ident_is (&tokens[skip]) "it") = Err $ String.from "`it` is already bound"
+    | _                                                                                                             = Ok (short, plain)
+
+receiver_named : &[Token] -> (usize, usize) -> bool -> bool
+receiver_named tokens u blank = u.1 - u.0 == 1 and (ident_is (&tokens[u.0]) "self" or ident_is (&tokens[u.0]) "it" or blank and ident_is (&tokens[u.0]) "_")
 
 line_start : &str -> usize -> usize
 line_start source at =
@@ -479,14 +489,14 @@ line_start source at =
   | _                                  = 0
 ```
 
-`owned_piece` turns a member that takes its receiver by value into a receiver equation.
-It refuses a public member, a member outside a plain `data` block, and one whose fields
-a local would hide, which `hides` checks.
+`owned_piece` turns a member that takes its receiver by value into a receiver equation,
+with `owned_head` making one equation's edits. It refuses a public member, a member
+outside a plain `data` block, and one whose fields a local would hide, which `hides` and
+`field_named` check.
 
 ```voltaic
 owned_piece : &str -> &[Token] -> usize -> &Sig -> &[usize] -> usize -> Piece
 owned_piece source tokens from sig heads region =
-  nargs  = sig.chunks.len! - 1
   indent = column source tokens[from].span.0
   | sig.public  = refused (&sig.name) $ String.from "an owned receiver on a pub member stays"
   | indent != 2 = refused (&sig.name) $ String.from "an owned receiver outside a plain data block stays"
@@ -521,11 +531,11 @@ owned_piece source tokens from sig heads region =
           | f >= item                                                   =
             break
           | opens_line tokens f and column source tokens[f].span.0 == 2 =
-            mut g = f
+            g = f
             | tokens[g].kind == TokenKind.Kw Keyword.Pub =
               g += 1
-            mut plain_field = true
-            mut h           = g
+            plain_field = true
+            h           = g
             loop
               | h >= tokens.len! or ends_line (&tokens[h])                          =
                 break
@@ -534,68 +544,73 @@ owned_piece source tokens from sig heads region =
               h += 1
             | plain_field and &tokens[g].kind is TokenKind.Ident word = fields.push $ word.clone!
           f += 1
-        local : Vec (usize, usize, String) = Vec.new!
-        recv_chunk = sig.chunks[sig.recv]
-        local.push (tokens[recv_chunk.0].span.0 - begin, tokens[recv_chunk.0].span.1 - begin, ty.clone!)
-        at = 0
-        loop
-          Some head = heads.get at else break
-          end      = body_end heads at region
-          q        = equals tokens $ *head
-          params   = units tokens (*head + 1) q
-          explicit = params.len! == nargs
-          | not explicit and params.len! + 1 != nargs =
-            return refused (&sig.name) $ String.from "the parameters do not match the signature"
-          mut skip = tokens.len!
-          receiver = format "(it {ty})"
-          | explicit =
-            u = params[sig.recv]
-            | u.1 - u.0 != 1 or not (ident_is (&tokens[u.0]) "self" or ident_is (&tokens[u.0]) "it") =
-              return refused (&sig.name) $ String.from "the receiver is named otherwise"
-            skip = u.0
-            local.push (tokens[u.0].span.0 - begin, tokens[u.0].span.1 - begin, receiver)
-          | _        =
-            place =
-              | sig.recv < params.len! = tokens[params[sig.recv].0].span.0
-              | _                      = tokens[q].span.0
-            local.push (place - begin, place - begin, format "{receiver} ")
-          mut j = q + 1
+        each : Result (Vec (Vec Edit)) String = ((0..heads.len!).map (at -> owned_head source tokens sig heads region at (begin, &ty, fields.as_slice!))).collect!
+        | each is Err reason = refused (&sig.name) reason
+        | each is Ok parts   =
+          recv_chunk = sig.chunks[sig.recv]
+          local : Vec (usize, usize, String) = vec (tokens[recv_chunk.0].span.0 - begin, tokens[recv_chunk.0].span.1 - begin, ty.clone!)
+          walk = parts.into_iter!
           loop
-            | j >= end                                                                                                                                                                                                                                                                   =
-              break
-            | ident_is (&tokens[j]) "self"                                                                                                                                                                                                                                               = local.push (tokens[j].span.0 - begin, tokens[j].span.1 - begin, "it".to_string!)
-            | &tokens[j].kind is TokenKind.Ident word and fields.contains (&word.clone!) and not explicit and not (tokens[j - 1].kind == TokenKind.Dot) and not (tokens[j + 1].kind == TokenKind.Eq or tokens[j + 1].kind == TokenKind.ColonEq or tokens[j + 1].kind == TokenKind.Colon) = local.push (tokens[j].span.0 - begin, tokens[j].span.0 - begin, "it.".to_string!)
-            | source[tokens[j].span.0..source.len!].starts_with '"'                                                                                                                                                                                                                      =
-              found = string_edits source tokens[j].span.0 tokens[j].span.1
-              each = found.iter!
-              loop
-                Some one = each.next! else break
-                local.push (one.0 - begin, one.1 - begin, one.2.clone!)
-            j += 1
-          | not explicit and hides tokens (*head + 1) q fields                                                    =
-            return refused (&sig.name) $ String.from "a parameter hides a field"
-          | bound_elsewhere tokens (*head + 1) end "it" skip and not (explicit and ident_is (&tokens[skip]) "it") =
-            return refused (&sig.name) $ String.from "`it` is already bound"
-          at += 1
-        text  = splice (&source[begin..region_at]) local
-        moved = String.from "\n"
-        each = text.lines!
+            Some part = walk.next! else break
+            local.extend part
+          text  = splice (&source[begin..region_at]) local
+          moved = String.from "\n"
+          rows = text.lines!
+          loop
+            Some line = rows.next! else break
+            | line.starts_with "  " = moved.push_str (&line[2..line.len!])
+            | _                     = moved.push_str line
+            moved.push '\n'
+          edits : Vec (usize, usize, String) = Vec.from ([(begin, region_at, String.new!), (item_at, item_at, moved)])
+          Piece name: sig.name.clone! short: edits.clone! plain: edits why: None
+
+owned_head : &str -> &[Token] -> &Sig -> &[usize] -> usize -> usize -> (usize, &str, &[String]) -> Result (Vec (usize, usize, String)) String
+owned_head source tokens sig heads region at target =
+  (begin, ty, fields) = target
+  nargs = sig.chunks.len! - 1
+  head = heads[at]
+  end = body_end heads at region
+  q = equals tokens head
+  params = units tokens (head + 1) q
+  explicit = params.len! == nargs
+  | not explicit and params.len! + 1 != nargs                     = Err $ String.from "the parameters do not match the signature"
+  | explicit and not receiver_named tokens params[sig.recv] false = Err $ String.from "the receiver is named otherwise"
+  | _                                                             =
+    local : Vec (usize, usize, String) = Vec.new!
+    receiver = format "(it {ty})"
+    skip =
+      | explicit = params[sig.recv].0
+      | _        = tokens.len!
+    | explicit =
+      u = params[sig.recv]
+      local.push (tokens[u.0].span.0 - begin, tokens[u.0].span.1 - begin, receiver)
+    | _        =
+      place =
+        | sig.recv < params.len! = tokens[params[sig.recv].0].span.0
+        | _                      = tokens[q].span.0
+      local.push (place - begin, place - begin, format "{receiver} ")
+    j = q + 1
+    loop
+      | j >= end                                                                                                                                                                                                                                                                   =
+        break
+      | ident_is (&tokens[j]) "self"                                                                                                                                                                                                                                               = local.push (tokens[j].span.0 - begin, tokens[j].span.1 - begin, "it".to_string!)
+      | &tokens[j].kind is TokenKind.Ident word and fields.contains (&word.clone!) and not explicit and not (tokens[j - 1].kind == TokenKind.Dot) and not (tokens[j + 1].kind == TokenKind.Eq or tokens[j + 1].kind == TokenKind.ColonEq or tokens[j + 1].kind == TokenKind.Colon) = local.push (tokens[j].span.0 - begin, tokens[j].span.0 - begin, "it.".to_string!)
+      | source[tokens[j].span.0..source.len!].starts_with '"'                                                                                                                                                                                                                      =
+        found = string_edits source tokens[j].span.0 tokens[j].span.1
+        each = found.iter!
         loop
-          Some line = each.next! else break
-          | line.starts_with "  " = moved.push_str (&line[2..line.len!])
-          | _                     = moved.push_str line
-          moved.push '\n'
-        edits : Vec (usize, usize, String) = Vec.from ([(begin, region_at, String.new!), (item_at, item_at, moved)])
-        Piece name: sig.name.clone! short: edits.clone! plain: edits why: None
+          Some one = each.next! else break
+          local.push (one.0 - begin, one.1 - begin, one.2.clone!)
+      j += 1
+    | not explicit and hides tokens (head + 1) q fields                                                    = Err $ String.from "a parameter hides a field"
+    | bound_elsewhere tokens (head + 1) end "it" skip and not (explicit and ident_is (&tokens[skip]) "it") = Err $ String.from "`it` is already bound"
+    | _                                                                                                    = Ok local
 
 hides : &[Token] -> usize -> usize -> &[String] -> bool
-hides tokens from to fields =
-  j = from
-  loop
-    | j >= to                                                                    =
-      break
-    | &tokens[j].kind is TokenKind.Ident word and fields.contains (&word.clone!) =
-      return true
-    j += 1
-  false
+hides tokens from to fields = (from..to).any (j -> field_named (&tokens[j]) fields)
+
+field_named : &Token -> &[String] -> bool
+field_named token fields =
+  | &token.kind is TokenKind.Ident word = fields.contains (&word.clone!)
+  | _                                   = false
 ```

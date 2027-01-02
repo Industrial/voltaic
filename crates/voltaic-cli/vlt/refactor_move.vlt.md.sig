@@ -4,6 +4,7 @@ is_module_path : &str -> bool @ place shared
 located_name : &str -> Result<Located, String> ! fail String @ place shared
 crate_root : PathBuf
 module_file : &Path -> &[String] -> Option<PathBuf> ! none @ root shared, segments shared
+suffixed : &Path -> &str -> PathBuf @ stem shared, suffix shared
 module_of : &Path -> &Path -> Option<Vec<String>> ! none @ root shared, file shared
 bare : &str -> Option<String> ! none @ shown shared
 module_text : &[String] -> String @ segments shared
@@ -19,7 +20,7 @@ is_published : &str -> bool @ piece shared
 past_blank : &str -> usize -> usize ! mut at @ raw shared, end shared
 without_empty_blocks : &str -> String ! mut i + mut j + diverge @ text shared
 with_imports : &Path -> &str -> &[String] -> String ! mut i + mut last + diverge @ path shared, raw shared, added shared
-first_code_line : &Path -> &[&str] -> usize ! mut i + diverge @ path shared, lines shared
+first_code_line : &Path -> &[&str] -> usize @ path shared, lines shared
 appended : &Path -> &str -> &str -> String ! mut close + mut i + mut inside + mut k + diverge @ path shared, raw shared, piece shared
 dropping_import : &str -> &str -> &str -> &str -> Option<String> ! none + mut changed + mut skip @ raw shared, text shared, from shared, name shared
 repointed : &str -> &str -> &str -> &str -> &str -> Option<String> ! none + mut changed @ raw shared, text shared, from shared, to shared, name shared
@@ -41,7 +42,7 @@ Import.entries field
 Import.dotted field
 hash vh1:7aa4e74385e166a34b80d884eaf05f2010faaf2b3c8a96c10575938ff890322e Located
 hash vh1:4079992f36fb0491751fb063686b5e708c99d5d02aa700dc7139236f1318f166 is_module_path
-hash vh1:086198838aab2f0462920a6d18dbca3f943f335dae5704f5314be94b696e45f8 located_name
+hash vh1:86198da41115386adad8b58e86e461bef06dc72a5a890794599b45bfbfbb0563 located_name
 hash vh1:2d4c4d727fd4312aad5a3b2d351b5950a5269a0f3b838adc5f4c256a20e353fc Import
 hash vh1:2bc1deeef281d455b6ce428d32ec452b537bc82cdc616b677715c3f815751109 import_of
-hash vh1:ae0a06fba6a8ee13c4595f8ebb4191960b5eb3eef510338f8c15fd467c582cef moved
+hash vh1:7b6e2371769059b0d9fa72da2bf88f84328d8f1bd7d28e9817d91bd63d6a66f3 moved

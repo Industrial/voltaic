@@ -1,7 +1,9 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-parse_gen_args : &[String] -> Result<GenArgs, String> ! fail String + mut check + mut json + mut plain + mut rustfmt + mut workspace @ args shared
-gen_command : &[String] -> Result<(), String> ! fail String + io + mut check + mut json + mut plain + mut rustfmt + mut tally + mut workspace @ args shared
+parse_gen_args : &[String] -> Result<GenArgs, String> ! fail String @ args shared
+gen_arg : &str -> &mut Vec<PathBuf> -> &mut GenArgs -> Result<(), String> ! fail String + mut parsed @ arg shared, paths shared, parsed unique
+gen_command : &[String] -> Result<(), String> ! fail String + io + mut tally @ args shared
+emit_one : &Job -> &PathBuf -> &GenArgs -> &voltaic_driver::GenCache -> &mut Vec<voltaic_diag::Diagnostic> -> &mut Vec<voltaic_diag::Diagnostic> -> &mut Tally -> Result<(), String> ! fail String + io + mut tally @ job shared, rel shared, parsed shared, cache shared, diagnostics shared, warnings shared, tally shared
 summary : Tally -> bool -> Result<(), String> ! fail String + io @ tally shared, check shared
 jobs : &GenArgs -> Result<Vec<Job>, String> ! fail String + io @ parsed shared
 workspace_jobs : &Path -> Result<Vec<Job>, String> ! fail String + io @ root shared
@@ -26,7 +28,7 @@ Tally.drift field
 hash vh1:3a8f87259eb28d26e7447abbe82340d125809fe07aff61bbfd77b9bef6910e10 GenArgs
 hash vh1:f00a13028b8f39f3b312a5125d8ed173f7064f78a7e973408e5f79267b03ecb1 Job
 hash vh1:76ff20171fd7a31ebddd0d2aa8f27d3d48eb1c99f3aeea06d1cae977c2509a50 Tally
-hash vh1:9474aebe44ae0ae8123b40f36c061da94b04a5863ec943318aa4eb169aef353f parse_gen_args
-hash vh1:31e616366405b55da1ffed74e6077abfdfafa66785c959d38d09f33a18789fb4 gen_command
+hash vh1:7fe47984938deb2459b3d4f14b2225aa71bf8f885dde4a4cdeb454fd2092fb0e parse_gen_args
+hash vh1:247ad1f58e69676bc1b3931aca73c3f12b19d5456e4ba263d115d9483203848b gen_command
 hash vh1:a2a8e9ca5eb3c6b831fed54cf39c3e34faa17c28e150bb64991cfb9f4b8cb4e8 jobs
 hash vh1:2c202bee45a9276f9eebb856a7fcdfb6eca583f73ae13037e4f5865e52d95a92 workspace_jobs

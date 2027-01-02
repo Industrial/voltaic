@@ -14,7 +14,9 @@ Port.parse n =
 serve : u16 -> u16
 serve raw =
   | Port.parse raw is Some port = probe port
-  Some other = Port.parse raw else return 0
-  report other
-  0
+
+  | Port.parse raw is Some other =
+    report other
+    0
+  | _                            = 0
 ```

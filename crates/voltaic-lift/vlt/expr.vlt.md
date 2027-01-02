@@ -226,15 +226,20 @@ record s =
   it = s.fields.iter!
   loop
     Some field = it.next! else break
-    name = member $ &field.member
-    | name.chars!.next!.is_some_and (c -> c.is_ascii_digit!) =
-      return Err $ String.from "a tuple struct built with braces has no lifted form yet"
-    shown = argument $ &field.expr
-    out.push_str (&format " {name}: {shown}")
+    part = record_field field
+    out.push_str (&part)
   | &s.rest is Some base =
     shown = argument base
     out.push_str (&format " ...{shown}")
   Ok out
+
+record_field : &syn.FieldValue -> Result String String
+record_field field =
+  name = member $ &field.member
+  | name.chars!.next!.is_some_and (c -> c.is_ascii_digit!) = Err $ String.from "a tuple struct built with braces has no lifted form yet"
+  | _                                                      =
+    shown = argument $ &field.expr
+    Ok $ format " {name}: {shown}"
 
 closure : &syn.ExprClosure -> Result String String
 closure c =
@@ -246,13 +251,18 @@ closure c =
       it = c.inputs.iter!
       loop
         Some one = it.next! else break
-        | one is Pat.Type _ =
-          return Err $ String.from "a closure parameter with a written type has no lifted form yet"
-        shown = lift_pat one
-        params.push (crate.ty.atom $ &shown)
+        shown = closure_param one
+        params.push shown
       body = lift_expr $ &c.body
       | params.is_empty! = Ok $ format "-> {body}"
       | _                = Ok $ format "{(params.join " ")} -> {body}"
+
+closure_param : &syn.Pat -> Result String String
+closure_param one =
+  | one is Pat.Type _ = Err $ String.from "a closure parameter with a written type has no lifted form yet"
+  | _                 =
+    shown = lift_pat one
+    Ok $ crate.ty.atom $ &shown
 
 pub lift_macro : &syn.Macro -> Result String String
 lift_macro mac =

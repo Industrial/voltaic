@@ -61,80 +61,71 @@ Agreement.new = Agreement checked: 0 agreed: 0 differed: Vec.new!
 ```voltaic
 pub(crate) parse_sig_args : &[String] -> Result SigArgs String
 parse_sig_args args =
-  inputs  = Vec.new!
-  why     = None
-  verify  = false
-  emit    = false
-  check   = false
-  require = false
-  against = None
-  json    = false
-  deny    = Vec.new!
-  index   = 0
-  loop
-    | not (index < args.len!) =
-      break
-    arg = &args[index]
-    | arg == "--json"               =
-      json = true
-      index += 1
-      ()
-    | arg == "--deny"               =
-      | index + 1 >= args.len! =
-        return Err $ "error: `--deny` needs the effects to refuse, such as `io` or `io,panic`".to_string!
-      it = args[index + 1].split ','
-      loop
-        Some named = it.next! else break
-        effect = named.trim!
-        | not DENIABLE.contains (&effect) =
-          return Err $ format "error: `{effect}` is not an effect; `--deny` takes {(.join ", " DENIABLE)}"
-
-        | not deny.contains (&effect.to_string!) = deny.push effect.to_string!
-      index += 2
-      ()
-    | arg == "--require-signatures" =
-      require = true
-      index += 1
-    | arg == "--emit"               =
-      emit = true
-      index += 1
-    | arg == "--check"              =
-      check = true
-      index += 1
-    | arg == "--semver"             =
-      | index + 1 >= args.len! =
-        return Err $ "error: `--semver` needs the sidecar to compare against".to_string!
-      against = Some $ PathBuf.from $ &args[index + 1]
-      index += 2
-    | arg == "--verify"             =
-      verify = true
-      index += 1
-    | arg == "--why"                =
-      | index + 1 >= args.len! =
-        return Err $ "error: `--why` needs the name of a definition".to_string!
-      why = Some $ args[index + 1].clone!
-      index += 2
-    | _                             =
-      | arg.starts_with '-' =
-        help = usage!
-        return Err $ format "error: unknown flag `{arg}`\n\n{help}"
-      inputs.push (PathBuf.from arg)
-      index += 1
-  | json and (why.is_some! or verify or emit or require or against.is_some!)                       = Err $ "error: `--json` lists the judgements only, and does not combine with `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
-  | not deny.is_empty! and (json or why.is_some! or verify or emit or require or against.is_some!) = Err $ "error: `--deny` is a gate of its own, and does not combine with `--json`, `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
-  | inputs.is_empty!                                                                               =
+  parsed = SigArgs
+    inputs: Vec.new!
+    why: None
+    verify: false
+    emit: false
+    check: false
+    require: false
+    against: None
+    json: false
+    deny: Vec.new!
+  (sig_args_from args $ &mut parsed)?
+  modes = parsed.why.is_some! or parsed.verify or parsed.emit or parsed.require or parsed.against.is_some!
+  | parsed.json and modes                                = Err $ "error: `--json` lists the judgements only, and does not combine with `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
+  | not parsed.deny.is_empty! and (parsed.json or modes) = Err $ "error: `--deny` is a gate of its own, and does not combine with `--json`, `--why`, `--verify`, `--emit`, `--semver` or `--require-signatures`".to_string!
+  | parsed.inputs.is_empty!                              =
     help = usage!
     Err $ format "error: sig needs at least one .vlt\n\n{help}"
-  | _                                                                                              = Ok (SigArgs
-    inputs: inputs
-    why: why
-    verify: verify
-    emit: emit
-    check: check
-    require: require
-    against: against
-    json: json
-    deny: deny)
+  | _                                                    = Ok parsed
+
+sig_args_from : &[String] -> &mut SigArgs -> Result () String
+sig_args_from args parsed =
+  | args is [arg, rest @ ..] =
+    | arg == "--json"               =
+      parsed.json = true
+      sig_args_from rest parsed
+    | arg == "--deny"               =
+      | rest is [effects, after @ ..] =
+        | ((effects.split ',').map (named -> named.trim!)).find (effect -> not DENIABLE.contains effect) is Some effect = Err $ format "error: `{effect}` is not an effect; `--deny` takes {(.join ", " DENIABLE)}"
+        | _                                                                                                             =
+          it = effects.split ','
+          loop
+            Some named = it.next! else break
+            effect = named.trim!
+            | not parsed.deny.contains (&effect.to_string!) = parsed.deny.push effect.to_string!
+          sig_args_from after parsed
+      | _                             = Err $ "error: `--deny` needs the effects to refuse, such as `io` or `io,panic`".to_string!
+    | arg == "--require-signatures" =
+      parsed.require = true
+      sig_args_from rest parsed
+    | arg == "--emit"               =
+      parsed.emit = true
+      sig_args_from rest parsed
+    | arg == "--check"              =
+      parsed.check = true
+      sig_args_from rest parsed
+    | arg == "--semver"             =
+      | rest is [sidecar, after @ ..] =
+        parsed.against = Some $ PathBuf.from sidecar
+        sig_args_from after parsed
+      | _                             = Err $ "error: `--semver` needs the sidecar to compare against".to_string!
+    | arg == "--verify"             =
+      parsed.verify = true
+      sig_args_from rest parsed
+    | arg == "--why"                =
+      | rest is [name, after @ ..] =
+        parsed.why = Some $ name.clone!
+        sig_args_from after parsed
+      | _                          = Err $ "error: `--why` needs the name of a definition".to_string!
+    | arg.starts_with '-'           =
+      help = usage!
+      Err $ format "error: unknown flag `{arg}`\n\n{help}"
+    | _                             =
+      parsed.inputs.push (PathBuf.from arg)
+      sig_args_from rest parsed
+  | _                        = Ok ()
 ```
 
 `sig_command` runs the chosen mode over its inputs.
@@ -179,7 +170,7 @@ sig_command args =
         | stale == 0 = Ok ()
         | _          = Err $ format "error: {stale} interface file(s) disagree with their source; run `voltaic sig --emit` on each source"
       | parsed.verify             =
-        mut total = Agreement.new!
+        total = Agreement.new!
         it = parsed.inputs.iter!
         loop
           Some input = it.next! else break
@@ -484,31 +475,30 @@ report input why =
       Some line = unread.next! else break
       print "note: {line}"
 
-    | why is Some name =
-      | found.find name is Some definition =
+    | why is Some name and (found.find name).is_none! = Err $ format "error: {shown} has no definition called `{name}`"
+    | _                                               =
+      | why is Some name and found.find name is Some definition =
         print "---"
         print "why {definition.name} : {(open.judgement definition (&outcome))}"
         mut it = (touching definition $ &found.store).into_iter!
         loop
           Some at = it.next! else break
           std.print "{(voltaic_lattice.rendered at (&found.store) (&source))}"
-      | _                                  =
-        return Err $ format "error: {shown} has no definition called `{name}`"
 
-    | blanks > 0 = eprintln "note: `_` marks {blanks} position(s) Lattice left undecided, where an obligation was not discharged; it is not an inferred type"
+      | blanks > 0 = eprintln "note: `_` marks {blanks} position(s) Lattice left undecided, where an obligation was not discharged; it is not an inferred type"
 
-    conflicting = outcome.contradictions (&found.store)
-    it = conflicting.iter!
-    loop
-      Some failure = it.next! else break
-      held = (found.store.at failure.at).unwrap!
-      eprintln "error: {shown}: {(voltaic_lattice.contradicted (&held.obligation) (&failure.mismatch))}"
-      | why.is_none! = eprint "{(voltaic_lattice.rendered failure.at (&found.store) (&source))}"
-    undischarged = outcome.failures.len! - conflicting.len!
-    | undischarged > 0 = eprintln "note: {undischarged} obligation(s) Lattice could not discharge; none is a conflict it can show to be {shown}'s own, so each is a gap in Lattice or a question for rustc"
+      conflicting = outcome.contradictions (&found.store)
+      each = conflicting.iter!
+      loop
+        Some failure = each.next! else break
+        held = (found.store.at failure.at).unwrap!
+        eprintln "error: {shown}: {(voltaic_lattice.contradicted (&held.obligation) (&failure.mismatch))}"
+        | why.is_none! = eprint "{(voltaic_lattice.rendered failure.at (&found.store) (&source))}"
+      undischarged = outcome.failures.len! - conflicting.len!
+      | undischarged > 0 = eprintln "note: {undischarged} obligation(s) Lattice could not discharge; none is a conflict it can show to be {shown}'s own, so each is a gap in Lattice or a question for rustc"
 
-    | conflicting.is_empty! = Ok ()
-    | _                     = Err $ format "error: {shown}: {(.len conflicting)} contradiction(s)"
+      | conflicting.is_empty! = Ok ()
+      | _                     = Err $ format "error: {shown}: {(.len conflicting)} contradiction(s)"
 ```
 
 `listing` and `listed_one` write the `--json` document: per file, each definition's
@@ -519,7 +509,7 @@ members it publishes. `member_value`, `judgement`, `refinement`, `parameter_mode
 ```voltaic
 listing : &[PathBuf] -> Result () String
 listing inputs =
-  mut files      = Vec.new!
+  files          = Vec.new!
   contradictions = 0
   it = inputs.iter!
   loop

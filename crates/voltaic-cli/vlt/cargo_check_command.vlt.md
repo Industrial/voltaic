@@ -62,27 +62,27 @@ cargo_check_command args =
 
   | parsed.json =
     crate.diagnostics_json.show $ &crate.diagnostics_json.document_with (&diagnostics) "other" loose
-    | out.status.success! = return Ok ()
-    std.process.exit $ out.status.code!.unwrap_or 1
-
-  | not diagnostics.is_empty! =
-    rendered = voltaic_diag.render (&diagnostics) parsed.plain
-    eprintln "{rendered}"
-  it = (&loose).into_iter!
-  loop
-    Some text = it.next! else break
-    eprint "{text}"
-
-  stderr = String.from_utf8_lossy $ &out.stderr
-  | diagnostics.is_empty! and loose.is_empty! = eprint "{stderr}"
-  | _                                         =
-    mut it = stderr.lines!
+    | out.status.success! = Ok ()
+    | _                   = std.process.exit $ out.status.code!.unwrap_or 1
+  | _           =
+    | not diagnostics.is_empty! =
+      rendered = voltaic_diag.render (&diagnostics) parsed.plain
+      eprintln "{rendered}"
+    each = (&loose).into_iter!
     loop
-      Some line = it.next! else break
-      | not line.starts_with ' ' = eprintln "{line}"
+      Some text = each.next! else break
+      eprint "{text}"
 
-  | out.status.success! = Ok ()
-  | _                   = std.process.exit $ out.status.code!.unwrap_or 1
+    stderr = String.from_utf8_lossy $ &out.stderr
+    | diagnostics.is_empty! and loose.is_empty! = eprint "{stderr}"
+    | _                                         =
+      mut it = stderr.lines!
+      loop
+        Some line = it.next! else break
+        | not line.starts_with ' ' = eprintln "{line}"
+
+    | out.status.success! = Ok ()
+    | _                   = std.process.exit $ out.status.code!.unwrap_or 1
 ```
 
 `compiler_message` reads one line of cargo's output. Only an error or warning from the
@@ -143,10 +143,10 @@ compiler_message line here =
             source: source)
       | _                    =
         said = (text_at message "message").unwrap_or_default!
-        | said.starts_with "aborting due to" or said.ends_with "emitted" =
-          return None
-        rendered = (text_at message "rendered").unwrap_or_else (-> format "{level}: {said}\n")
-        Some $ Reported.Loose rendered
+        | said.starts_with "aborting due to" or said.ends_with "emitted" = None
+        | _                                                              =
+          rendered = (text_at message "rendered").unwrap_or_else (-> format "{level}: {said}\n")
+          Some $ Reported.Loose rendered
 ```
 
 The helpers read fields of cargo's JSON: a string, a number, whether a span is primary,
@@ -178,16 +178,9 @@ or under the current directory, and `shown` prints a path relative to it.
 pub(crate) resolve_rust : &str -> Option (&Path) -> &Path -> PathBuf
 resolve_rust file manifest here =
   named = Path.new file
-  | named.is_absolute! = named.to_path_buf!
-  | _                  =
-    | manifest is Some at =
-      it = at.ancestors!.into_iter!
-      loop
-        Some dir = it.next! else break
-        candidate = dir.join named
-        | candidate.is_file! =
-          return candidate
-    here.join named
+  | named.is_absolute!                                                                                                           = named.to_path_buf!
+  | manifest is Some at and (at.ancestors!.map (dir -> dir.join named)).find (candidate -> candidate.is_file!) is Some candidate = candidate
+  | _                                                                                                                            = here.join named
 
 mapped : &RustcMessage -> &Path -> &Path -> Option Diagnostic
 mapped message generated here =
@@ -200,15 +193,11 @@ mapped message generated here =
 pub(crate) source_of : &str -> &Path -> &Path -> Option PathBuf
 source_of recorded generated here =
   named = Path.new recorded
-  it = generated.ancestors!.skip 1
-  loop
-    Some dir = it.next! else break
-    candidate = dir.join named
-    | candidate.is_file! =
-      return Some candidate
-  candidate = here.join named
-  | candidate.is_file! = Some candidate
-  | _                  = None
+  | ((generated.ancestors!.skip 1).map (dir -> dir.join named)).find (candidate -> candidate.is_file!) is Some candidate = Some candidate
+  | _                                                                                                                    =
+    candidate = here.join named
+    | candidate.is_file! = Some candidate
+    | _                  = None
 
 shown : &Path -> &Path -> String
 shown path here =

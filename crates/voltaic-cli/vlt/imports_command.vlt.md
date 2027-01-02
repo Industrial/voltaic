@@ -54,8 +54,8 @@ thinned path source =
       nth += 1
       ()
     | _                 =
-      mut left = parts.1.clone!
-      mut j    = 0
+      left = parts.1.clone!
+      j    = 0
       loop
         | j >= left.len!                                                                         =
           break
@@ -90,25 +90,23 @@ tried path before trial =
 ```
 
 `spelled_in_opaque_text` is true when a name appears where the gate cannot see a use:
-inside a `rust """` block or on a line with a macro call. `first_upper` picks the type
+inside a `rust """` block or on a line with a macro call; `spelled_on` reads one line,
+carrying whether it is inside such a block. `first_upper` picks the type
 and constructor names that are candidates.
 
 ```voltaic
 spelled_in_opaque_text : &str -> &str -> bool
-spelled_in_opaque_text text name =
-  inside = false
-  it = text.lines!
-  loop
-    Some line = it.next! else break
-    | line.trim!.starts_with "rust \"\"\""                                                                                                                                   =
-      inside = true
-      ()
-    | inside and line.trim! == "\"\"\""                                                                                                                                      =
-      inside = false
-      ()
-    | (inside or line.contains "!(" or line.contains "!{{" or line.contains "![") and (line.split ((c : char) -> not (c.is_alphanumeric! or c == '_'))).any (w -> w == name) =
-      return true
-  false
+spelled_in_opaque_text text name = (text.lines!.scan false (inside line -> Some $ spelled_on line name inside)).any (hit -> hit)
+
+spelled_on : &str -> &str -> &mut bool -> bool
+spelled_on line name inside =
+  | line.trim!.starts_with "rust \"\"\"" =
+    *inside = true
+    false
+  | *inside and line.trim! == "\"\"\""   =
+    *inside = false
+    false
+  | _                                    = (*inside or line.contains "!(" or line.contains "!{{" or line.contains "![") and (line.split ((c : char) -> not (c.is_alphanumeric! or c == '_'))).any (w -> w == name)
 
 first_upper : &str -> bool
 first_upper word = word.chars!.next!.is_some_and (c -> c.is_ascii_uppercase!)

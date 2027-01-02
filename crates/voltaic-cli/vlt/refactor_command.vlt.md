@@ -21,7 +21,7 @@ import crate.run.usage
 ```
 
 `RefactorArgs` is the parsed command line: the refactoring, its words, and the two flags.
-`parse_refactor_args` reads it.
+`parse_refactor_args` reads it, one argument at a time through `refactor_flag`.
 
 ```voltaic
 @derive Debug Clone PartialEq Eq
@@ -33,28 +33,33 @@ pub(crate) data RefactorArgs
 
 pub(crate) parse_refactor_args : &[String] -> Result RefactorArgs String
 parse_refactor_args args =
-  words   = Vec.new!
-  dry_run = false
-  json    = false
-  it = args.iter!
-  loop
-    Some arg = it.next! else break
-    | arg == "--dry-run"  =
-      dry_run = true
-    | arg == "--json"     =
-      json = true
-    | arg.starts_with '-' =
-      help = usage!
-      return Err $ format "error: unknown flag `{arg}`\n\n{help}"
-    | _                   = words.push arg.clone!
-  | words.is_empty! = Err $ "error: refactor needs a refactoring: `rename <path>:<line>:<column> <new>`, `move <crate::module::name> <file>` or `reorder <file> <name>...`".to_string!
-  | _               =
-    kind = words.remove 0
+  parsed = RefactorArgs kind: String.new! words: Vec.new! dry_run: false json: false
+  read   = ~(args.iter!.try_for_each (arg -> refactor_flag (&mut parsed) arg))
+  | read is Err message    = Err message
+  | parsed.words.is_empty! = Err $ "error: refactor needs a refactoring: `rename <path>:<line>:<column> <new>`, `move <crate::module::name> <file>` or `reorder <file> <name>...`".to_string!
+  | _                      =
+    kind  = parsed.words.remove 0
+    words = parsed.words
     | kind == "rename" and words.len! != 2                      = Err $ "error: `refactor rename` takes `<path>:<line>:<column>` or `<crate::module::name>`, and the new name".to_string!
     | kind == "move" and words.len! != 2                        = Err $ "error: `refactor move` takes `<crate::module::name>` and the file to move it to".to_string!
     | kind == "reorder" and words.len! < 2                      = Err $ "error: `refactor reorder` takes a file and the definitions in their new order".to_string!
     | kind != "rename" and kind != "reorder" and kind != "move" = Err $ format "error: `{kind}` is not a refactoring; `voltaic refactor` makes `rename`, `move` and `reorder` (doc 143 §4.1)"
-    | _                                                         = Ok (RefactorArgs kind: kind words: words dry_run: dry_run json: json)
+    | _                                                         = Ok (RefactorArgs kind: kind words: words dry_run: parsed.dry_run json: parsed.json)
+
+refactor_flag : &mut RefactorArgs -> &str -> Result () String
+refactor_flag parsed arg =
+  | arg == "--dry-run"  =
+    parsed.dry_run = true
+    Ok ()
+  | arg == "--json"     =
+    parsed.json = true
+    Ok ()
+  | arg.starts_with '-' =
+    help = usage!
+    Err $ format "error: unknown flag `{arg}`\n\n{help}"
+  | _                   =
+    parsed.words.push arg.to_string!
+    Ok ()
 
 test "refactor reads a rename"
   args   = vec "rename".to_string! "a.vlt:3:5".to_string! "total".to_string! "--dry-run".to_string!
@@ -110,12 +115,13 @@ refactor_command args =
     | made is Ok outcome =
       edits       = outcome.0
       certificate = outcome.1
-      | not parsed.dry_run = written $ edits.as_slice!
-      | parsed.json        =
+      | parsed.json and parsed.dry_run =
         show $ &document (&parsed.kind) edits.as_slice! (&certificate) (not parsed.dry_run)
-        return Ok ()
-      printed (&parsed.kind) edits.as_slice! (&certificate) $ not parsed.dry_run
-      Ok ()
+        Ok ()
+      | _                              =
+        | not parsed.dry_run = written $ edits.as_slice!
+        printed (&parsed.kind) edits.as_slice! (&certificate) $ not parsed.dry_run
+        Ok ()
     | _                  = Err $ String.new!
 
 written : &[Edit] -> Result () String
@@ -172,19 +178,20 @@ renamed place wanted =
       | renaming.defined = "private"
       | _                = "local"
     certificate = certified edits.as_slice! (&old) wanted
-    | kind == "local" and not certificate.moved.is_empty! =
-      return Err $ refused $ &format "renaming a local moved the hash of {(.join ", " (.as_slice certificate.moved))}"
-    | published                                           =
-      certificate.removed = vec $ old.clone!
-      certificate.added = vec $ wanted.to_string!
-      certificate.semver = "major"
-    Ok (edits, certificate)
+    | kind == "local" and not certificate.moved.is_empty! = Err $ refused $ &format "renaming a local moved the hash of {(.join ", " (.as_slice certificate.moved))}"
+    | _                                                   =
+      | published =
+        certificate.removed = vec $ old.clone!
+        certificate.added = vec $ wanted.to_string!
+        certificate.semver = "major"
+      Ok (edits, certificate)
   | _                                                          = Err $ format "error: {shown} has no line {located_at.1}, column {located_at.2}"
 ```
 
 `certified` builds each edited file on both sides with `gate_alpha`, the migrator's
 renaming gate, and hashes both sides, with an empty substitution for a refactoring that
-renames nothing.
+renames nothing. `tallied` does it for one file, counting the hashes that held and naming
+the ones that moved.
 
 ```voltaic
 certified : &[Edit] -> &str -> &str -> Result Certificate String
@@ -192,43 +199,43 @@ certified edits old wanted =
   renames : Vec (String, String) =
     | old.is_empty! = Vec.new!
     | _             = vec (old.to_string!, wanted.to_string!)
-  unchanged          = 0
-  moved : Vec String = Vec.new!
-  it = edits.iter!
-  loop
-    Some edit = it.next! else break
-    before = voltaic_driver.voltaic_text (&edit.path) edit.before.clone!
-    after  = voltaic_driver.voltaic_text (&edit.path) edit.after.clone!
-    gate   = voltaic_driver.gate_alpha renames.as_slice! (&edit.path) (&before) $ &after
-    | not gate.passed! =
-      return Err $ refused $ &format "{(.display edit.path)}: {(gate.explain!)}"
+  each : Result (Vec (usize, Vec String)) String = (edits.iter!.map (edit -> tallied edit renames.as_slice!)).collect!
+  | each is Err message = Err message
+  | each is Ok counts   =
+    unchanged : usize  = (counts.iter!.map (c -> c.0)).sum!
+    moved : Vec String = (counts.into_iter!.flat_map (c -> c.1)).collect!
+    substitution =
+      | renames.is_empty! = None
+      | _                 = Some (wanted.to_string!, old.to_string!)
+    identity =
+      | renames.is_empty! = "identical"
+      | _                 = "identical-up-to"
+    Ok (Certificate
+      identity: identity
+      substitution: substitution
+      unchanged: unchanged
+      moved: moved
+      removed: Vec.new!
+      added: Vec.new!
+      semver: "none")
+
+tallied : &Edit -> &[(String, String)] -> Result (usize, Vec String) String
+tallied edit renames =
+  before = voltaic_driver.voltaic_text (&edit.path) edit.before.clone!
+  after  = voltaic_driver.voltaic_text (&edit.path) edit.after.clone!
+  gate   = voltaic_driver.gate_alpha renames (&edit.path) (&before) $ &after
+  | not gate.passed! = Err $ refused $ &format "{(.display edit.path)}: {(gate.explain!)}"
+  | _                =
     was = (voltaic_driver.hash_source (&edit.path) $ &before).map_err (e -> format "error: {e}")
     now = (voltaic_driver.hash_source (&edit.path) $ &after).map_err (e -> format "error: {e}")
-    each = was.iter!
-    loop
-      Some one = each.next! else break
-      | now.iter!.any (n -> n.hash == one.hash) =
-        unchanged += 1
-      | _                                       = moved.push one.name.clone!
-  substitution =
-    | renames.is_empty! = None
-    | _                 = Some (wanted.to_string!, old.to_string!)
-  identity =
-    | renames.is_empty! = "identical"
-    | _                 = "identical-up-to"
-  Ok (Certificate
-    identity: identity
-    substitution: substitution
-    unchanged: unchanged
-    moved: moved
-    removed: Vec.new!
-    added: Vec.new!
-    semver: "none")
+    kept = (was.iter!.filter (one -> now.iter!.any (n -> n.hash == one.hash))).count!
+    gone : Vec String = ((was.iter!.filter (one -> not now.iter!.any (n -> n.hash == one.hash))).map (one -> one.name.clone!)).collect!
+    Ok (kept, gone)
 ```
 
 `place_of` reads either form of a name's place; for a module path it finds the name's first
 whole-word occurrence in its definition, which is where the definition names it, and
-`word_at` finds that occurrence. `position_of` splits `<path>:<line>:<column>`, both numbers from 1. `offset_at` turns a
+`word_at` finds that occurrence, asking `whole_word` of each. `position_of` splits `<path>:<line>:<column>`, both numbers from 1. `offset_at` turns a
 line and a column in characters into a byte offset of the text, and `raw_offset` carries an
 offset in a page's translated text back to the page, which keeps every code line where it
 is ([doc 110 §2](<../../../docs/110 - 112 - Literate Source Files.md#2-the-translation>)).
@@ -257,16 +264,14 @@ place_of place =
     | _                                                        = Err $ format "error: {shown} has no definition named `{located.name}`"
 
 word_at : &str -> &str -> Option usize
-word_at text name =
+word_at text name = ((text.match_indices name).find (pair -> whole_word text pair.0 name.len!)).map (pair -> pair.0)
+
+whole_word : &str -> usize -> usize -> bool
+whole_word text at len =
   bytes = text.as_bytes!
   word  = (b : u8) -> b.is_ascii_alphanumeric! or b == b'_'
-  each = text.match_indices name
-  loop
-    Some pair = each.next! else break
-    end = pair.0 + name.len!
-    | (pair.0 == 0 or not word bytes[pair.0 - 1]) and (end >= bytes.len! or not word bytes[end]) =
-      return Some pair.0
-  None
+  end   = at + len
+  (at == 0 or not word bytes[at - 1]) and (end >= bytes.len! or not word bytes[end])
 
 pub(crate) position_of : &str -> Result (PathBuf, usize, usize) String
 position_of place =
@@ -292,18 +297,12 @@ offset_at text line column =
     at    = ((text.get (start..text.len!)).and_then (rest -> rest.find '\n'))?
     start = start + at + 1
     row += 1
-  rest  = (text.get (start..text.len!)).unwrap_or ""
-  taken = 0
-  chars = rest.char_indices!
-  loop
-    Some pair = chars.next! else break
-    | taken + 1 == column =
-      return Some $ start + pair.0
-    | pair.1 == '\n'      =
-      return None
-    taken += 1
-  | taken + 1 == column = Some $ start + rest.len!
-  | _                   = None
+  rest = (text.get (start..text.len!)).unwrap_or ""
+  | rest.char_indices!.enumerate!.find (e -> e.0 + 1 == column or e.1.1 == '\n') is Some hit =
+    | hit.0 + 1 == column = Some $ start + hit.1.0
+    | _                   = None
+  | rest.chars!.count! + 1 == column                                                         = Some $ start + rest.len!
+  | _                                                                                        = None
 
 pub(crate) raw_offset : &str -> &str -> usize -> usize
 raw_offset raw text at =
@@ -397,16 +396,7 @@ imports_from line stem name =
   | _                                                                           = (trimmed.contains (&format "{stem}::") or trimmed.contains (&format "{stem}.")) and word_in trimmed name
 
 word_in : &str -> &str -> bool
-word_in text name =
-  bytes = text.as_bytes!
-  word  = (b : u8) -> b.is_ascii_alphanumeric! or b == b'_'
-  each = text.match_indices name
-  loop
-    Some pair = each.next! else break
-    end = pair.0 + name.len!
-    | (pair.0 == 0 or not word bytes[pair.0 - 1]) and (end >= bytes.len! or not word bytes[end]) =
-      return true
-  false
+word_in text name = (text.match_indices name).any (pair -> whole_word text pair.0 name.len!)
 
 test "an import names a module and a name"
   assert $ imports_from "import crate::published::total" "published" "total"
@@ -455,34 +445,23 @@ on_import_line text at =
 
 `reordered` is `refactor reorder`: the named definitions trade places, each taking the
 place the next name's held, in the order given, and the rest of the file stays where it
-is. In a plain `.vlt` a definition carries the comment lines directly above it. The
-certificate is that every definition keeps its hash and that the Rust holds the same items,
-which is the migrator's `item_set` gate.
+is. `slotted` finds each name's place and text, refusing a name with no definition or
+named twice. In a plain `.vlt` a definition carries the comment lines directly above it,
+which `carried` walks back over. The certificate is that every
+definition keeps its hash and that the Rust holds the same items, which is the migrator's
+`item_set` gate.
 
 ```voltaic
 reordered : &str -> &[String] -> Result (Vec Edit, Certificate) String
 reordered file names =
-  path = PathBuf.from file
-  shown = path.display!.to_string!
-  raw = (std.fs.read_to_string $ &path).map_err (e -> format "error: cannot read {shown}: {e}")
-  text = voltaic_driver.voltaic_text (&path) raw.clone!
-  spans = (voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}")
-  slots : Vec (usize, usize) = Vec.new!
-  pieces : Vec String = Vec.new!
-  it = names.iter!
-  loop
-    Some name = it.next! else break
-    held : Vec (&(String, voltaic_ast.Span)) = (spans.iter!.filter (s -> &s.0 == name)).collect!
-    | held.len! != 1 =
-      return Err $ format "error: {shown} has no definition named `{name}`"
-    span  = held[0].1
-    start = carried (&raw) (voltaic_driver.is_literate $ &path) $ raw_offset (&raw) (&text) span.0
-    end   = raw_offset (&raw) (&text) span.1
-    | slots.contains (&(start, end)) =
-      return Err $ format "error: `{name}` is named twice"
-    slots.push (start, end)
-    piece = (raw.get (start..end)).unwrap_or ""
-    pieces.push piece.to_string!
+  path        = PathBuf.from file
+  shown       = path.display!.to_string!
+  raw         = (std.fs.read_to_string $ &path).map_err (e -> format "error: cannot read {shown}: {e}")
+  text        = voltaic_driver.voltaic_text (&path) raw.clone!
+  spans       = (voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}")
+  placed      = slotted (&path) (&raw) (&text) spans.as_slice! names Vec.new! Vec.new!
+  slots       = placed.0
+  pieces      = placed.1
   mut ordered = slots.clone!
   ordered.sort!
   after = raw.clone!
@@ -516,19 +495,33 @@ reordered file names =
         semver: "none"
       Ok (vec edit, certificate)
 
+type Placed = (Vec (usize, usize), Vec String)
+
+slotted : &Path -> &str -> &str -> &[(String, voltaic_ast.Span)] -> &[String] -> Vec (usize, usize) -> Vec String -> Result Placed String
+slotted path raw text spans names slots pieces =
+  | names.split_first! is Some parts =
+    name = parts.0
+    shown = path.display!.to_string!
+    held : Vec (&(String, voltaic_ast.Span)) = (spans.iter!.filter (s -> &s.0 == name)).collect!
+    | held.len! != 1 = Err $ format "error: {shown} has no definition named `{name}`"
+    | _              =
+      span  = held[0].1
+      start = carried raw (voltaic_driver.is_literate path) $ raw_offset raw text span.0
+      end   = raw_offset raw text span.1
+      | slots.contains (&(start, end)) = Err $ format "error: `{name}` is named twice"
+      | _                              =
+        piece = (raw.get (start..end)).unwrap_or ""
+        ~(slotted path raw text spans parts.1 ([slots, vec (start, end)].concat!) ([pieces, vec $ piece.to_string!].concat!))
+  | _                                = Ok (slots, pieces)
+
 pub(crate) carried : &str -> bool -> usize -> usize
 carried raw literate start =
+  at = (((raw.get (0..start)).unwrap_or "").rfind '\n').map_or 0 (n -> n + 1)
   | literate = start
+  | at == 0  = at
   | _        =
-    at = (((raw.get (0..start)).unwrap_or "").rfind '\n').map_or 0 (n -> n + 1)
-    loop
-      | at == 0 =
-        return at
-      previous = (((raw.get (0..at - 1)).unwrap_or "").rfind '\n').map_or 0 (n -> n + 1)
-      line     = (raw.get (previous..at - 1)).unwrap_or ""
-      | not line.trim_start!.starts_with "--" =
-        return at
-      at = previous
+    above : usize = (((((raw.get (0..at - 1)).unwrap_or "").split '\n').rev!.take_while (line -> line.trim_start!.starts_with "--")).map (line -> line.len! + 1)).sum!
+    at - above
 ```
 
 `printed` reports the refactoring: what it changed, the certificate, and what was
@@ -545,7 +538,7 @@ printed kind edits certificate wrote =
     shown            = edit.path.display!.to_string!
     was : Vec (&str) = edit.before.lines!.collect!
     now : Vec (&str) = edit.after.lines!.collect!
-    mut line         = 0
+    line             = 0
     loop
       | line >= was.len! or line >= now.len! =
         break

@@ -130,66 +130,57 @@ test "handles a name with no extension"
 ```voltaic
 pub(crate) parse_build_args : &[String] -> Result BuildArgs String
 parse_build_args args =
-  input : Option PathBuf = None
-  output : Option PathBuf = None
-  plain = false
-  verifiable = false
-  refine = true
-  kani = false
-  json = false
-  bound = voltaic_driver.KANI_BOUND
-  i = 0
-  loop
-    | not (i < args.len!) =
-      break
-
-    | args[i].as_str! is "-o" or "--output"            =
-      path   = (args.get (i + 1)).ok_or_else (-> "error: -o requires a path".to_string!)
-      output = Some $ PathBuf.from path
-      i += 2
-    | args[i].as_str! is "--plain"                     =
-      plain = true
-      i += 1
-    | args[i].as_str! is "--verifiable"                =
-      verifiable = true
-      i += 1
-    | args[i].as_str! is "--no-refine"                 =
-      refine = false
-      i += 1
-    | args[i].as_str! is "--kani"                      =
-      kani = true
-      i += 1
-    | args[i].as_str! is "--json"                      =
-      json = true
-      i += 1
-    | args[i].as_str! is "--kani-bound"                =
-      asked : Option usize = ((args.get (i + 1)).and_then (n -> n.parse!.ok!)).filter (n -> *n > 0)
-      Some length = asked else return Err $ String.from "error: --kani-bound requires a length of at least 1, as in `--kani-bound 8`"
-      bound = length
-      kani  = true
-      i += 2
-    | args[i].as_str! is flag and flag.starts_with '-' =
-      help = usage!
-      return Err $ format "error: unknown flag `{flag}`\n\n{help}"
-    | args[i].as_str! is path                          =
-      | input.is_some! =
-        return Err $ format "error: unexpected second input `{path}`"
-      input = Some $ PathBuf.from path
-      i += 1
-  | input is Some resolved =
-    out = output.unwrap_or_else (-> default_output $ &resolved)
-    Ok (BuildArgs
-      input: resolved
-      output: out
-      plain: plain
-      verifiable: verifiable
-      refine: refine
-      kani: kani
-      json: json
-      bound: bound)
-  | _                      =
+  parsed = BuildArgs
+    input: PathBuf.new!
+    output: PathBuf.new!
+    plain: false
+    verifiable: false
+    refine: true
+    kani: false
+    json: false
+    bound: voltaic_driver.KANI_BOUND
+  paths = build_args_from args None None $ &mut parsed
+  | paths.0 is Some resolved =
+    out = paths.1.unwrap_or_else (-> default_output $ &resolved)
+    Ok (BuildArgs input: resolved output: out ...parsed)
+  | _                        =
     help = usage!
     Err $ format "error: no input file\n\n{help}"
+
+build_args_from : &[String] -> Option PathBuf -> Option PathBuf -> &mut BuildArgs -> Result (Option PathBuf, Option PathBuf) String
+build_args_from args input output parsed =
+  | args is [arg, rest @ ..] =
+    | arg.as_str! == "-o" or arg.as_str! == "--output" =
+      | rest is [path, after @ ..] = build_args_from after input (Some $ PathBuf.from path) parsed
+      | _                          = Err $ "error: -o requires a path".to_string!
+    | arg.as_str! == "--plain"                         =
+      parsed.plain = true
+      build_args_from rest input output parsed
+    | arg.as_str! == "--verifiable"                    =
+      parsed.verifiable = true
+      build_args_from rest input output parsed
+    | arg.as_str! == "--no-refine"                     =
+      parsed.refine = false
+      build_args_from rest input output parsed
+    | arg.as_str! == "--kani"                          =
+      parsed.kani = true
+      build_args_from rest input output parsed
+    | arg.as_str! == "--json"                          =
+      parsed.json = true
+      build_args_from rest input output parsed
+    | arg.as_str! == "--kani-bound"                    =
+      asked : Option usize = (rest.first!.and_then (n -> n.parse!.ok!)).filter (n -> *n > 0)
+      | asked is Some length and rest is [_, after @ ..] =
+        parsed.bound = length
+        parsed.kani = true
+        build_args_from after input output parsed
+      | _                                                = Err $ String.from "error: --kani-bound requires a length of at least 1, as in `--kani-bound 8`"
+    | arg.starts_with '-'                              =
+      help = usage!
+      Err $ format "error: unknown flag `{arg}`\n\n{help}"
+    | input.is_some!                                   = Err $ format "error: unexpected second input `{arg}`"
+    | _                                                = build_args_from rest (Some $ PathBuf.from arg) output parsed
+  | _                        = Ok (input, output)
 
 test "rejects an unknown flag"
   args = ["--nope".to_string!]

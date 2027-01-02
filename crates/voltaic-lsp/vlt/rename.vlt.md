@@ -116,35 +116,32 @@ used_elsewhere path name =
       loop
         Some other = sidecars.next! else break
         | other.parent! is Some dir and not dirs.iter!.any (d -> d == dir) = dirs.push dir.to_path_buf!
-      each = dirs.iter!
-      loop
-        Some dir = each.next! else break
-        | std.fs.read_dir dir is Ok entries =
-          mut files : Vec PathBuf = (entries.flatten!.map (e -> e.path!)).collect!
-          files.sort!
-          it = files.iter!
-          loop
-            Some source = it.next! else break
-            | source == &own or not voltaic_driver.is_voltaic source = ()
-            | std.fs.read_to_string source is Ok raw                 =
-              text = voltaic_driver.voltaic_text source raw
-              | imports (&text) name =
-                return Some $ source.file_name!.map_or String.new! (n -> n.to_string_lossy!.to_string!)
-      None
+      dirs.iter!.find_map (dir -> importer_in dir (&own) name)
   | _                                                  = None
+
+importer_in : &Path -> &PathBuf -> &str -> Option String
+importer_in dir own name =
+  | std.fs.read_dir dir is Ok entries =
+    files : Vec PathBuf = (entries.flatten!.map (e -> e.path!)).collect!
+    files.sort!
+    files.iter!.find_map (source -> importer source own name)
+  | _                                 = None
+
+importer : &PathBuf -> &PathBuf -> &str -> Option String
+importer source own name =
+  | source == own or not voltaic_driver.is_voltaic source = None
+  | std.fs.read_to_string source is Ok raw                =
+    text = voltaic_driver.voltaic_text source raw
+    | imports (&text) name = Some $ source.file_name!.map_or String.new! (n -> n.to_string_lossy!.to_string!)
+    | _                    = None
+  | _                                                     = None
 ```
 
 `imports` is true when a line is an `import` naming the name, or a path ending in it.
 
 ```voltaic
 imports : &str -> &str -> bool
-imports text name =
-  lines = text.lines!
-  loop
-    Some line = lines.next! else break
-    | line.trim_start!.starts_with "import " and mentions line name or (mentioned_at line name).iter!.any (at -> line[0..*at].ends_with "::") =
-      return true
-  false
+imports text name = text.lines!.any (line -> line.trim_start!.starts_with "import " and mentions line name or (mentioned_at line name).iter!.any (at -> line[0..*at].ends_with "::"))
 ```
 
 `unfollowed` lexes the document and collects the places Lattice does not see: the name
@@ -301,9 +298,9 @@ rename source uri at wanted =
   | uses_at source uri at is Some found =
     | refusal (&found) wanted is Some held = Err $ refused held.0 $ &held.1
     | _                                    =
-      renaming             = renaming_of found
+      renaming = renaming_of found
       edits : Vec TextEdit = (renaming.spans.into_iter!.map (s -> TextEdit range: (range_of source s) new_text: wanted.to_string!)).collect!
-      mut changes          = HashMap.new!
+      changes = HashMap.new!
       changes.insert uri.clone! edits
       Ok $ WorkspaceEdit.new changes
   | _                                   = Err $ "there is no name to rename here".to_string!

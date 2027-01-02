@@ -99,12 +99,9 @@ pub(crate) data Command
 
   pub(crate) matches : &str -> bool
   matches arg =
-    | name == "--help" =
-      return arg == "--help" or arg == "-h" or arg == "help"
-
-    | name == "--version" =
-      return arg == "--version" or arg == "-V"
-    arg == name
+    | name == "--help"    = arg == "--help" or arg == "-h" or arg == "help"
+    | name == "--version" = arg == "--version" or arg == "-V"
+    | _                        = arg == name
 
   pub(crate) not_yet : Option String
   not_yet =

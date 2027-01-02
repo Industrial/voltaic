@@ -54,36 +54,23 @@ bounds_on generics name =
 
 pub(crate) closure_of : &[GenericBound] -> Option (&GenericArgs)
 closure_of bounds =
-  found = None
-  it = bounds.iter!
-  loop
-    Some bound = it.next! else break
-    | bound is GenericBound.TraitBound { trait_, .. } =
-      | not CLOSURES.contains (&(trait_.path.rsplit "::").next!.unwrap_or "") = ()
-      | _                                                                     =
-        | found.is_some! =
-          return None
-        found = trait_.args.as_deref!
-        ()
-  found
+  called : Vec (Option (&GenericArgs)) = (bounds.iter!.filter_map (bound ->
+    | bound is GenericBound.TraitBound { trait_, .. } and CLOSURES.contains (&(trait_.path.rsplit "::").next!.unwrap_or "") = Some trait_.args.as_deref!
+    | _                                                                                                                     = None)).collect!
+  | called.split_last! is Some (last, before) and not before.iter!.any (args -> args.is_some!) = *last
+  | _                                                                                          = None
 
 pub(crate) arrow_text : &Crate -> &GenericArgs -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 arrow_text krate called variables own reached crate_name family =
-  GenericArgs.Parenthesized {
-    inputs,
-    output,
-  } = called else return None
-  | output is Some returned =
-    | inputs.is_empty! = None
-    | _                =
-      parts : Vec String = Vec.new!
-      it = inputs.iter!
-      loop
-        Some one = it.next! else break
-        parts.push (map_type krate one variables own reached crate_name family)
-      parts.push (map_type krate returned variables own reached crate_name family)
-      Some $ format "({(.join " -> " parts)})"
-  | _                       = None
+  | called is GenericArgs.Parenthesized { inputs, output } and output is Some returned and not inputs.is_empty! =
+    parts : Vec String = Vec.new!
+    it = inputs.iter!
+    loop
+      Some one = it.next! else break
+      parts.push (map_type krate one variables own reached crate_name family)
+    parts.push (map_type krate returned variables own reached crate_name family)
+    Some $ format "({(.join " -> " parts)})"
+  | _                                                                                                           = None
 ```
 
 `is_from` recognises `From`, and `converted_from` writes the type a `From` impl converts
@@ -97,14 +84,8 @@ is_from krate named = (krate.paths.get (&named.id)).is_some_and (s -> s.path.joi
 
 pub(crate) converted_from : &Crate -> &rustdoc_types.Path -> &[(Id, String)] -> &str -> &[(String, String)] -> String
 converted_from krate named reached crate_name family =
-  | &named.args is Some written =
-    GenericArgs.AngleBracketed {
-      args,
-      ..
-    } = written.as_ref! else return "*".to_string!
-    | args.len! == 1 and &args[0] is GenericArg.Type source and map_type krate source (&[]) (&Own.default!) reached crate_name family is Some shown = shown
-    | _                                                                                                                                             = "*".to_string!
-  | _                           = "*".to_string!
+  | &named.args is Some written and written.as_ref! is GenericArgs.AngleBracketed { args, .. } and args.len! == 1 and &args[0] is GenericArg.Type source and map_type krate source (&[]) (&Own.default!) reached crate_name family is Some shown = shown
+  | _                                                                                                                                                                                                                                            = "*".to_string!
 
 pub(crate) trait_text : &Crate -> &rustdoc_types.Path -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 trait_text krate named reached crate_name family =
@@ -131,22 +112,17 @@ impl's variables in scope; it declines an `async` or variadic function.
 ```voltaic
 pub(crate) variables_of : &Generics -> Option (Vec String)
 variables_of generics =
-  found = Vec.new!
-  it = generics.params.iter!
-  loop
-    Some param = it.next! else break
-    | &param.kind is GenericParamDefKind.Const { .. } =
-      return None
-
-    | &param.kind is GenericParamDefKind.Type { .. } = found.push param.name.clone!
-  Some found
+  | generics.params.iter!.any (p -> &p.kind is GenericParamDefKind.Const { .. }) = None
+  | _                                                                            =
+    found : Vec String = ((generics.params.iter!.filter (p -> &p.kind is GenericParamDefKind.Type { .. })).map (p -> p.name.clone!)).collect!
+    Some found
 
 pub(crate) function_text : &Crate -> &Function -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 function_text krate f outer self_text reached crate_name family =
   | f.header.is_async or f.sig.is_c_variadic = None
   | _                                        =
-    own           = variables_of $ &f.generics
-    mut variables = outer.to_vec!
+    own       = variables_of $ &f.generics
+    variables = outer.to_vec!
     variables.extend own
     | variables.len! > LETTERS.len! = None
     | _                             =
@@ -223,25 +199,15 @@ path_text : &Crate -> &rustdoc_types.Path -> &[String] -> &Own -> &[(Id, String)
 path_text krate p variables self_text reached crate_name family =
   head = type_head krate p reached crate_name family
   | &p.args is Some written =
-    GenericArgs.AngleBracketed {
-      args,
-      constraints,
-    } = written.as_ref! else return None
-    | not constraints.is_empty! = None
-    | _                         =
+    | written.as_ref! is GenericArgs.AngleBracketed { args, constraints } and constraints.is_empty! and args.iter!.all (a -> a is GenericArg.Lifetime _ or GenericArg.Type _) =
       shown : Vec String = Vec.new!
       it = args.iter!
       loop
         Some arg = it.next! else break
-        | arg is GenericArg.Lifetime _ = ()
-        | _                            =
-          | arg is GenericArg.Type inner =
-            shown.push (map_type krate inner variables self_text reached crate_name family)
-            ()
-          | _                            =
-            return None
+        | arg is GenericArg.Type inner = shown.push (map_type krate inner variables self_text reached crate_name family)
       | shown.is_empty! = Some head
       | _               = Some $ format "{head}<{(.join ", " shown)}>"
+    | _                                                                                                                                                                       = None
   | _                       = Some head
 
 type_head : &Crate -> &rustdoc_types.Path -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
@@ -334,7 +300,7 @@ convert_family krates =
   it = krates.iter!
   loop
     Some krate = it.next! else break
-    mut reached : Vec (Id, String) = Vec.new!
+    reached : Vec (Id, String) = Vec.new!
     visit krate krate.root "" "" 0 $ &mut reached
     it1 = reached.iter!
     loop

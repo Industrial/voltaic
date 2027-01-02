@@ -35,7 +35,7 @@ it_command files dry_run =
   at = 0
   loop
     Some reason = reasons.get at else break
-    mut run = 0
+    run = 0
     loop
       Some other = reasons.get (at + run) else break
       | other != reason =
@@ -71,19 +71,20 @@ it_one path source dry_run =
       pending = wanted.iter!
       loop
         Some one = pending.next! else break
-        mut trial = allowed.clone!
+        trial = allowed.clone!
         trial.push $ *one
         | gated path source (&found) (&trial) is Ok _    = allowed.push $ *one
         | gated path source (&found) (&trial) is Err why =
           name = found[*one].name.clone!
           left.push $ format "respelling `{name}` is refused: {why}"
-    | allowed.is_empty! =
-      return Ok (0, left)
-    migrated = gated path source found $ allowed
-    | not dry_run =
-      (replace path (&migrated))?
-      | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
-    Ok (allowed.len!, left)
+
+    | allowed.is_empty! = Ok (0, left)
+    | _                 =
+      migrated = gated path source found $ allowed
+      | not dry_run =
+        (replace path (&migrated))?
+        | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
+      Ok (allowed.len!, left)
 ```
 
 An `Equation` is one receiver equation found in the source: its name, the edits that
@@ -147,10 +148,10 @@ equations source =
         i += 1
         ()
       | _                          =
-        mut j     = i
-        mut depth = 0
-        mut eq    = 0
-        mut seen  = false
+        j     = i
+        depth = 0
+        eq    = 0
+        seen  = false
         loop
           | j >= tokens.len! or ends_line (&tokens[j])    =
             break
@@ -169,9 +170,9 @@ equations source =
           ()
         | _                                                                            =
           indent = column source tokens[i].span.0
-          mut edits : Vec (usize, usize, String) = Vec.new!
-          mut captured = false
-          mut k = i
+          edits : Vec (usize, usize, String) = Vec.new!
+          captured = false
+          k = i
           loop
             | k >= tokens.len! or tokens[k].kind == TokenKind.Eof or k > eq and opens_line (&tokens) k and column source tokens[k].span.0 <= indent =
               break
@@ -228,15 +229,7 @@ named token =
   | _                                = false
 
 has_self : &[Token] -> usize -> usize -> bool
-has_self tokens from to =
-  j = from
-  loop
-    | j >= to                      =
-      break
-    | ident_is (&tokens[j]) "self" =
-      return true
-    j += 1
-  false
+has_self tokens from to = (from..to).any (j -> ident_is (&tokens[j]) "self")
 
 structural : &Token -> bool
 structural token =

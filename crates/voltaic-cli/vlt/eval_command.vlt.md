@@ -28,35 +28,30 @@ pub(crate) data EvalArgs
 
 pub(crate) parse_eval_args : &[String] -> Result EvalArgs String
 parse_eval_args args =
-  expression : Option String = None
-  mut options = Options.new!
-  json = false
-  i = 0
-  loop
-    | not (i < args.len!) =
-      break
-    taken = options.take args i
-    | taken > 0 =
-      i += taken
-      ()
-    | _         =
-      flag = args[i].as_str!
-      | flag == "--json"                     =
-        json = true
-        i += 1
-        ()
-      | flag.starts_with '-' and flag != "-" =
-        help = usage!
-        return Err $ format "error: unknown flag `{flag}`\n\n{help}"
-      | expression.is_some!                  =
-        return Err $ "error: eval takes one expression; quote it".to_string!
-      | _                                    =
-        expression = Some $ flag.to_string!
-        i += 1
-  | expression is Some written = Ok (EvalArgs expression: written options: options json: json)
+  parsed     = EvalArgs expression: String.new! options: Options.new! json: false
+  expression = eval_args_from args None $ &mut parsed
+  | expression is Some written = Ok (EvalArgs expression: written ...parsed)
   | _                          =
     help = usage!
     Err $ format "error: eval needs an expression\n\n{help}"
+
+eval_args_from : &[String] -> Option String -> &mut EvalArgs -> Result (Option String) String
+eval_args_from args expression parsed =
+  | args is [arg, rest @ ..] =
+    taken = parsed.options.take args 0
+    | taken == 2 and rest is [_, after @ ..] = eval_args_from after expression parsed
+    | taken > 0                              = eval_args_from rest expression parsed
+    | _                                      =
+      flag = arg.as_str!
+      | flag == "--json"                     =
+        parsed.json = true
+        eval_args_from rest expression parsed
+      | flag.starts_with '-' and flag != "-" =
+        help = usage!
+        Err $ format "error: unknown flag `{flag}`\n\n{help}"
+      | expression.is_some!                  = Err $ "error: eval takes one expression; quote it".to_string!
+      | _                                    = eval_args_from rest (Some $ flag.to_string!) parsed
+  | _                        = Ok expression
 
 test "takes one expression"
   args   = ["1 + 2".to_string!]

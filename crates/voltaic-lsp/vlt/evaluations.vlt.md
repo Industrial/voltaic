@@ -10,7 +10,7 @@ limits are [doc 113 §4](<../../../docs/113 - 115 - Inline Evaluation.md#4-mecha
 
 ```voltaic
 import std.fs.File
-import std.process.{Command, Stdio}
+import std.process.{Child, Command, Stdio}
 import std.sync.atomic.{AtomicU64, AtomicUsize, Ordering}
 import std.sync.mpsc
 import std.thread.JoinHandle
@@ -134,54 +134,54 @@ pub(crate) data Evaluations
 
   pub(crate) saved : &mut Self -> &Uri -> &str -> ()
   saved uri source =
-    | jobs.is_none! =
-      return ()
-    plan           = candidates source (&lock_of (&path_of uri))
-    keys : Vec u64 = (plan.iter!.map (c -> c.key)).collect!
-    previous       = (known.insert uri.clone! keys.clone!).unwrap_or_default!
-    mut wanted     = Vec.new!
-    mut held       = cache.lock!.unwrap_or_else std.sync.PoisonError.into_inner
-    gone = previous.iter!
-    loop
-      Some key = gone.next! else break
-      | not keys.contains key = held.remove key
-    each = plan.into_iter!
-    loop
-      Some one = each.next! else break
-      | one.auto and (held.get (&one.key)).is_none_or (o -> *o == Outcome.TimedOut) = wanted.push one
-    drop held
-    it.submit uri source wanted
+    | jobs.is_none! = ()
+    | _                  =
+      plan           = candidates source (&lock_of (&path_of uri))
+      keys : Vec u64 = (plan.iter!.map (c -> c.key)).collect!
+      previous       = (known.insert uri.clone! keys.clone!).unwrap_or_default!
+      wanted         = Vec.new!
+      mut held       = cache.lock!.unwrap_or_else std.sync.PoisonError.into_inner
+      gone = previous.iter!
+      loop
+        Some key = gone.next! else break
+        | not keys.contains key = held.remove key
+      each = plan.into_iter!
+      loop
+        Some one = each.next! else break
+        | one.auto and (held.get (&one.key)).is_none_or (o -> *o == Outcome.TimedOut) = wanted.push one
+      drop held
+      it.submit uri source wanted
 
   pub(crate) commanded : &Self -> &Uri -> &str -> &str -> ()
   commanded uri source name =
-    | jobs.is_none! =
-      return ()
-    plan = candidates source (&lock_of (&path_of uri))
-    wanted : Vec Candidate = (plan.into_iter!.filter (c -> c.name == name)).collect!
-    | wanted.is_empty! =
-      return ()
-    hoisted : String = (wanted.iter!.map (c -> c.hoisted.as_str!)).collect!
-    it.submit uri (&format "{source}{hoisted}") wanted
+    | jobs.is_none! = ()
+    | _                  =
+      plan = candidates source (&lock_of (&path_of uri))
+      wanted : Vec Candidate = (plan.into_iter!.filter (c -> c.name == name)).collect!
+      | wanted.is_empty! = ()
+      | _                =
+        hoisted : String = (wanted.iter!.map (c -> c.hoisted.as_str!)).collect!
+        it.submit uri (&format "{source}{hoisted}") wanted
 
   submit : &Self -> &Uri -> &str -> Vec Candidate -> ()
   submit uri source wanted =
     round = current.fetch_add 1 Ordering.SeqCst + 1
-    | wanted.is_empty! =
-      return ()
-    Some sender = jobs.as_ref! else return ()
-    document = path_of uri
-    dir =
-      | document.parent!.is_some_and Path.is_dir = document.parent!.map_or root.clone! Path.to_path_buf
-      | _                                        = root.clone!
-    _sent = sender.send (Job round: round source: source.to_string! dir: dir wanted: wanted)
+    | wanted.is_empty!                 = ()
+    | jobs.as_ref! is Some sender =
+      document = path_of uri
+      dir =
+        | document.parent!.is_some_and Path.is_dir = document.parent!.map_or root.clone! Path.to_path_buf
+        | _                                        = root.clone!
+      _sent = sender.send (Job round: round source: source.to_string! dir: dir wanted: wanted)
+    | _                                = ()
 
   outcomes : &Self -> &str -> &Uri -> Vec (Candidate, Outcome)
   outcomes source uri =
-    | jobs.is_none! =
-      return Vec.new!
-    plan = candidates source (&lock_of (&path_of uri))
-    held = cache.lock!.unwrap_or_else std.sync.PoisonError.into_inner
-    (plan.into_iter!.filter_map (c -> (held.get (&c.key)).cloned!.map (o -> (c, o)))).collect!
+    | jobs.is_none! = Vec.new!
+    | _                  =
+      plan = candidates source (&lock_of (&path_of uri))
+      held = cache.lock!.unwrap_or_else std.sync.PoisonError.into_inner
+      (plan.into_iter!.filter_map (c -> (held.get (&c.key)).cloned!.map (o -> (c, o)))).collect!
 
   pub(crate) hints : &Self -> &str -> &Uri -> Range -> Vec InlayHint
   hints source uri within =
@@ -205,24 +205,24 @@ pub(crate) data Evaluations
 
   pub(crate) lenses : &Self -> &str -> &Uri -> Vec CodeLens
   lenses source uri =
-    | jobs.is_none! =
-      return Vec.new!
-    plan  = candidates source (&lock_of (&path_of uri))
-    found = Vec.new!
-    each = plan.into_iter!
-    loop
-      Some one = each.next! else break
-      | one.auto = ()
-      | _        =
-        at = position_of source one.at
-        found.push (CodeLens
-          range: Range start: (Position line: at.line character: 0) end: at
-          command: Some (LensCommand
-            title: "Evaluate".to_string!
-            command: COMMAND.to_string!
-            arguments: Some $ vec (serde_json.Value.String $ uri.as_str!.to_string!) (serde_json.Value.String one.name))
-          r#data: None)
-    found
+    | jobs.is_none! = Vec.new!
+    | _                  =
+      plan  = candidates source (&lock_of (&path_of uri))
+      found = Vec.new!
+      each = plan.into_iter!
+      loop
+        Some one = each.next! else break
+        | one.auto = ()
+        | _        =
+          at = position_of source one.at
+          found.push (CodeLens
+            range: Range start: (Position line: at.line character: 0) end: at
+            command: Some (LensCommand
+              title: "Evaluate".to_string!
+              command: COMMAND.to_string!
+              arguments: Some $ vec (serde_json.Value.String $ uri.as_str!.to_string!) (serde_json.Value.String one.name))
+            r#data: None)
+      found
 
   pub(crate) annotated : &Self -> Option Hover -> &str -> &Uri -> Position -> Option Hover
   annotated found source uri at =
@@ -270,7 +270,7 @@ Dropping `Evaluations` cancels the running round, closes the channel, joins the 
 and removes the scratch directory.
 
 ```voltaic
-instance Drop Evaluations
+Drop Evaluations
   drop : &mut Self -> ()
   drop it =
     it.current.fetch_add 1 Ordering.SeqCst
@@ -330,27 +330,30 @@ batch job settings root current =
       found.push (one.key, Outcome.Failed $ format "cannot write the document for evaluation: {e}")
     found
   | _                =
-    expired = false
+    expired   = false
+    cancelled = false
     each = job.wanted.iter!
     loop
       Some one = each.next! else break
-      | expired =
+      | cancelled = ()
+      | expired   =
         found.push (one.key, Outcome.TimedOut)
         ()
-      | _       =
+      | _         =
         ran = run job settings root (&loaded) (&one.name) deadline current
         | ran is Ran.Finished outcome = found.push (one.key, outcome)
         | ran is Ran.Expired          =
           found.push (one.key, Outcome.TimedOut)
           expired = true
         | ran is Ran.Cancelled        =
-          return found
+          cancelled = true
     found
 ```
 
 `run` starts `voltaic eval --session <dir> --load <document> <name>` in the document's
 directory, with its output captured to files, and polls it every ten milliseconds until
-it exits, the round changes, or the limit passes.
+it exits, the round changes, or the limit passes. `polled` is one poll: how the run
+ended, or nothing while it is still running.
 
 ```voltaic
 run : &Job -> &Settings -> &Path -> &Path -> &str -> Instant -> &AtomicU64 -> Ran
@@ -372,28 +375,33 @@ run job settings root loaded name deadline current =
         command.stdout (Stdio.from out)
         command.stderr (Stdio.from err)
         spawned = command.spawn!
-        mut child =
-          | spawned is Ok started = started
-          | spawned is Err e      =
-            return Ran.Finished $ Outcome.Failed $ format "cannot run `{program}`: {e}"
-        loop
-          | current.load Ordering.SeqCst != job.round =
-            _ = child.kill!
-            _ = child.wait!
-            return Ran.Cancelled
-          | Instant.now! >= deadline                  =
-            _ = child.kill!
-            _ = child.wait!
-            return Ran.Expired
-          waited = child.try_wait!
-          | waited is Ok None          = std.thread.sleep $ Duration.from_millis 10
-          | waited is Ok (Some status) =
-            return Ran.Finished $ concluded status.success! (&out_path) $ &err_path
-          | waited is Err e            =
-            return Ran.Finished $ Outcome.Failed $ format "cannot wait for the evaluation: {e}"
+        | spawned is Ok started =
+          child = started
+          loop
+            | polled (&mut child) job deadline current (&out_path) (&err_path) is Some ran =
+              break ran
+        | spawned is Err e      = Ran.Finished $ Outcome.Failed $ format "cannot run `{program}`: {e}"
       | _                                   = Ran.Finished $ Outcome.Failed $ "cannot capture the evaluation's errors".to_string!
     | _                                   = Ran.Finished $ Outcome.Failed $ "cannot capture the evaluation's output".to_string!
   | _                                       = Ran.Finished $ Outcome.Failed $ "no command to evaluate with".to_string!
+
+polled : &mut Child -> &Job -> Instant -> &AtomicU64 -> &Path -> &Path -> Option Ran
+polled child job deadline current out_path err_path =
+  | current.load Ordering.SeqCst != job.round =
+    _ = child.kill!
+    _ = child.wait!
+    Some Ran.Cancelled
+  | Instant.now! >= deadline                  =
+    _ = child.kill!
+    _ = child.wait!
+    Some Ran.Expired
+  | _                                         =
+    waited = child.try_wait!
+    | waited is Ok None          =
+      std.thread.sleep $ Duration.from_millis 10
+      None
+    | waited is Ok (Some status) = Some $ Ran.Finished $ concluded status.success! out_path err_path
+    | waited is Err e            = Some $ Ran.Finished $ Outcome.Failed $ format "cannot wait for the evaluation: {e}"
 ```
 
 `concluded` reads the captured output of a run that succeeded, and the captured errors

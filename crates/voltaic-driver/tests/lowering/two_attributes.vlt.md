@@ -9,7 +9,7 @@ class Monad m
 
 @voltaic::lowering statement
 @voltaic::lowering closure
-instance Monad Option
+Monad Option
   pure a = Some a
 
   bind m f = f m?

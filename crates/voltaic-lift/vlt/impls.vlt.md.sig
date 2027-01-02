@@ -3,24 +3,29 @@ edition 4.0
 binder : &str -> &syn::Generics -> Result<String, String> ! fail String @ source shared, generics shared
 where_text : &str -> &syn::Generics -> Result<String, String> ! fail String @ source shared, generics shared
 type_vars : &syn::Generics -> Result<Vec<(String, String)>, String> ! fail String @ generics shared
+type_var : &syn::GenericParam -> Result<(String, String), String> ! fail String @ param shared
 rename_vars : &str -> &[(String, String)] -> String ! mut out @ text shared, vars shared
 simple_args : &syn::PathSegment -> Result<Vec<String>, String> ! fail String @ segment shared
+simple_arg : &syn::GenericArgument -> Result<String, String> ! fail String @ arg shared
 head_path : &syn::Path -> Result<(String, Vec<String>), String> ! fail String + mut args @ path shared
 impl_header : &syn::ItemImpl -> String @ i shared
-lift_instance : &str -> &Forced -> &syn::ItemImpl -> &[String] -> &mut Vec<Hatch> -> Result<Vec<String>, String> ! fail String + mut args + mut first + mut from + mut seen @ source shared, forced shared, i shared, types shared, hatches shared
+lift_instance : &str -> &Forced -> &syn::ItemImpl -> &mut Vec<Hatch> -> Result<Vec<String>, String> ! fail String + mut args + mut first + mut from + mut seen @ source shared, forced shared, i shared, hatches shared
 lift_class : &str -> &Forced -> &syn::ItemImpl -> &[(String, String)] -> &mut Vec<Hatch> -> Result<Vec<String>, String> ! fail String + mut args + mut first + mut from + mut out + mut seen @ source shared, forced shared, i shared, vars shared, hatches shared
 type_params : &syn::Generics -> Vec<String> @ generics shared
 param_name : &syn::GenericParam -> String @ __vlt_a0 shared
 constraints : &syn::Generics -> &[(String, String)] -> Result<Vec<String>, String> ! fail String + mut out @ generics shared, vars shared
+param_entries : &syn::GenericParam -> &[(String, String)] -> Result<Vec<String>, String> ! fail String + mut out @ param shared, vars shared
+bound_entry : &syn::TypeParamBound -> &str -> &[(String, String)] -> Result<String, String> ! fail String + mut out @ bound shared, low shared, vars shared
 instance_members : &str -> &Forced -> &syn::ItemImpl -> bool -> &mut Vec<Hatch> -> Result<Vec<String>, String> ! fail String + mut first + mut from + mut seen @ source shared, forced shared, i shared, receiver shared, hatches shared
+member_lines : &str -> &Forced -> &syn::ImplItem -> bool -> &mut Vec<Hatch> -> Result<Vec<String>, String> ! fail String + mut seen @ source owned, forced owned, __vlt_a2 shared, receiver owned, hatches owned
 member_fn : &str -> &Forced -> &syn::ImplItemFn -> bool -> &mut Vec<Hatch> -> Result<Vec<String>, String> ! fail String + mut seen @ source shared, forced shared, f shared, receiver shared, hatches shared
 member_type : &str -> &syn::ImplItemType -> Result<Vec<String>, String> ! fail String @ source shared, t shared
 member_const : &str -> &syn::ImplItemConst -> Result<Vec<String>, String> ! fail String @ source shared, c shared
 with_it : Vec<String> -> Vec<String> ! mut seen @ lines shared
-hash vh1:7f4e8271f99822dd593d6764ac448d5dd74cb49689e081f0201d8013785c267f binder
-hash vh1:25912b65bffc766f4f94fe1ef9ce300518adef3616aadb9dc3ea9c78b099bc54 where_text
-hash vh1:6035cb90b4ffc7f63b38c6e77169e01d85345ac465341f57c82b89215e0e3f7d type_vars
-hash vh1:3e56f269871fc4c9c965241cea6c10234e5c41813387435644dfa6715e37c86d rename_vars
+hash vh1:2ef3f0baf1485f1d1d10e2593cb6ad0671e47a06f911e65fcecd790ff5437656 binder
+hash vh1:ac0d2ab6289e392fd073a9d17eecdcf39c0529284a7df366836287a02e1516e1 where_text
+hash vh1:ad4a3c664c0a643a424aed57320a7369320b0ce27ecab11d4d51f09269023e43 type_vars
+hash vh1:f03c4a909be070eada87b5a70d1a30ac9b84fafc75075eda93b7ff8ca82e42ac rename_vars
 hash vh1:95e206dfe9a0978908f5fc580e674824ec1aff1eff02e9ddec16b2cc74a9fbca impl_header
-hash vh1:31ee31e9973dacc88f617e536bc0991ff704744a97433b159b083816c0915a5b lift_instance
-hash vh1:9459d77140dc81bf6b7f5fc7253f0f8f8d26b9c8150f3ba3be7e66d099e14d68 lift_class
+hash vh1:a33475d55e3801a0c9d5317d8c6b4bc841f87c2d9a93c36dc01b518d9dda8ac9 lift_instance
+hash vh1:46962f64cee399606126beb067624491bffc2768a77279292d9e794ed2546f62 lift_class

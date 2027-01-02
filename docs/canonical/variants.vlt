@@ -206,7 +206,7 @@ perimeter (it Square) = 4.0 * it.side
 Ord t => Show (Holder t)
   show it = "holder"
 
-instance given <T: Display> Describe T
+Display t => Describe t
   describe : &Self -> String
   describe it = format "<{it}>"
 

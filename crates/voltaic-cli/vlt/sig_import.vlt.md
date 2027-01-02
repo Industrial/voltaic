@@ -52,70 +52,73 @@ Own.of text schemed = Own
   equated: Vec.new!
 ```
 
-`sig_import` reads `--out`, `--std` (with an optional directory), `--no-std` and `--plain`, and picks
+`sig_import` reads `--out`, `--std` (with an optional directory), `--no-std` and `--plain`
+into an `ImportArgs` (`import_args_from`), and picks
 the cache directory: the one `--out` names, or the one under the `target/` beside
 `Cargo.lock`. It then runs one of the three imports. Importing a project's dependencies imports
 the standard library too, unless `--no-std` says not to (`default_std`).
 
 ```voltaic
+@derive Debug Clone PartialEq Eq
+data ImportArgs
+  files    (Vec PathBuf)
+  out      (Option PathBuf)
+  std_dir  (Option PathBuf)
+  std_only bool
+  plain    bool
+  with_std bool
+
 pub(crate) sig_import : &[String] -> Result () String
 sig_import args =
-  files : Vec PathBuf = Vec.new!
-  out : Option PathBuf = None
-  std_dir : Option PathBuf = None
-  std_only = false
-  plain = false
-  with_std = true
-  index = 0
-  loop
-    | not (index < args.len!) =
-      break
-    arg = &args[index]
-    | arg == "--out"      =
-      | index + 1 >= args.len! =
-        return Err $ "error: `--out` needs the directory to write the signature files to".to_string!
-      out = Some $ PathBuf.from $ &args[index + 1]
-      index += 2
-    | arg == "--std"      =
-      std_only = true
-      | index + 1 < args.len! and not args[index + 1].starts_with '-' =
-        std_dir = Some $ PathBuf.from $ &args[index + 1]
-        index += 1
-      index += 1
-    | arg == "--no-std"   =
-      with_std = false
-      index += 1
-    | arg == "--plain"    =
-      plain = true
-      index += 1
-    | arg.starts_with '-' =
-      return Err $ format "error: unknown flag `{arg}` for `sig --import`"
-    | _                   =
-      files.push (PathBuf.from arg)
-      index += 1
+  asked = ImportArgs files: Vec.new! out: None std_dir: None std_only: false plain: false with_std: true
+  (import_args_from args $ &mut asked)?
   here = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
   root = voltaic_driver.lock_root $ &here
-  target =
-    | &out is Some chosen = chosen.clone!
-    | &root is Some at    = voltaic_driver.sigs_dir at
+  cache : Option PathBuf = asked.out.clone!.or_else (-> root.as_ref!.map (at -> voltaic_driver.sigs_dir at))
+  | cache is Some target =
+    ((std.fs.create_dir_all $ &target).map_err (e -> format "error: cannot create {(.display target)}: {e}"))?
+    | asked.std_only            =
+      chosen =
+        | asked.std_dir.is_some! = asked.std_dir
+        | _                      = std_json_dir!
+      | chosen is Some dir =
+        written = import_std (&dir) (&target) asked.plain
+        print "{written}"
+        Ok ()
+      | _                  = Err $ "error: `sig --import --std` reads the `rust-docs-json` component of the nightly the devenv shell pins (VOLTAIC_RUSTDOC_TOOLCHAIN), or the directory you name: `--std <dir>` holding core.json, alloc.json and std.json. The import is optional: without it a call into the standard library stays unresolved.".to_string!
+    | not asked.files.is_empty! = ~convert_files asked.files.as_slice! (&target) asked.plain
+    | _                         =
+      | root is Some at =
+        | asked.with_std = default_std (&target) asked.plain
+        ~import_locked (&at) (&target) asked.plain
+      | _               = Err $ "error: no Cargo.lock above the current directory, so there are no dependencies to import".to_string!
+  | _                    = Err $ "error: no Cargo.lock above the current directory, so there is no target/ to cache signatures in; pass `--out <dir>`".to_string!
+
+import_args_from : &[String] -> &mut ImportArgs -> Result () String
+import_args_from args asked =
+  | args is [arg, rest @ ..] =
+    | arg == "--out"      =
+      | rest is [dir, after @ ..] =
+        asked.out = Some $ PathBuf.from dir
+        import_args_from after asked
+      | _                         = Err $ "error: `--out` needs the directory to write the signature files to".to_string!
+    | arg == "--std"      =
+      asked.std_only = true
+      | rest is [dir, after @ ..] and not dir.starts_with '-' =
+        asked.std_dir = Some $ PathBuf.from dir
+        import_args_from after asked
+      | _                                                     = import_args_from rest asked
+    | arg == "--no-std"   =
+      asked.with_std = false
+      import_args_from rest asked
+    | arg == "--plain"    =
+      asked.plain = true
+      import_args_from rest asked
+    | arg.starts_with '-' = Err $ format "error: unknown flag `{arg}` for `sig --import`"
     | _                   =
-      return Err $ "error: no Cargo.lock above the current directory, so there is no target/ to cache signatures in; pass `--out <dir>`".to_string!
-  ((std.fs.create_dir_all $ &target).map_err (e -> format "error: cannot create {(.display target)}: {e}"))?
-  | std_only            =
-    chosen =
-      | std_dir.is_some! = std_dir
-      | _                = std_json_dir!
-    | chosen is Some dir =
-      written = import_std (&dir) (&target) plain
-      print "{written}"
-      Ok ()
-    | _                  = Err $ "error: `sig --import --std` reads the `rust-docs-json` component of the nightly the devenv shell pins (VOLTAIC_RUSTDOC_TOOLCHAIN), or the directory you name: `--std <dir>` holding core.json, alloc.json and std.json. The import is optional: without it a call into the standard library stays unresolved.".to_string!
-  | not files.is_empty! = ~convert_files files.as_slice! (&target) plain
-  | _                   =
-    | root is Some at =
-      | with_std = default_std (&target) plain
-      ~import_locked (&at) (&target) plain
-    | _               = Err $ "error: no Cargo.lock above the current directory, so there are no dependencies to import".to_string!
+      asked.files.push (PathBuf.from arg)
+      import_args_from rest asked
+  | _                        = Ok ()
 ```
 
 `convert_files` converts the files named, and reports how many were refused.
@@ -232,7 +235,7 @@ std_json_dir =
 
 pub(crate) import_std : &Path -> &Path -> bool -> Result String String
 import_std dir target plain =
-  mut krates = Vec.new!
+  krates = Vec.new!
   it = FAMILY.iter!
   loop
     Some name = it.next! else break
@@ -303,7 +306,7 @@ pub(crate) convert : &Crate -> &[(String, Provided)] -> Converted
 convert krate std =
   name = ((krate.index.get (&krate.root)).and_then (i -> i.name.clone!)).unwrap_or_default!
   version = krate.crate_version.clone!.unwrap_or_else (-> "0.0.0".to_string!)
-  mut reached : Vec (Id, String) = Vec.new!
+  reached : Vec (Id, String) = Vec.new!
   visit krate krate.root "" "" 0 $ reached
   provided = provided_in krate reached.as_slice! name $ &[]
   provided.extend (std.iter!.map (s -> s.1.clone!))
@@ -513,7 +516,7 @@ provided_in krate reached crate_name family =
       key = summary.path.join "::"
       | found.iter!.any (p -> p.0 == key) = ()
       | _                                 =
-        mut own = Own
+        own = Own
           text: Some $ SELF_MARK.to_string!
           assoc: Vec.new!
           schemed: false
@@ -579,26 +582,19 @@ method_rows path methods =
 positions_of : &Type -> Vec String
 positions_of for_ =
   found = Vec.new!
-  | for_ is Type.Slice inner and inner.as_ref! is Type.Generic n =
+  | for_ is Type.Slice inner and inner.as_ref! is Type.Generic n                                                           =
     found.push n.clone!
     found
-  | _                                                            =
-    | for_ is Type.ResolvedPath p =
-      | &p.args is Some written =
-        GenericArgs.AngleBracketed {
-          args,
-          ..
-        } = written.as_ref! else return found
-        it = args.iter!
-        loop
-          Some arg = it.next! else break
-          | arg is GenericArg.Lifetime _ = ()
-          | _                            =
-            | arg is GenericArg.Type (Type.Generic n) = found.push n.clone!
-            | _                                       = found.push String.new!
-        found
-      | _                       = found
-    | _                           = found
+  | for_ is Type.ResolvedPath p and &p.args is Some written and written.as_ref! is GenericArgs.AngleBracketed { args, .. } =
+    it = args.iter!
+    loop
+      Some arg = it.next! else break
+      | arg is GenericArg.Lifetime _ = ()
+      | _                            =
+        | arg is GenericArg.Type (Type.Generic n) = found.push n.clone!
+        | _                                       = found.push String.new!
+    found
+  | _                                                                                                                      = found
 ```
 
 A **member scheme** is the row of a method whose return type names a variable of its own,
@@ -636,9 +632,9 @@ pub(crate) scheme_text : &Crate -> &Function -> &[String] -> &Own -> &[(Id, Stri
 scheme_text krate f outer own reached crate_name family =
   | f.header.is_async or f.sig.is_c_variadic = None
   | _                                        =
-    receiver      = own.text.clone!?
-    mine          = variables_of $ &f.generics
-    mut variables = outer.to_vec!
+    receiver  = own.text.clone!?
+    mine      = variables_of $ &f.generics
+    variables = outer.to_vec!
     variables.extend mine
     | variables.len! > LETTERS.len! = None
     | _                             =
@@ -683,19 +679,11 @@ equated_of generics variables placed =
 
 item_equation : &GenericBound -> Option (&Type)
 item_equation bound =
-  GenericBound.TraitBound {
-    trait_,
-    ..
-  } = bound else return None
-  | not (trait_.path.rsplit "::").next!.is_some_and (last -> last.ends_with "Iterator") = None
-  | _                                                                                   =
-    GenericArgs.AngleBracketed {
-      constraints,
-      ..
-    } = trait_.args.as_deref!? else return None
+  | bound is GenericBound.TraitBound { trait_, .. } and (trait_.path.rsplit "::").next!.is_some_and (last -> last.ends_with "Iterator") and trait_.args.as_deref! is Some (GenericArgs.AngleBracketed { constraints, .. }) =
     held = constraints.iter!.find (c -> c.name == "Item")
     | &held.binding is AssocItemConstraintKind.Equality (Term.Type ty) = Some ty
     | _                                                                = None
+  | _                                                                                                                                                                                                                      = None
 
 equated_variable : &Type -> Option (String, bool)
 equated_variable ty =
@@ -723,9 +711,9 @@ by the arrow outside any brackets.
 ```voltaic
 pub(crate) lettered : &str -> &[(String, String)] -> String
 lettered text table =
-  out      = String.new!
-  mut word = String.new!
-  mut it   = text.chars!
+  out  = String.new!
+  word = String.new!
+  it   = text.chars!
   loop
     next = it.next!
     | next.is_some_and is_word = word.extend next
@@ -747,33 +735,23 @@ is_word c = c.is_alphanumeric! or c == '_'
 pub(crate) shifted : &str -> usize -> Option String
 shifted text by =
   present : Vec &str = (text.split (c -> not is_word c)).collect!
-  mut table = Vec.new!
-  at = 0
-  loop
-    | not (at < LETTERS.len!) =
-      break
-    letter = &LETTERS[at..at + 1]
-    | at + by < LETTERS.len!     = table.push (letter.to_string!, LETTERS[at + by..at + by + 1].to_string!)
-    | present.contains (&letter) =
-      return None
-    at += 1
-  Some $ lettered text $ table.as_slice!
+  | (0..LETTERS.len!).any (at -> at + by >= LETTERS.len! and present.contains (&(&LETTERS[at..at + 1]))) = None
+  | _                                                                                                    =
+    table : Vec (String, String) = (((0..LETTERS.len!).filter (at -> at + by < LETTERS.len!)).map (at -> (LETTERS[at..at + 1].to_string!, LETTERS[at + by..at + by + 1].to_string!))).collect!
+    Some $ lettered text $ table.as_slice!
 
 pub(crate) is_scheme : &str -> bool
-is_scheme text =
-  depth : i32 = 0
-  previous    = ' '
-  it = text.chars!
-  loop
-    Some c = it.next! else break
-    | c == '>' and previous == '-' and depth == 0 =
-      return true
-    | c == '>' and previous == '-'                = ()
-    | c == '(' or c == '<' or c == '['            = depth += 1
-    | c == ')' or c == ']' or c == '>'            = depth -= 1
-    | _                                           = ()
-    previous = c
-  false
+is_scheme text = (text.chars!.scan (0, ' ') (state c -> Some $ arrow_at state c)).any (hit -> hit)
+
+arrow_at : &mut (i32, char) -> char -> bool
+arrow_at state c =
+  hit = c == '>' and state.1 == '-' and state.0 == 0
+  | c == '>' and state.1 == '-'      = ()
+  | c == '(' or c == '<' or c == '[' = state.0 += 1
+  | c == ')' or c == ']' or c == '>' = state.0 -= 1
+  | _                                = ()
+  state.1 = c
+  hit
 ```
 
 A type that dereferences to another gets that type's methods, as `Vec<T>` gets those of
@@ -792,13 +770,11 @@ is_deref krate named = (krate.paths.get (&named.id)).is_some_and (s -> s.path.jo
 
 deref_row : &Crate -> &rustdoc_types.Impl -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 deref_row krate block placed own reached crate_name family =
-  it = block.items.iter!
-  loop
-    Some member_id = it.next! else break
-    | krate.index.get member_id is Some member and &member.inner is ItemEnum.AssocType { type_, .. } and member.name.as_deref! == Some "Target" and type_ is Some ty =
-      shown = map_type krate ty placed own reached crate_name family
-      return Some shown
-  None
+  target = block.items.iter!.find_map (member_id ->
+    | krate.index.get member_id is Some member and &member.inner is ItemEnum.AssocType { type_, .. } and member.name.as_deref! == Some "Target" and type_ is Some ty = Some ty
+    | _                                                                                                                                                              = None)
+  | target is Some ty = map_type krate ty placed own reached crate_name family
+  | _                 = None
 
 pub(crate) derefed : &[String] -> Vec String
 derefed rows =

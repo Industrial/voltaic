@@ -6,9 +6,9 @@ is `Some v = e else …`, which lowers to the same Rust let-else. [Doc 87
 
 ```voltaic
 first_or_zero : &[u64] -> u64
-first_or_zero xs =
+first_or_zero xs = 'done
   guard = xs.is_empty ()
   guard xs.first () is Some head else
-    return 0
+    break 'done 0
   *head
 ```

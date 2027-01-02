@@ -11,7 +11,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering resumable
-instance Monad Step
+Monad Step
   pure a = a
 
   bind m f = f m

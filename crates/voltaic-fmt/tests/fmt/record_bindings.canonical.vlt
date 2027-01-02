@@ -19,7 +19,7 @@ data Shape
     along Segment
 
 lengths : Segment -> Shape -> u32
-lengths s shape =
+lengths s shape = 'done
   Segment {
     from,
     to,
@@ -45,7 +45,7 @@ lengths s shape =
   Shape::Line {
     along,
     ..
-  } = shape else return 0
+  } = shape else break 'done 0
   x += 1
   y += 1
   x + y + tx + ty + fx + along.to.x

@@ -17,19 +17,17 @@ import voltaic_parser.ParseFailure
 pub build : &str -> &Path -> Result String usize
 build text path =
   parsed = ~voltaic_driver.parse_at path text
-  program =
-    | parsed is Ok p                           = p
-    | parsed is Err (ParseFailure.Lex e)       =
-      return Err e.span.0
-    | parsed is Err (ParseFailure.Parse found) =
-      return Err $ (found.first!.map (e -> e.span.0)).unwrap_or 0
-  analysis = voltaic_driver.analyse_with (&mut program) path false
-  | analysis.open.first! is Some open = Err open.span.0
-  | _                                 =
-    scope    = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
-    rendered = voltaic_emit.emit $ &program
-    drop scope
-    Ok rendered
+  | parsed is Ok p                           =
+    program  = p
+    analysis = voltaic_driver.analyse_with (&mut program) path false
+    | analysis.open.first! is Some open = Err open.span.0
+    | _                                 =
+      scope    = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
+      rendered = voltaic_emit.emit $ &program
+      drop scope
+      Ok rendered
+  | parsed is Err (ParseFailure.Lex e)       = Err e.span.0
+  | parsed is Err (ParseFailure.Parse found) = Err $ (found.first!.map (e -> e.span.0)).unwrap_or 0
 
 pub tokens : &syn.Item -> String
 tokens item = item.to_token_stream!.to_string!
@@ -68,40 +66,37 @@ compare original emitted =
 pub refine : &syn.Item -> &syn.File -> Vec usize
 refine item emitted =
   | item is Item.Fn f   =
-    it = emitted.items.iter!
-    loop
-      Some other = it.next! else break
-      | other is Item.Fn g and g.sig.ident == f.sig.ident =
-        return statements (&f.sig) (&f.block) (&g.sig) $ &g.block
-
-    Vec.new!
+    | emitted.items.iter!.find (other -> same_fn other f) is Some (Item.Fn g) = statements (&f.sig) (&f.block) (&g.sig) $ &g.block
+    | _                                                                       = Vec.new!
   | item is Item.Impl i =
     wanted = crate.impls.impl_header i
-    it = emitted.items.iter!
-    loop
-      Some other = it.next! else break
-      | other is Item.Impl j and crate.impls.impl_header j == wanted =
-        return members i j
-
-    Vec.new!
+    | emitted.items.iter!.find (other -> same_impl other $ &wanted) is Some (Item.Impl j) = members i j
+    | _                                                                                   = Vec.new!
   | _                   = Vec.new!
+
+same_fn : &syn.Item -> &syn.ItemFn -> bool
+same_fn (Item.Fn g) f = g.sig.ident == f.sig.ident
+same_fn _ _           = false
+
+same_impl : &syn.Item -> &str -> bool
+same_impl (Item.Impl j) wanted = crate.impls.impl_header j == wanted
+same_impl _ _ = false
 
 members : &syn.ItemImpl -> &syn.ItemImpl -> Vec usize
 members original emitted =
   | original.items.len! != emitted.items.len! = Vec.new!
   | _                                         =
-    out : Vec usize = Vec.new!
-    it = original.items.iter!.zip emitted.items.iter!
-    loop
-      Some pair = it.next! else break
-      | pair.0 is ImplItem.Fn a and pair.1 is ImplItem.Fn b =
-        found = statements (&a.sig) (&a.block) (&b.sig) $ &b.block
-        | found.is_empty! and a.to_token_stream!.to_string! != b.to_token_stream!.to_string! =
-          return Vec.new!
-        out.extend found
-      | _                                                   =
-        return Vec.new!
-    out
+    found : Option (Vec (Vec usize)) = ((original.items.iter!.zip emitted.items.iter!).map (pair -> member pair.0 pair.1)).collect!
+    | found is Some lists = lists.concat!
+    | _                   = Vec.new!
+
+member : &syn.ImplItem -> &syn.ImplItem -> Option (Vec usize)
+member left right =
+  | left is ImplItem.Fn a and right is ImplItem.Fn b =
+    found = statements (&a.sig) (&a.block) (&b.sig) $ &b.block
+    | found.is_empty! and a.to_token_stream!.to_string! != b.to_token_stream!.to_string! = None
+    | _                                                                                  = Some found
+  | _                                                = None
 
 statements : &syn.Signature -> &syn.Block -> &syn.Signature -> &syn.Block -> Vec usize
 statements a_sig a b_sig b =

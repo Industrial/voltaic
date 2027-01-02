@@ -1,7 +1,8 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-parse_hash_args : &[String] -> Result<HashArgs, String> ! fail String + io + mut check + mut emit + mut json + mut normalised @ args shared
-hash_command : &[String] -> Result<(), String> ! fail String + io + mut check + mut emit + mut json + mut normalised + diverge @ args shared
+parse_hash_args : &[String] -> Result<HashArgs, String> ! fail String @ args shared
+hash_arg : &String -> &mut HashArgs -> Result<(), String> ! fail String + mut parsed @ arg shared, parsed unique
+hash_command : &[String] -> Result<(), String> ! fail String + io + diverge @ args shared
 gather : &PathBuf -> &mut Vec<PathBuf> -> () ! io + diverge @ input shared, found shared
 emit : &[(PathBuf, Vec<DefinitionHash>)] -> Result<(), String> ! fail String + io @ found shared
 check : &[(PathBuf, Vec<DefinitionHash>)] -> Result<(), String> ! fail String + io @ found shared
@@ -15,5 +16,5 @@ HashArgs.check field
 HashArgs.json field
 HashArgs.normalised field
 hash vh1:ea47c66630b40593548ff89a7df7bd3f50e4021fbb847d994d03a9aebbc53517 HashArgs
-hash vh1:886a0d36b05a8b31d07ef514f4432be068ac481edde56e6c18848f2a80a40eaa parse_hash_args
-hash vh1:dd5a25cb9148a13a1808488e319b90c53ecebbc7260ab4a6170bba444d5cf346 hash_command
+hash vh1:1749b5a01f56a26bd5c2d94ca596e26b589e9aa86b6d8b5a91b6d97a38152c33 parse_hash_args
+hash vh1:34bee3f4bcd009db6c468905e88e0937b7cf171f6cc4d0a162dc2a8d12beb889 hash_command

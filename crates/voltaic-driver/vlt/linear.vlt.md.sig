@@ -29,6 +29,8 @@ walk_case : &mut Check -> &Expr -> &[CaseArm] -> Hand -> () ! mut at + mut c + m
 walk_guard : &mut Check -> Option<&Condition> -> () ! mut at + mut c + mut total + diverge @ c shared, guard shared
 walk_rows : &mut Check -> &[Guard] -> Hand -> Span -> () ! mut at + mut c + mut total + diverge @ c unique, rows shared, how shared, at owned
 walk_loop : &mut Check -> &Block -> () ! mut at + mut c + mut total + diverge @ c unique, body shared
+walk_labelled : &mut Check -> &str -> &Block -> Hand -> Span -> () ! mut at + mut c + mut total + diverge @ c shared, name shared, body shared, how shared, at owned
+leave_block : &mut Check -> usize -> Span -> () @ c shared, at shared, span owned
 walk_binding : &mut Check -> &voltaic_ast::Binding -> () ! mut at + mut c + mut total + diverge @ c unique, b shared
 walk_assign : &mut Check -> &Expr -> &Expr -> () ! mut at + mut c + mut total + diverge @ c shared, target shared, value shared
 overwritten : &mut Check -> &str -> Span -> () @ c shared, named shared, at shared
@@ -78,5 +80,9 @@ Check.held field
 Check.next field
 Check.log field
 Check.loops field
+Check.blocks field
 Check.found field
-hash vh1:14058efc434d297100da92ec34e76a79fb13bdd41d53f8a78209af8aa0588ef5 check
+Frame.label field
+Frame.floor field
+Frame.exits field
+hash vh1:4192525265da5226d6d9757bc74b4cf359e5949cca02788b0c14c3bbd43e3802 check
