@@ -381,7 +381,7 @@ placement found line shown =
 merged : &Value -> Vec Placement -> &[Value] -> Option (&Mapped) -> Value
 merged original placements returned mapped =
   out : Vec Value = Vec.new!
-  mut answers     = returned.iter!
+  answers         = returned.iter!
   each = placements.into_iter!
   loop
     Some placement = each.next! else break

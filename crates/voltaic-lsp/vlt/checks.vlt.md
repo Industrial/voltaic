@@ -96,7 +96,7 @@ Checks.start outbox debounce =
 Dropping `Checks` closes the channel, which ends the worker, and joins its thread.
 
 ```voltaic
-instance Drop Checks
+Drop Checks
   drop : &mut Self -> ()
   drop it =
     drop $ it.jobs.take!
@@ -144,8 +144,8 @@ work queue outbox debounce =
       | job.source is Some source = waiting.push (Waiting uri: job.uri source: source due: (Instant.now! + debounce))
     | received is Err (RecvTimeoutError.Timeout)      = ()
     now = Instant.now!
-    mut ready : Vec Waiting = Vec.new!
-    mut held : Vec Waiting = Vec.new!
+    ready : Vec Waiting = Vec.new!
+    held : Vec Waiting = Vec.new!
     each = waiting.into_iter!
     loop
       Some one = each.next! else break
@@ -166,7 +166,7 @@ work queue outbox debounce =
           _sent = outbox.send (published (&one.uri) $ reused lattice.as_slice! $ &one.source)
           ()
         | RustcPass.start_warm pass is Ok started                                             = running.push (Running uri: one.uri source: one.source lattice: lattice pass: (started.with_key key))
-    mut finished : Vec usize = Vec.new!
+    finished : Vec usize = Vec.new!
     polled = running.iter_mut!.enumerate!
     loop
       Some pair = polled.next! else break

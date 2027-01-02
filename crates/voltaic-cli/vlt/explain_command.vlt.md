@@ -27,7 +27,7 @@ pub(crate) data ExplainArgs
 
 pub(crate) parse_explain_args : &[String] -> Result ExplainArgs String
 parse_explain_args args =
-  mut parsed           = ExplainArgs name: String.new! inputs: Vec.new! json: false all: false
+  parsed = ExplainArgs name: String.new! inputs: Vec.new! json: false all: false
   name : Option String = (args.iter!.try_fold None (held arg -> explain_arg arg held $ &mut parsed))?
   | parsed.all and name.is_none!                                                                                               =
     name = Some $ String.new!
@@ -72,8 +72,8 @@ matched. `unread_notes` asks the driver for those, and `named` is the match.
 ```voltaic
 pub(crate) explain_command : &[String] -> Result () String
 explain_command args =
-  parsed    = parse_explain_args args
-  mut files = Vec.new!
+  parsed = parse_explain_args args
+  files  = Vec.new!
   it = parsed.inputs.iter!
   loop
     Some input = it.next! else break
@@ -83,7 +83,7 @@ explain_command args =
         Some rel = it1.next! else break
         files.push (input.join rel)
     | _             = files.push input.clone!
-  mut found          = Vec.new!
+  found = Vec.new!
   notes : Vec String = Vec.new!
   it = files.iter!
   loop

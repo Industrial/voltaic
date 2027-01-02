@@ -21,7 +21,7 @@ pub(crate) type Chain = Vec (String, (usize, usize))
 pub(crate) segments_at : &str -> usize -> Option (Chain, usize)
 segments_at source offset =
   word = word_at source offset
-  at = (~word_start source offset $ &word)?
+  at = word_start source offset $ &word
   found : Vec (String, (usize, usize)) = vec (word.clone!, (at, at + word.len!))
   start = at
   loop

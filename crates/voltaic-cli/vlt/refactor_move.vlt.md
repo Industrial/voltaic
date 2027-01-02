@@ -338,7 +338,7 @@ without_empty_blocks text =
     | i >= lines.len!                    =
       break
     | lines[i].trim_end! == "```voltaic" =
-      mut j = i + 1
+      j = i + 1
       loop
         | j >= lines.len! or not lines[j].trim!.is_empty! =
           break

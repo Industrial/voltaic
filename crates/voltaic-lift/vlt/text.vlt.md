@@ -220,9 +220,9 @@ one_line text =
 
 pub rename_word : &str -> &str -> &str -> String
 rename_word text from to =
-  out      = String.new!
-  mut word = String.new!
-  mut it   = text.chars!
+  out  = String.new!
+  word = String.new!
+  it   = text.chars!
   loop
     next = it.next!
     | next is Some c and (c.is_alphanumeric! or c == '_' or c == ':' or c == '\'') =

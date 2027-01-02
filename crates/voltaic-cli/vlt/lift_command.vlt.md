@@ -96,8 +96,8 @@ pub(crate) data LiftArgs
 
 pub(crate) parse_lift_args : &[String] -> Result LiftArgs String
 parse_lift_args args =
-  mut parsed = LiftArgs input: None out: None check: false unverified: false idiomatic: false json: false
-  wants_out  = (args.iter!.try_fold false (wants arg -> lift_arg arg wants $ &mut parsed))?
+  parsed    = LiftArgs input: None out: None check: false unverified: false idiomatic: false json: false
+  wants_out = (args.iter!.try_fold false (wants arg -> lift_arg arg wants $ &mut parsed))?
   | parsed.idiomatic and parsed.unverified = Err $ String.from "error: --idiomatic needs the round trip, so it cannot be combined with --unverified"
   | wants_out                              = Err $ String.from "error: --out needs a path"
   | _                                      = Ok parsed

@@ -100,7 +100,7 @@ type_path path =
             | _        = args.push lifted.1
           Ok ()
         | &segment.arguments is PathArguments.Parenthesized p and pair.0 + 1 == count  =
-          mut inputs : Vec String = Vec.new!
+          inputs : Vec String = Vec.new!
           each = p.inputs.iter!
           loop
             Some input = each.next! else break

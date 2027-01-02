@@ -157,9 +157,9 @@ fmt_one path parsed stale unformatted =
   text   = voltaic_driver.voltaic_text path source.clone!
 
   program = (voltaic_parser.parse_source $ &text).map_err (failure -> crate.diagnostics_json.refuse (&diagnose path (&text) (&failure)) parsed.plain parsed.json)
-  mut read = program.clone!
-  _        = voltaic_driver.reassign $ &mut read
-  shadows  = voltaic_driver.field_shadows $ &mut read
+  read    = program.clone!
+  _       = voltaic_driver.reassign $ &mut read
+  shadows = voltaic_driver.field_shadows $ &mut read
   | not shadows.is_empty! = Err $ crate.diagnostics_json.refuse (&voltaic_driver.refusals path (&text) shadows.as_slice!) parsed.plain parsed.json
   | _                     =
     formatted =
@@ -245,7 +245,7 @@ pub(crate) data FmtArgs
 
 pub(crate) parse_fmt_args : &[String] -> Result FmtArgs String
 parse_fmt_args args =
-  mut parsed = FmtArgs inputs: Vec.new! check: false plain: false sidecars: false json: false
+  parsed = FmtArgs inputs: Vec.new! check: false plain: false sidecars: false json: false
   (args.iter!.try_for_each (arg -> fmt_arg arg $ &mut parsed))?
   | parsed.inputs.is_empty! =
     help = usage!

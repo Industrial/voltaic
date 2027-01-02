@@ -16,7 +16,7 @@ dotted_definition : &[Item] -> &str -> usize -> Option<(usize, usize)> ! none + 
 dotted_hover : &[Item] -> &str -> usize -> Option<Hover> ! none + mut end + mut start + diverge @ items shared, source shared, offset shared
 hovering : &str -> (usize, usize) -> String -> Hover @ source owned, segment owned, body owned
 hash vh1:0e004280079ee5078b905927b1a8131bb6c7dd9b4d8bd9742ad8a4d4445ee8a7 Chain
-hash vh1:fb24159d62572ba4b080d7280c7baa99eec6279b0a8c2f9337fdac2b73e9354a segments_at
+hash vh1:428a76b6cb8798614f7aebcacd5b6bb5b8265d36bf22d574fc4a5f6235a0544f segments_at
 hash vh1:c3414f28609ac711013c64731093ab20b316b5a087fee855a72d085d5eafba17 item_at
-hash vh1:2a00e1e0114f37019e020fb180daa760e8891a93b3676c5a0a19b3c8f93a597c dotted_definition
-hash vh1:33cc0fe8aa3428da6bf87fcc1afd0d4c74d066a9ff81c9023ebb976a68a633a8 dotted_hover
+hash vh1:37dc5ba989059463a52d50a40cc8428b407fbddc1effc65ec787735814782ef3 dotted_definition
+hash vh1:3aac9d2bc2f5d0205101426404e97591df06b9743ee2a6147c4981e7beedec4e dotted_hover

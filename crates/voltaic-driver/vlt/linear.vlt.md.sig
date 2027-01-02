@@ -85,4 +85,4 @@ Check.found field
 Frame.label field
 Frame.floor field
 Frame.exits field
-hash vh1:02dd3c1782209b5b1c2b6ef29fc2b9edf9b690baa6e541b9206d161a445afd1c check
+hash vh1:4192525265da5226d6d9757bc74b4cf359e5949cca02788b0c14c3bbd43e3802 check

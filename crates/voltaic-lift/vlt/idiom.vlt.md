@@ -100,7 +100,7 @@ interpolate mac =
               i += 1
               ()
             | _                                                              =
-              mut spec = String.new!
+              spec = String.new!
               i += 1
               loop
                 | i >= count or chars[i] == '}' = break

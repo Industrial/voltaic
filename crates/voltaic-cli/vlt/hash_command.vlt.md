@@ -31,7 +31,7 @@ pub(crate) data HashArgs
 
 pub(crate) parse_hash_args : &[String] -> Result HashArgs String
 parse_hash_args args =
-  mut parsed = HashArgs inputs: Vec.new! emit: false check: false json: false normalised: false
+  parsed = HashArgs inputs: Vec.new! emit: false check: false json: false normalised: false
   (args.iter!.try_for_each (arg -> hash_arg arg $ &mut parsed))?
   | usize.from parsed.emit + usize.from parsed.check + usize.from parsed.json + usize.from parsed.normalised > 1 = Err $ "error: `--emit`, `--check`, `--json` and `--normalised` are separate modes; pass one of them".to_string!
   | parsed.inputs.is_empty!                                                                                      =
@@ -158,7 +158,7 @@ printed found =
 
 listing : &[(PathBuf, Vec DefinitionHash)] -> Result () String
 listing found =
-  mut rows = Vec.new!
+  rows = Vec.new!
   it = found.iter!
   loop
     Some pair = it.next! else break

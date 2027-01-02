@@ -107,9 +107,9 @@ pub(crate) dependency_line : &Value -> Option String
 dependency_line dependency =
   | not (dependency.get "kind").is_some_and (k -> k.is_null!) = None
   | _                                                         =
-    name       = text_at dependency "name"
-    key        = (text_at dependency "rename").unwrap_or_else (-> name.clone!)
-    mut fields = Vec.new!
+    name   = text_at dependency "name"
+    key    = (text_at dependency "rename").unwrap_or_else (-> name.clone!)
+    fields = Vec.new!
     | key != name = fields.push (format "package = {(quoted (&name))}")
     located = ~located_at dependency
     | located is Some field = fields.push field

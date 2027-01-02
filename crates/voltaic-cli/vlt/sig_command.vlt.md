@@ -61,7 +61,7 @@ Agreement.new = Agreement checked: 0 agreed: 0 differed: Vec.new!
 ```voltaic
 pub(crate) parse_sig_args : &[String] -> Result SigArgs String
 parse_sig_args args =
-  mut parsed = SigArgs
+  parsed = SigArgs
     inputs: Vec.new!
     why: None
     verify: false
@@ -170,7 +170,7 @@ sig_command args =
         | stale == 0 = Ok ()
         | _          = Err $ format "error: {stale} interface file(s) disagree with their source; run `voltaic sig --emit` on each source"
       | parsed.verify             =
-        mut total = Agreement.new!
+        total = Agreement.new!
         it = parsed.inputs.iter!
         loop
           Some input = it.next! else break
@@ -509,7 +509,7 @@ members it publishes. `member_value`, `judgement`, `refinement`, `parameter_mode
 ```voltaic
 listing : &[PathBuf] -> Result () String
 listing inputs =
-  mut files      = Vec.new!
+  files          = Vec.new!
   contradictions = 0
   it = inputs.iter!
   loop

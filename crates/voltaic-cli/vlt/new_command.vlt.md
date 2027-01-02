@@ -73,7 +73,7 @@ occupied root =
 
 pub(crate) valid_name : &str -> bool
 valid_name name =
-  mut chars = name.chars!
+  chars = name.chars!
   | chars.next! is Some first and first.is_ascii_alphabetic! = chars.all (c -> c.is_ascii_alphanumeric! or c == '-' or c == '_')
   | _                                                        = false
 

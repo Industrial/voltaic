@@ -37,7 +37,7 @@ receivers_command files dry_run =
   at = 0
   loop
     Some reason = reasons.get at else break
-    mut run = 0
+    run = 0
     loop
       Some other = reasons.get (at + run) else break
       | other != reason =
@@ -112,7 +112,7 @@ class_edits source wide =
         i += 1
         ()
       | _                          =
-        mut e = i
+        e = i
         loop
           | e >= tokens.len! or ends_line (&tokens[e]) =
             break
@@ -120,9 +120,9 @@ class_edits source wide =
         | not wide and column source tokens[i].span.0 == 0 =
           in_class = tokens[i].kind == TokenKind.Kw Keyword.Class or tokens[i].kind == TokenKind.Kw Keyword.Pub and i + 1 < e and tokens[i + 1].kind == TokenKind.Kw Keyword.Class
         | in_class or wide                                 =
-          mut c     = i
-          mut depth = 0
-          mut colon = false
+          c     = i
+          depth = 0
+          colon = false
           loop
             | c >= e                                           =
               break
@@ -182,9 +182,9 @@ receivers_data path source dry_run =
       walk = wanted.iter!
       loop
         Some one = walk.next! else break
-        mut trial = chosen.clone!
+        trial = chosen.clone!
         trial.extend $ found[*one].short.clone!
-        mut other = chosen.clone!
+        other = chosen.clone!
         other.extend $ found[*one].plain.clone!
         name = found[*one].name.clone!
         | (gated path source $ &trial).is_ok!   =
@@ -204,7 +204,7 @@ receivers_data path source dry_run =
 
 gated : &std.path.Path -> &str -> &[(usize, usize, String)] -> Result String String
 gated path source edits =
-  mut sorted = edits.to_vec!
+  sorted = edits.to_vec!
   sorted.sort_by_key (e -> (e.0, e.1))
   spliced  = splice source (&sorted)
   program  = (voltaic_parser.parse_source_accepting_self $ &spliced).map_err (_ -> String.from "the rewritten source does not parse")
@@ -242,7 +242,7 @@ pieces source =
         i += 1
         ()
       | _                          =
-        mut e = i
+        e = i
         loop
           | e >= tokens.len! or ends_line (&tokens[e]) =
             break
@@ -380,9 +380,9 @@ units tokens from to =
   loop
     | j >= to =
       break
-    mut end = j + 1
+    end = j + 1
     | opens $ &tokens[j] =
-      mut depth = 1
+      depth = 1
       loop
         | end >= to or depth == 0 =
           break
@@ -457,8 +457,8 @@ ref_head source tokens sig heads region at =
       drop = (tokens[u.0].span.0, stop, String.new!)
       short.push drop.clone!
       plain.push drop
-    mut used = false
-    mut j    = q + 1
+    used = false
+    j    = q + 1
     loop
       | j >= end                                              =
         break
@@ -528,11 +528,11 @@ owned_piece source tokens from sig heads region =
           | f >= item                                                   =
             break
           | opens_line tokens f and column source tokens[f].span.0 == 2 =
-            mut g = f
+            g = f
             | tokens[g].kind == TokenKind.Kw Keyword.Pub =
               g += 1
-            mut plain_field = true
-            mut h           = g
+            plain_field = true
+            h           = g
             loop
               | h >= tokens.len! or ends_line (&tokens[h])                          =
                 break
@@ -585,7 +585,7 @@ owned_head source tokens sig heads region at begin ty fields =
         | sig.recv < params.len! = tokens[params[sig.recv].0].span.0
         | _                      = tokens[q].span.0
       local.push (place - begin, place - begin, format "{receiver} ")
-    mut j = q + 1
+    j = q + 1
     loop
       | j >= end                                                                                                                                                                                                                                                                   =
         break

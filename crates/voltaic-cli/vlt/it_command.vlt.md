@@ -35,7 +35,7 @@ it_command files dry_run =
   at = 0
   loop
     Some reason = reasons.get at else break
-    mut run = 0
+    run = 0
     loop
       Some other = reasons.get (at + run) else break
       | other != reason =
@@ -71,7 +71,7 @@ it_one path source dry_run =
       pending = wanted.iter!
       loop
         Some one = pending.next! else break
-        mut trial = allowed.clone!
+        trial = allowed.clone!
         trial.push $ *one
         | gated path source (&found) (&trial) is Ok _    = allowed.push $ *one
         | gated path source (&found) (&trial) is Err why =
@@ -148,10 +148,10 @@ equations source =
         i += 1
         ()
       | _                          =
-        mut j     = i
-        mut depth = 0
-        mut eq    = 0
-        mut seen  = false
+        j     = i
+        depth = 0
+        eq    = 0
+        seen  = false
         loop
           | j >= tokens.len! or ends_line (&tokens[j])    =
             break
@@ -170,9 +170,9 @@ equations source =
           ()
         | _                                                                            =
           indent = column source tokens[i].span.0
-          mut edits : Vec (usize, usize, String) = Vec.new!
-          mut captured = false
-          mut k = i
+          edits : Vec (usize, usize, String) = Vec.new!
+          captured = false
+          k = i
           loop
             | k >= tokens.len! or tokens[k].kind == TokenKind.Eof or k > eq and opens_line (&tokens) k and column source tokens[k].span.0 <= indent =
               break

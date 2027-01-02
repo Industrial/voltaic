@@ -61,7 +61,7 @@ analyse source cut offset uri =
 settled : &str -> &std.path.Path -> Option (Program, Query)
 settled text path =
   | voltaic_parser.parse_source text is Ok parsed =
-    mut program = parsed
+    program = parsed
     voltaic_driver.settle_members_at (&mut program) path
     query = Query.of $ &program
     Some (program, query)

@@ -87,7 +87,7 @@ checks every function.
 ```voltaic
 pub(crate) check : &Program -> Vec Unresolved
 check program =
-  mut c = Check
+  c = Check
     types: Vec.new!
     ctors: Vec.new!
     callees: Vec.new!
@@ -204,7 +204,7 @@ check_fn c f =
     c.blocks = Vec.new!
     mark = c.next
     patterns : Vec (&Pattern) = (clause.patterns.iter!.filter (p -> not is_receiver_pattern p)).collect!
-    mut at = 0
+    at = 0
     loop
       | at >= patterns.len! or at >= params.len!                                            =
         break

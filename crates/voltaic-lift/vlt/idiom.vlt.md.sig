@@ -11,5 +11,5 @@ binds : &str -> &Forced -> &syn::Signature -> &syn::Block -> usize -> &mut Vec<H
 draw : &str -> &Forced -> &syn::Stmt -> bool -> &str -> usize -> &mut Vec<Hatch> -> Option<(Vec<String>, usize)> ! none @ source shared, forced shared, stmt shared, last shared, pad shared, indent shared, hatches shared
 PRELUDE : &str
 hash vh1:421a377d247b27666cb4b6db3806682df47adcf55e59d86d6888ef68532afccd PRELUDE
-hash vh1:5ae225e4e42756da5f7572d7610c2b87495f9c75f22cf3af9ae8e31ca30c0c2a statement_idiom
-hash vh1:0a30f249b78b612f2b0e3b6d976f685b86117c87513f0c6d43d766992ce1e50a binds
+hash vh1:35819bc3d14b1ba88ee979140c10f923707087ba3aa2ae4258d0f64bbb200a1a statement_idiom
+hash vh1:fa3eb8b1c6ceaaaae7b418cb6fcde26f059c238b092fe0b5be8ae2a2dc2a5bb7 binds

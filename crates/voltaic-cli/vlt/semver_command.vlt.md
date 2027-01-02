@@ -93,7 +93,7 @@ pub(crate) semver_command : &[String] -> Result () String
 semver_command args =
   parsed = parse_semver_args args
   sides =
-    | &parsed.base is Some revision = (~regenerated_sides revision $ &parsed.inputs[0])?
+    | &parsed.base is Some revision = regenerated_sides revision $ &parsed.inputs[0]
     | _                             = (crate.interface.interface_set $ &parsed.inputs[0], crate.interface.interface_set $ &parsed.inputs[1])
   found     = compare_sets sides.0.as_slice! $ sides.1.as_slice!
   answer_of = verdict $ found.as_slice!

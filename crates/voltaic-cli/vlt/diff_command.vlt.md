@@ -157,8 +157,8 @@ classified file old_path new_path =
     Some old = gone.next! else break
     partner = added.iter!.position (new -> same_under (&was.normalised) (&now.normalised) (&old.name) $ &new.name)
     | partner is Some at =
-      new         = added.remove at
-      mut renamed = row file (&new.name) "renamed" (&old.hash) $ &new.hash
+      new     = added.remove at
+      renamed = row file (&new.name) "renamed" (&old.hash) $ &new.hash
       renamed.from = Some $ old.name.clone!
       rows.push renamed
     | _                  = rows.push (row file (&old.name) "removed" (&old.hash) "")
@@ -221,7 +221,7 @@ with_api file rows findings =
           out[at].row = "api"
       ()
     | _                                                                                                 =
-      mut extra = row file (&found.name) "api" (&found.was) $ &found.now
+      extra = row file (&found.name) "api" (&found.was) $ &found.now
       extra.bump = Some (found.bump, found.rule)
       out.push extra
       ()

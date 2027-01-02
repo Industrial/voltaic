@@ -28,7 +28,7 @@ pub(crate) data EvalArgs
 
 pub(crate) parse_eval_args : &[String] -> Result EvalArgs String
 parse_eval_args args =
-  mut parsed = EvalArgs expression: String.new! options: Options.new! json: false
+  parsed     = EvalArgs expression: String.new! options: Options.new! json: false
   expression = eval_args_from args None $ &mut parsed
   | expression is Some written = Ok (EvalArgs expression: written ...parsed)
   | _                          =

@@ -536,7 +536,7 @@ printed kind edits certificate wrote =
     shown            = edit.path.display!.to_string!
     was : Vec (&str) = edit.before.lines!.collect!
     now : Vec (&str) = edit.after.lines!.collect!
-    mut line         = 0
+    line             = 0
     loop
       | line >= was.len! or line >= now.len! =
         break

@@ -54,8 +54,8 @@ thinned path source =
       nth += 1
       ()
     | _                 =
-      mut left = parts.1.clone!
-      mut j    = 0
+      left = parts.1.clone!
+      j    = 0
       loop
         | j >= left.len!                                                                         =
           break

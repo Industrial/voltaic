@@ -495,8 +495,8 @@ offset_of source at =
   lines : Vec (&str) = (source.split_inclusive '\n').collect!
   wanted : usize     = (usize.try_from at.line).unwrap_or usize.MAX
   | lines.get wanted is Some text =
-    mut units  = 0 : u32
-    mut within = 0 : usize
+    units  = 0 : u32
+    within = 0 : usize
     it1 = text.chars!
     loop
       Some ch = it1.next! else break

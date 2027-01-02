@@ -52,7 +52,7 @@ pub(crate) data Tally
 pub(crate) parse_gen_args : &[String] -> Result GenArgs String
 parse_gen_args args =
   paths : Vec PathBuf = Vec.new!
-  mut parsed          = GenArgs dirs: None workspace: false check: false rustfmt: false plain: false json: false
+  parsed = GenArgs dirs: None workspace: false check: false rustfmt: false plain: false json: false
   (args.iter!.try_for_each (arg -> gen_arg arg (&mut paths) $ &mut parsed))?
   | parsed.workspace =
     | not paths.is_empty! = Err $ "error: `gen --workspace` takes no paths; it finds the workspace above the current directory".to_string!
@@ -120,7 +120,7 @@ gen_command args =
   cache = voltaic_driver.GenCache.for_output $ &first
   (planned.iter!.try_for_each (job -> (voltaic_driver.vlt_tree $ &job.src).iter!.try_for_each (rel -> emit_one job rel (&parsed) (&cache) (&mut diagnostics) (&mut warnings) $ &mut tally)))?
   | parsed.json and not diagnostics.is_empty! =
-    mut everything = warnings.clone!
+    everything = warnings.clone!
     everything.extend diagnostics.clone!
     Err $ crate.diagnostics_json.refuse (&everything) parsed.plain true
   | _                                         =

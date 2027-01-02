@@ -52,11 +52,11 @@ pub(crate) data Answer
 
 pub(crate) Answer.read : &str -> String -> Option Answer
 Answer.read text row =
-  mut lines = text.splitn 3 '\n'
-  head      = lines.next!
-  ty        = head.to_string!
-  flag      = lines.next!
-  rest      = lines.next!.unwrap_or ""
+  lines = text.splitn 3 '\n'
+  head  = lines.next!
+  ty    = head.to_string!
+  flag  = lines.next!
+  rest  = lines.next!.unwrap_or ""
   debug =
     | flag == "debug" = Some $ rest.to_string!
     | _               = None
@@ -260,7 +260,7 @@ Session.open kept project =
     project: project
     found: std.cell.RefCell.new $ Vec.new!)
 
-instance Drop Session
+Drop Session
   drop : &mut Self -> ()
   drop it =
     | it.owned =
@@ -322,8 +322,8 @@ hide_binder pattern =
 test "the value's binder takes the generated name"
   mut session = .expect "should open" $ Session.open None None
   session.values.push "x = 1".to_string!
-  text        = session.source "x + 1"
-  mut program = .expect "the session parses" $ voltaic_parser.parse_source $ &text
+  text    = session.source "x + 1"
+  program = .expect "the session parses" $ voltaic_parser.parse_source $ &text
   hide_value $ &mut program
   emitted = voltaic_emit.emit_with_map (&program) (&text) SHOWN
   assert (emitted.0.contains "let __vlt_value = x + 1;") "{emitted.0}"
@@ -405,8 +405,8 @@ pub(crate) data Options
 
   pub(crate) open : &Self -> Result Session String
   open =
-    chosen     = crate.project.choose project.clone! standalone
-    mut opened = (Session.open session.clone! chosen)?
+    chosen = crate.project.choose project.clone! standalone
+    opened = (Session.open session.clone! chosen)?
     each = loads.iter!
     loop
       Some load = each.next! else break
@@ -419,8 +419,8 @@ pub(crate) Options.new : Self
 Options.new = Options loads: Vec.new! session: None project: None standalone: false
 
 test "takes the session flags and leaves the rest"
-  args        = ["--load".to_string!, "a.vlt".to_string!, "--no-project".to_string!, "1".to_string!]
-  mut options = Options.new!
+  args    = ["--load".to_string!, "a.vlt".to_string!, "--no-project".to_string!, "1".to_string!]
+  options = Options.new!
   assert_eq (options.take (&args) 0) (Ok 2)
   assert_eq (options.take (&args) 2) (Ok 1)
   assert_eq (options.take (&args) 3) (Ok 0)
@@ -428,8 +428,8 @@ test "takes the session flags and leaves the rest"
   assert options.standalone
 
 test "a path flag needs its path"
-  args        = ["--project".to_string!]
-  mut options = Options.new!
-  taken       = options.take (&args) 0
+  args    = ["--project".to_string!]
+  options = Options.new!
+  taken   = options.take (&args) 0
   assert taken.is_err!
 ```

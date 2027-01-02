@@ -147,15 +147,15 @@ candidates source lock =
       loop
         Some item = it.next! else break
         | (bound item $ &query) is Some binding =
-          reached    = closure defined (&toks) binding.1
-          mut hasher = DefaultHasher.new!
+          reached = closure defined (&toks) binding.1
+          hasher  = DefaultHasher.new!
           binding.0.hash (&mut hasher)
           ambient.0.hash (&mut hasher)
           lock.hash (&mut hasher)
           merkle = hashes.iter!.find (h -> h.name == binding.0)
           | merkle is Some h = h.hash.hash (&mut hasher)
-          mut escaped = ambient.1
-          mut foreign = false
+          escaped = ambient.1
+          foreign = false
           each = reached.iter!
           loop
             Some span = each.next! else break
@@ -201,7 +201,7 @@ inner program query toks source defined ambient lock =
           loop
             Some stmt = stmts.next! else break
             | hoistable stmt query toks source defined is Some lifted = found.push (candidate lifted stmt.span toks source defined ambient lock)
-          mut seen : Vec Span = Vec.new!
+          seen : Vec Span = Vec.new!
           parts = (parts_of clause).into_iter!
           loop
             Some part = parts.next! else break
@@ -222,7 +222,7 @@ each statement. `unwrapped` sees through parentheses.
 ```voltaic
 parts_of : &Clause -> Vec (&Expr)
 parts_of clause =
-  mut found = Vec.new!
+  found = Vec.new!
   | &clause.body is ClauseBody.Guarded arms =
     each = arms.iter!
     loop

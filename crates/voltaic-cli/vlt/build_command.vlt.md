@@ -130,7 +130,7 @@ test "handles a name with no extension"
 ```voltaic
 pub(crate) parse_build_args : &[String] -> Result BuildArgs String
 parse_build_args args =
-  mut parsed = BuildArgs
+  parsed = BuildArgs
     input: PathBuf.new!
     output: PathBuf.new!
     plain: false

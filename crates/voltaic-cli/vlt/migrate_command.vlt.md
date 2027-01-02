@@ -92,10 +92,10 @@ migrate_command args =
     only = parsed.only.as_deref!
     upto = parsed.upto.as_deref!
     rewrites = voltaic_driver.selected only upto
-    mut tally = Tally.new!
+    tally = Tally.new!
     written = 0
     refused : Vec String = Vec.new!
-    mut checklist = String.new!
+    checklist = String.new!
     entries : Vec Value = Vec.new!
     it = kept.iter!
     loop
@@ -103,7 +103,7 @@ migrate_command args =
       shown  = path.display!.to_string!
       source = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
       | voltaic_driver.is_literate path =
-        mut entry = Map.new!
+        entry = Map.new!
         crate.diagnostics_json.put (&mut entry) "path" $ Value.String $ shown.clone!
         | not parsed.json = print "{shown}: page"
         turned = ~fourth path (&source) rewrites.as_slice! (&parsed) $ &mut entry
@@ -116,7 +116,7 @@ migrate_command args =
         tally.record verdict.kind
         | not parsed.json = ~report path (&verdict)
         checklist.push_str (&checked path (&verdict))
-        mut entry = file_json (&shown) $ &verdict
+        entry = file_json (&shown) $ &verdict
         | parsed.dry_run =
           | verdict.kind != Class.Manual and (~rewritten path (&source)).is_ok_and (text -> text == source) =
             turned = ~fourth path (&source) rewrites.as_slice! (&parsed) $ &mut entry
@@ -223,7 +223,7 @@ file_json shown verdict =
     Some finding = it.next! else break
     | finding.kind == Class.Auto = ()
     | _                          =
-      mut one = Map.new!
+      one = Map.new!
       crate.diagnostics_json.put (&mut one) "line" $ Value.from finding.line
       crate.diagnostics_json.put (&mut one) "class" $ Value.String $ finding.kind.to_string!
       crate.diagnostics_json.put (&mut one) "construct" $ Value.String $ finding.construct.clone!

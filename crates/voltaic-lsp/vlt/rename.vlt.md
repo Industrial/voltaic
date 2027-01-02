@@ -122,7 +122,7 @@ used_elsewhere path name =
 importer_in : &Path -> &PathBuf -> &str -> Option String
 importer_in dir own name =
   | std.fs.read_dir dir is Ok entries =
-    mut files : Vec PathBuf = (entries.flatten!.map (e -> e.path!)).collect!
+    files : Vec PathBuf = (entries.flatten!.map (e -> e.path!)).collect!
     files.sort!
     files.iter!.find_map (source -> importer source own name)
   | _                                 = None
@@ -298,9 +298,9 @@ rename source uri at wanted =
   | uses_at source uri at is Some found =
     | refusal (&found) wanted is Some held = Err $ refused held.0 $ &held.1
     | _                                    =
-      renaming             = renaming_of found
+      renaming = renaming_of found
       edits : Vec TextEdit = (renaming.spans.into_iter!.map (s -> TextEdit range: (range_of source s) new_text: wanted.to_string!)).collect!
-      mut changes          = HashMap.new!
+      changes = HashMap.new!
       changes.insert uri.clone! edits
       Ok $ WorkspaceEdit.new changes
   | _                                   = Err $ "there is no name to rename here".to_string!

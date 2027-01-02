@@ -196,7 +196,7 @@ lift_fn source forced f name indent member hatches =
         arrows.push (crate.ty.spine $ &result.0)
         spelled = arrows.join " -> "
         out.push (format "{pad}{shown_vis}{name} : {bound}{markers}{spelled}{wheres}")
-        mut heading = name.clone!
+        heading = name.clone!
         | not found.types.is_empty! =
           heading.push ' '
           heading.push_str (&found.names.join " ")

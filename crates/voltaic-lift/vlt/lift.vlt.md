@@ -67,13 +67,13 @@ lift_as source path verify idiomatic =
   settled = (0..4000).find_map (_ -> (~attempt source path verify (&file) (&mut forced) (&mut state)).transpose!)
   | settled is Some outcome = outcome
   | _                       =
-    rendered = (~render source (&file) forced.as_slice! $ &state)?
+    rendered = render source (&file) forced.as_slice! $ &state
     Ok $ finish rendered count false (Some $ String.from "the round trip did not settle") ""
 
 attempt : &str -> &Path -> bool -> &syn.File -> &mut Vec (Option String) -> &mut Forced -> Result (Option Lifted) String
 attempt source path verify file forced state =
   count    = file.items.len!
-  rendered = (~render source file forced.as_slice! state)?
+  rendered = render source file forced.as_slice! state
   | not verify = Ok $ Some $ finish rendered count false (Some $ String.from "the round trip was not checked") ""
   | _          =
     built = ~build (&rendered.text) path
@@ -88,14 +88,14 @@ attempt source path verify file forced state =
       | _                                                               = Ok $ Some $ finish rendered count false (Some $ String.from "the lifted file does not build") ""
     | built is Ok generated =
       | syn.parse_file (&generated) is Ok emitted =
-        found       = compare file (&emitted)
-        mut changed = false
+        found   = compare file (&emitted)
+        changed = false
         it = found.0.iter!
         loop
           Some index = it.next! else break
           | forced[*index].is_some! = ()
           | _                       =
-            mut moved = false
+            moved = false
             each = (crate.verify.refine (&file.items[*index]) (&emitted)).into_iter!
             loop
               Some start = each.next! else break
@@ -112,7 +112,7 @@ attempt source path verify file forced state =
           note =
             | verified = None
             | _        = Some $ format "{(found.0.len!)} item(s) differ and {found.1} item(s) were added by the build"
-          mut done = rendered
+          done = rendered
           | verified and canonical (&done.text) (&generated) path is Some pretty =
             done.text = pretty
 
@@ -194,8 +194,8 @@ render source file forced stmts =
   loop
     Some pair = it.next! else break
     | forced[pair.0].is_none! and pair.1 is Item.Impl i and (impl_type i).is_some! =
-      mut local : Vec Hatch = Vec.new!
-      outcome = ~lift_impl source stmts i (&mut local)
+      local : Vec Hatch = Vec.new!
+      outcome           = ~lift_impl source stmts i (&mut local)
       | outcome is Ok held =
         lifted_impls[pair.0] = Some (held, local)
       | outcome is Err why =
@@ -206,8 +206,8 @@ render source file forced stmts =
   loop
     Some pair = pass.next! else break
     | forced[pair.0].is_none! and not stmts.apart.contains (&pair.0) and pair.1 is Item.Impl i and (impl_type i).is_none! and class_home file i is Some home =
-      mut local : Vec Hatch = Vec.new!
-      outcome = ~lift_class source stmts i home.1.as_slice! (&mut local)
+      local : Vec Hatch = Vec.new!
+      outcome           = ~lift_class source stmts i home.1.as_slice! (&mut local)
       | outcome is Ok lines =
         classes[pair.0] = Some (home.0, lines, local)
   absorbed : Vec bool = ((0..count).map (_ -> false)).collect!
@@ -257,7 +257,7 @@ render source file forced stmts =
             absorbed[*at] = true
           data_classes[pair.0] = homes
 
-  mut out = String.new!
+  out = String.new!
   hatches : Vec Hatch = Vec.new!
   regions : Vec (usize, usize, usize) = Vec.new!
   marks : Vec (usize, usize, usize) = Vec.new!
@@ -281,8 +281,8 @@ render source file forced stmts =
     out.push_str $ &gap_text (&gap)
     | absorbed[index] or constructor_import item lifted_types.as_slice! = ()
     | _                                                                 =
-      start = out.len!
-      mut local : Vec Hatch = Vec.new!
+      start             = out.len!
+      local : Vec Hatch = Vec.new!
       outcome =
         | &forced[index] is Some why       = Err $ why.clone!
         | &data_text[index] is Some lines  = Ok $ lines.clone!

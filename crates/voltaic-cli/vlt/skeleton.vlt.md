@@ -120,8 +120,8 @@ which `origin_of` and `template_of` work out from its generated name
 ```voltaic
 pub(crate) skeleton_of : &Program -> &str -> &Path -> String -> &[String] -> Value
 skeleton_of program source at shown written =
-  context       = context_of program source at written
-  mut functions = Vec.new!
+  context   = context_of program source at written
+  functions = Vec.new!
   it = program.items.iter!
   loop
     Some item = it.next! else break
@@ -153,13 +153,13 @@ function_of f target context shown =
     wheres_into f.clauses[0].wheres.as_slice! context scope $ &mut body
     block_into only context scope $ &mut body
   | _                                                                                               =
-    mut arms = Vec.new!
+    arms = Vec.new!
     it = f.clauses.iter!
     loop
       Some clause = it.next! else break
-      mut inner = scope.clone!
+      inner = scope.clone!
       inner.arguments.extend (binders_of $ &clause.patterns)
-      mut nodes = Vec.new!
+      nodes = Vec.new!
       wheres_into clause.wheres.as_slice! context (&mut inner) $ &mut nodes
       | &clause.body is ClauseBody.Plain block  =
         block_into block context (&mut inner) $ &mut nodes
@@ -168,8 +168,8 @@ function_of f target context shown =
         it1 = rows.iter!
         loop
           Some row = it1.next! else break
-          mut guarded = nodes.clone!
-          mut again   = inner.clone!
+          guarded = nodes.clone!
+          again   = inner.clone!
           guard_into row context (&mut again) $ &mut guarded
           arms.push (arm row.span guarded context)
     branch = node "branch" f.span context
@@ -301,8 +301,8 @@ condition_into condition context scope out =
 
 nodes_of : &Expr -> &Context -> &Scope -> Vec Value
 nodes_of e context scope =
-  inner     = scope.clone!
-  mut nodes = Vec.new!
+  inner = scope.clone!
+  nodes = Vec.new!
   expr_into e context (&mut inner) $ nodes
   nodes
 
@@ -335,7 +335,7 @@ call_into callee args at context scope out =
     | _                                = None
   | &named is Some text and is_constructor text = each_into args context scope out
   | _                                           =
-    mut call = node "call" at context
+    call = node "call" at context
     | callee is Expr.MethodRef { name, .. } and not args.is_empty! =
       last = args.len! - 1
       put call "callee" $ Value.String $ name.text.clone!
@@ -377,7 +377,7 @@ call_into callee args at context scope out =
 ```voltaic
 unknown_into : &str -> Span -> &Context -> &mut Vec Value -> ()
 unknown_into reason at context out =
-  mut entry = node "unknown" at context
+  entry = node "unknown" at context
   put entry "reason" $ Value.String $ reason.to_string!
   out.push (Value.Object entry)
 
@@ -386,7 +386,7 @@ bind_into form names value at context out = bind_through form None names value a
 
 bind_through : &str -> Option (&str) -> Vec String -> Vec Value -> Span -> &Context -> &mut Vec Value -> ()
 bind_through form method names value at context out =
-  mut entry = node "bind" at context
+  entry = node "bind" at context
   put entry "form" $ Value.String $ form.to_string!
   | method is Some named = put entry "method" $ Value.String $ named.to_string!
   put entry "names" $ strings $ names.as_slice!
@@ -403,7 +403,7 @@ loop_into form source body at context out =
 
 branch_into : Vec Value -> Vec Value -> Span -> &Context -> &mut Vec Value -> ()
 branch_into condition arms at context out =
-  mut entry = node "branch" at context
+  entry = node "branch" at context
   put entry "condition" $ Value.Array condition
   put entry "arms" $ Value.Array arms
   out.push (Value.Object entry)
@@ -418,7 +418,7 @@ expr_into : &Expr -> &Context -> &mut Scope -> &mut Vec Value -> ()
 expr_into e context scope out =
   | e is Expr.Call { callee, args, span, .. }                                                                                                                                   = call_into callee args.as_slice! (*span) context scope out
   | e is Expr.Dot { recv, name, args, span }                                                                                                                                    =
-    mut call = node "call" (*span) context
+    call = node "call" (*span) context
     put call "callee" $ Value.String $ name.text.clone!
     put call "via" $ Value.String $ "method".to_string!
     put call "resolved" $ Value.Bool $ context.members.contains (&name.text)
@@ -426,14 +426,14 @@ expr_into e context scope out =
     put call "arguments" $ arguments_of args.as_slice! context scope
     out.push (Value.Object call)
   | e is Expr.UserBinary { target, lhs, rhs, span, .. }                                                                                                                         =
-    mut call = node "call" (*span) context
+    call = node "call" (*span) context
     put call "callee" $ Value.String $ target.clone!
     put call "via" $ Value.String $ "direct".to_string!
     put call "resolved" $ Value.Bool $ context.resolves target
     put call "arguments" $ Value.Array $ vec (Value.Array $ nodes_of lhs context scope) (Value.Array $ nodes_of rhs context scope)
     out.push (Value.Object call)
   | e is Expr.MacroCall { name, args, span }                                                                                                                                    =
-    mut call = node "call" (*span) context
+    call = node "call" (*span) context
     put call "callee" $ Value.String $ format "{name}!"
     put call "via" $ Value.String $ "direct".to_string!
     put call "resolved" $ Value.Bool false
@@ -445,13 +445,13 @@ expr_into e context scope out =
     inner.arguments.extend names.clone!
     nodes = Vec.new!
     expr_into body context (&mut inner) $ &mut nodes
-    mut closure = node "closure" (*span) context
+    closure = node "closure" (*span) context
     put closure "params" $ strings $ names.as_slice!
     put closure "body" $ Value.Array nodes
     out.push (Value.Object closure)
   | e is Expr.If { condition, then_block, r#otherwise, span }                                                                                                                   =
-    inner      = scope.clone!
-    mut tested = Vec.new!
+    inner  = scope.clone!
+    tested = Vec.new!
     condition_into condition context (&mut inner) $ tested
     arms = vec $ arm then_block.span (scoped_block then_block context $ &inner) context
     | r#otherwise is Some block = arms.push (arm block.span (scoped_block block context scope) context)
@@ -462,9 +462,9 @@ expr_into e context scope out =
     it = arms.iter!
     loop
       Some one = it.next! else break
-      mut inner = scope.clone!
+      inner = scope.clone!
       inner.values.extend one.pattern.binders!
-      mut nodes = Vec.new!
+      nodes = Vec.new!
       | &one.r#guard is Some condition = condition_into condition context (&mut inner) $ &mut nodes
       expr_into (&one.body) context (&mut inner) $ &mut nodes
       taken.push (arm one.span nodes context)
@@ -474,8 +474,8 @@ expr_into e context scope out =
     it = rows.iter!
     loop
       Some row = it.next! else break
-      mut inner = scope.clone!
-      mut nodes = Vec.new!
+      inner = scope.clone!
+      nodes = Vec.new!
       guard_into row context (&mut inner) $ &mut nodes
       taken.push (arm row.span nodes context)
     branch_into Vec.new! taken (*span) context out
@@ -486,8 +486,8 @@ expr_into e context scope out =
     loop_into "for" from (scoped_block body context $ &inner) (*span) context out
   | e is Expr.Loop { body, span, .. }                                                                                                                                           = loop_into "loop" Vec.new! (scoped_block body context scope) (*span) context out
   | e is Expr.Comprehension { element, qualifiers, span, .. }                                                                                                                   =
-    inner    = scope.clone!
-    mut from = Vec.new!
+    inner = scope.clone!
+    from  = Vec.new!
     it = qualifiers.iter!
     loop
       Some q = it.next! else break
@@ -513,9 +513,9 @@ expr_into e context scope out =
     scope.values.extend names
   | e is Expr.Item { item, span }                                                                                                                                               =
     | item.as_ref! is Item.Fn f =
-      local       = function_of f None context ""
-      body        = (local.get "body").cloned!.unwrap_or (Value.Array $ Vec.new!)
-      mut closure = node "closure" f.span context
+      local   = function_of f None context ""
+      body    = (local.get "body").cloned!.unwrap_or (Value.Array $ Vec.new!)
+      closure = node "closure" f.span context
       put closure "params" $ strings $ (params_of f).as_slice!
       put closure "body" body
       bind_into "fn" (vec $ f.name.text.clone!) (vec $ Value.Object closure) (*span) context out
@@ -607,7 +607,7 @@ lines_of nodes depth out =
         out.push_str (&format "{indent}  {key}:\n")
         lines_of inner.as_slice! (depth + 2) out
     | (one.get "arguments").and_then Value.as_array is Some args =
-      mut at = 0
+      at = 0
       loop
         Some arg = args.get at else break
         at += 1
@@ -616,7 +616,7 @@ lines_of nodes depth out =
           lines_of inner.as_slice! (depth + 2) out
     arms_of = (one.get "arms").and_then Value.as_array
     | arms_of is Some arms =
-      mut at = 0
+      at = 0
       loop
         Some taken = arms.get at else break
         at += 1

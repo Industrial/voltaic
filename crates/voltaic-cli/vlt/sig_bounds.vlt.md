@@ -121,8 +121,8 @@ pub(crate) function_text : &Crate -> &Function -> &[String] -> &Own -> &[(Id, St
 function_text krate f outer self_text reached crate_name family =
   | f.header.is_async or f.sig.is_c_variadic = None
   | _                                        =
-    own           = variables_of $ &f.generics
-    mut variables = outer.to_vec!
+    own       = variables_of $ &f.generics
+    variables = outer.to_vec!
     variables.extend own
     | variables.len! > LETTERS.len! = None
     | _                             =
@@ -300,7 +300,7 @@ convert_family krates =
   it = krates.iter!
   loop
     Some krate = it.next! else break
-    mut reached : Vec (Id, String) = Vec.new!
+    reached : Vec (Id, String) = Vec.new!
     visit krate krate.root "" "" 0 $ &mut reached
     it1 = reached.iter!
     loop

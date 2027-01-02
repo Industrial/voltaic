@@ -70,7 +70,7 @@ data ImportArgs
 
 pub(crate) sig_import : &[String] -> Result () String
 sig_import args =
-  mut asked = ImportArgs files: Vec.new! out: None std_dir: None std_only: false plain: false with_std: true
+  asked = ImportArgs files: Vec.new! out: None std_dir: None std_only: false plain: false with_std: true
   (import_args_from args $ &mut asked)?
   here = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
   root = voltaic_driver.lock_root $ &here
@@ -238,7 +238,7 @@ std_json_dir =
 
 pub(crate) import_std : &Path -> &Path -> bool -> Result String String
 import_std dir target plain =
-  mut krates = Vec.new!
+  krates = Vec.new!
   it = FAMILY.iter!
   loop
     Some name = it.next! else break
@@ -309,7 +309,7 @@ pub(crate) convert : &Crate -> &[(String, Provided)] -> Converted
 convert krate std =
   name = ((krate.index.get (&krate.root)).and_then (i -> i.name.clone!)).unwrap_or_default!
   version = krate.crate_version.clone!.unwrap_or_else (-> "0.0.0".to_string!)
-  mut reached : Vec (Id, String) = Vec.new!
+  reached : Vec (Id, String) = Vec.new!
   visit krate krate.root "" "" 0 $ reached
   provided = provided_in krate reached.as_slice! name $ &[]
   provided.extend (std.iter!.map (s -> s.1.clone!))
@@ -519,7 +519,7 @@ provided_in krate reached crate_name family =
       key = summary.path.join "::"
       | found.iter!.any (p -> p.0 == key) = ()
       | _                                 =
-        mut own = Own
+        own = Own
           text: Some $ SELF_MARK.to_string!
           assoc: Vec.new!
           schemed: false
@@ -635,9 +635,9 @@ pub(crate) scheme_text : &Crate -> &Function -> &[String] -> &Own -> &[(Id, Stri
 scheme_text krate f outer own reached crate_name family =
   | f.header.is_async or f.sig.is_c_variadic = None
   | _                                        =
-    receiver      = own.text.clone!?
-    mine          = variables_of $ &f.generics
-    mut variables = outer.to_vec!
+    receiver  = own.text.clone!?
+    mine      = variables_of $ &f.generics
+    variables = outer.to_vec!
     variables.extend mine
     | variables.len! > LETTERS.len! = None
     | _                             =
@@ -714,9 +714,9 @@ by the arrow outside any brackets.
 ```voltaic
 pub(crate) lettered : &str -> &[(String, String)] -> String
 lettered text table =
-  out      = String.new!
-  mut word = String.new!
-  mut it   = text.chars!
+  out  = String.new!
+  word = String.new!
+  it   = text.chars!
   loop
     next = it.next!
     | next.is_some_and is_word = word.extend next

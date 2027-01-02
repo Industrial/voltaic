@@ -23,9 +23,9 @@ read_message input =
   length : Option usize = None
   closed = false
   loop
-    mut line = String.new!
-    count    = (input.read_line (&mut line)).map_err (e -> format "cannot read a message header: {e}")
-    trimmed  = line.trim_end!
+    line    = String.new!
+    count   = (input.read_line (&mut line)).map_err (e -> format "cannot read a message header: {e}")
+    trimmed = line.trim_end!
     | count == 0                                          =
       closed = true
       break

@@ -239,7 +239,7 @@ arm_rows source forced arm subject pad indent hatches =
   | _                                           =
     parts = split_guard $ &arm.pat
     bound = lift_pat parts.0
-    mut check =
+    check =
       | bound == "_" = String.from "_"
       | _            = format "{subject} is {bound}"
     | parts.1 is Some guard =

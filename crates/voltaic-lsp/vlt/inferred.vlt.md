@@ -107,7 +107,7 @@ hints source within =
   low = offset_of source within.start
   high = offset_of source within.end
   (definitions, locals) = analyse source
-  mut labelled = Vec.new!
+  labelled = Vec.new!
   it = definitions.into_iter!
   loop
     Some one = it.next! else break
@@ -154,8 +154,8 @@ actions source uri within =
       edit = TextEdit
         range: Range start: at end: at
         new_text: format "{one.name} : {written}\n{indent}"
-      edits       = vec edit
-      mut changes = HashMap.new!
+      edits   = vec edit
+      changes = HashMap.new!
       changes.insert uri.clone! edits
       found.push (CodeActionOrCommand.CodeAction (CodeAction
         title: format "Write the inferred signature of `{one.name}`"

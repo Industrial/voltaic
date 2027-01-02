@@ -139,7 +139,7 @@ pub(crate) data Evaluations
       plan           = candidates source (&lock_of (&path_of uri))
       keys : Vec u64 = (plan.iter!.map (c -> c.key)).collect!
       previous       = (known.insert uri.clone! keys.clone!).unwrap_or_default!
-      mut wanted     = Vec.new!
+      wanted         = Vec.new!
       mut held       = cache.lock!.unwrap_or_else std.sync.PoisonError.into_inner
       gone = previous.iter!
       loop
@@ -270,7 +270,7 @@ Dropping `Evaluations` cancels the running round, closes the channel, joins the 
 and removes the scratch directory.
 
 ```voltaic
-instance Drop Evaluations
+Drop Evaluations
   drop : &mut Self -> ()
   drop it =
     it.current.fetch_add 1 Ordering.SeqCst
@@ -376,7 +376,7 @@ run job settings root loaded name deadline current =
         command.stderr (Stdio.from err)
         spawned = command.spawn!
         | spawned is Ok started =
-          mut child = started
+          child = started
           loop
             | polled (&mut child) job deadline current (&out_path) (&err_path) is Some ran =
               break ran

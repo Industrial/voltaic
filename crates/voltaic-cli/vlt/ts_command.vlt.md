@@ -66,8 +66,8 @@ pub(crate) data TsArgs
 
 pub(crate) parse_ts_args : &[String] -> Result TsArgs String
 parse_ts_args args =
-  mut parsed = TsArgs input: None out: None plain: false json: false
-  wants_out  = (args.iter!.try_fold false (wants arg -> ts_arg arg wants $ &mut parsed))?
+  parsed    = TsArgs input: None out: None plain: false json: false
+  wants_out = (args.iter!.try_fold false (wants arg -> ts_arg arg wants $ &mut parsed))?
   | wants_out = Err $ String.from "error: --out needs a path"
   | _         = Ok parsed
 

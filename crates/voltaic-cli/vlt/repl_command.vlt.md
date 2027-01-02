@@ -95,7 +95,7 @@ test "a signature opens a block"
 ```voltaic
 pub(crate) parse_repl_args : &[String] -> Result Options String
 parse_repl_args args =
-  mut options = Options.new!
+  options = Options.new!
   (repl_args_from args $ &mut options)?
   Ok options
 

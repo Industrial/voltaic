@@ -140,7 +140,7 @@ pub data Maps
     beside          = ~(names.iter!.map (one -> dir.join one)).find (candidate -> describes candidate wanted)
     | beside is Some hit = Some hit
     | _                  =
-      mut found : Vec PathBuf = Vec.new!
+      found : Vec PathBuf = Vec.new!
       each = roots.iter!
       loop
         Some root = each.next! else break
