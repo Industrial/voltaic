@@ -8,7 +8,8 @@ analyse_in : &mut Program -> &Path -> bool -> Analysis ! mut cursor + mut f + mu
 refinable : &mut Program -> &Path -> () ! diverge @ program shared, from shared
 propagated_walk : &mut Program -> &Path -> &voltaic_lattice::Declarations -> &voltaic_lattice::Declarations -> (voltaic_lattice::Report, Outcome) @ program owned, from owned, known shared, published owned
 rewalked : &Program -> &Path -> &voltaic_lattice::Declarations -> (voltaic_lattice::Report, Outcome) @ program shared, from owned, published owned
-sidecar_report : &Program -> &Path -> voltaic_lattice::Report @ program shared, from shared
+sidecar_report : &Program -> &Path -> voltaic_lattice::Report ! mut d @ program shared, from shared
+coloured_rows : &Program -> voltaic_lattice::Report -> voltaic_lattice::Report ! mut d @ program shared, report shared
 pinned_below : &Program -> &[voltaic_lattice::Inferred] -> Vec<Unresolved> @ program shared, definitions shared
 settle_members : &mut Program -> () ! diverge @ program shared
 settle_members_at : &mut Program -> &Path -> () ! diverge @ program shared, from shared
@@ -51,7 +52,8 @@ hash vh1:0b29c96af2bd6410e5918bdefd8e59b8aec4a9777bedd67ca0ebaaec1cab6603 analys
 hash vh1:f82611227ad735260a3f3115095bd56ccb2e19e5522d35a35a12756f3ae308c6 refinable
 hash vh1:d50a6ca6b275d2efc93128e71c854d818ecd127e66fbc2b7d56ba08c225fa640 propagated_walk
 hash vh1:04db1db2ea255b1735650ecb0d2800d3be94c5b77b47513ded8471cbef2fe37b rewalked
-hash vh1:cea15f080ea5bc4d390f83d7fd5f1909a5d9b3f22e6597dff5910393473e4929 sidecar_report
+hash vh1:63191c359e16d724267745bab52e9926f714809a013573d30e8ebae45b6ee30d sidecar_report
+hash vh1:9354a0a5fd065167d81d382c10323f2106d3daf1c3cc3d6fdac918e1d01acdaa coloured_rows
 hash vh1:b8bcf93785a1d51885baeb5cbc30741bb1fd2bdeb50208e607d494a3e331ffb9 settle_members
 hash vh1:9a1cb13f0361a6493ba21d56f3bf9101874693a07b6d7edcf619b094303eb323 settle_members_at
 hash vh1:99b03482df977c740af9b6b0d4d78b1013e56cc2caf82c1dda493438d3e1def2 refusals

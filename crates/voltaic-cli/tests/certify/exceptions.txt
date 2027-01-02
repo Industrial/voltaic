@@ -561,6 +561,7 @@ voltaic-driver/vlt/migrate4/headers.vlt.md	headers_rewrite	diverge
 voltaic-driver/vlt/migrate4/headers.vlt.md	leading_start	diverge
 voltaic-driver/vlt/migrate4/headers.vlt.md	moved_block	diverge
 voltaic-driver/vlt/migrate4/headers.vlt.md	rebuilt	diverge
+voltaic-driver/vlt/migrate4/headers.vlt.md	top_level_headers	diverge
 voltaic-driver/vlt/migrate4/lambda.vlt.md	after_group	diverge
 voltaic-driver/vlt/migrate4/lambda.vlt.md	collect	diverge
 voltaic-driver/vlt/migrate4/lambda.vlt.md	interpolated_macro	diverge

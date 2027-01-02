@@ -9394,6 +9394,43 @@ fn main() {
     let square = Square { side: 2.0 };
     println!("{square} {} {}", Meters(2.0).times(3.0), Shouted(1));
 }
+=== crates/voltaic-cli/tests/migrate4/headers/local.vlt.md
+!! retired VLT0118, read as `voltaic migrate` reads it
+//! # An instance in a function body
+//!
+//! A class and its instance declared inside a function body. The 4.0 block goes under the local
+//! `data Shade`, in the same body, and `headers` reaches only the top level, so it refuses the
+//! file as manual, naming the line, rather than leaving a header `VLT0118` refuses.
+
+fn describe(n: i32) -> String {
+    trait Named {
+        fn name(&self) -> &'static str;
+    }
+
+    #[derive(Debug)]
+    enum Shade {
+        Pale,
+        Deep,
+    }
+    #[allow(unused_imports)]
+    use Shade::*;
+
+    impl Named for Shade {
+        fn name(&self) -> &'static str {
+            match &self {
+                Deep => "deep",
+                _ => "pale",
+            }
+        }
+    }
+
+    let shade = if n > 5 { Deep } else { Pale };
+    format!("{}", shade.name())
+}
+
+fn main() {
+    println!("{}", describe(9));
+}
 === crates/voltaic-cli/tests/migrate4/headers/nested.migrated.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # A block already under its type

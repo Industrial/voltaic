@@ -17,9 +17,8 @@ describe n =
 
   instance Named Shade
     name : &Self -> &'static str
-    name it =
-      | it is Deep = "deep"
-      | _          = "pale"
+    name Deep = "deep"
+    name _    = "pale"
 
   shade =
     | n > 5 = Deep
