@@ -1237,20 +1237,56 @@ below a function it had stopped in. By hand, 11 became ladder rows with the rest
 `| _ =`, the members of `pub(crate) data` blocks the rewrite did not recognise as members
 (the rewrite now does); 205 became `break 'done v` out of the function's body, labelled
 `f x = 'done` (130 functions); and 15 became `break v`, in 6 functions whose every exit left
-the loop that ends the body, so the loop is the result and needs no label. Each
-changed function's Rust changed with it, from `return v;` to `break 'done v;` or a tail, and
-the gate is the crates' tests, unchanged in count and result.
+the loop that ends the body. That was the first pass, and it is superseded by the ruling
+below.
+
+**Owner's ruling of 2027-01-01, Q1: no labelled early exit either.** The 220 labelled or
+loop exits read like the `return` they replaced, so they were rewritten before 4.0, accepting
+the nesting. Each became one of these:
+
+- a ladder row, with the rest of the body under `| _ =`;
+- a guard;
+- an `else` tail;
+- an expression body;
+- a search over the iterator (`find`, `find_map`, `position`, `any`);
+- a fold (`try_fold`, `try_for_each`, or a `collect` into a `Result`);
+- a recursive helper over the rest of a slice (`[arg, rest @ ..]`), which is how most argument
+  parsers read now.
+
+No function keeps a `'done` label. A mutable flag set before a plain `break` was also refused
+as the same early return spelled differently. Five loops keep a plain `break`, because each
+turn does I/O or carries scanner state, and a fold or recursion would either lose the
+ordering or grow the stack per turn:
+
+- in `voltaic-lsp`, `evaluations`' polling `run` (`break ran`) and `checks`' worker `work`,
+  which ends on a disconnected channel;
+- in `voltaic-dap`, `serve`'s `relay` and `wire`'s `read_message`;
+- in `voltaic-lift`, `text`'s `has_comment`.
+
+A recursive helper replaced a loop only where its depth is bounded by a slice, a path or a
+word. `lift_as`'s 4,000 rounds became `(0..4000).find_map` rather than recursion. The crates'
+tests are unchanged in count and result, and the count of labelled exits PR #845 adds is 0.
 
 The corpora: `examples/` and `tests/golden/` had none left. In the fixtures, the two
 `run/resumable_*` loops became `break value`, `sidecar/refined.vlt` and Lattice's
 `contract/guarded` and `contract/checked` became ladders, and `ui/linear_return` became a
-`break 'done` that the linear check now follows (below). What still says `return` is 3.x on
-purpose: the migrator's inputs (`migrate/`, `migrate/v2/`, `migrate4/return/`,
-`migrate4/commute/`, `migrate4/mut_std/`), the formatter's fixtures, and the `ui/` cases of
-other retired spellings, whose parse fails before the refusal runs. `migrate_v2.rs` migrates
-the 2.0 corpus as `docs/MIGRATION.md` §3.12 does, ending with `--only continue` and `--only
-return`; the four 2.0 programs that wrote `return` are rewritten whole by it and print what
-they printed.
+`break 'done` that the linear check now follows (below).
+
+**Owner's ruling of 2027-01-01, Q2: fixtures go to 4.0 too.** Every fixture that said
+`return` and is not a migrator input was moved to 4.0:
+
+- the formatter's fixtures (`case_arms`, `dotted_let_else`, `record_bindings`,
+  `rewrites/dollar_pattern_test`, `shadowed_receiver`, `statements`), each still testing the
+  layout it tested;
+- the `ui/` cases `pattern_test_on_equals` and `retired_guard`.
+
+`ui/return_in_callback_tail` tests a `return` hidden in the closure `with` generates. Both
+words are retired and the 4.0 spelling makes the closure visible, so its trap has no 4.0 form:
+`ui/retired_return` and `retired_with` cover it. It is proposed for removal rather than
+rewritten. The migrator's inputs (`migrate/`, `migrate/v2/`, `migrate4/`) stay 3.x, because
+being 3.x is their purpose. `migrate_v2.rs` migrates the 2.0 corpus as `docs/MIGRATION.md`
+§3.12 does, ending with `--only continue` and `--only return`; the four 2.0 programs that
+wrote `return` are rewritten whole by it and print what they printed.
 
 `return` is now `VLT0118` (`ui/retired_return`, `migrate4/retired/retired_return`), and a
 name wherever the construct cannot stand (`run/keyword_freed`, `run/early_exit`). One check

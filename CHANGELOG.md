@@ -39,7 +39,7 @@ generated Rust is the same.
 | `union`, `extern` blocks, `static`, `unsafe` | a `rust` block | #524 |
 | `impl Fn(i32) -> i32` | `(i32 -> i32)` | #525 |
 | `with`, `continue` | `do h` or a lambda; the rest of the body under its guard | #526 |
-| `return v` | the function's result: a ladder row's value, `break v` out of a loop, `break 'done v` out of a labelled body | #526 |
+| `return v` | the function's result: a ladder row's value, a search or fold over a loop, a recursive helper | #526 |
 
 **Upgrading from 3.x.** `voltaic migrate` with no flag runs every 4.0 rewrite in order, each
 proven against the Rust the file generated, and writes the prefix that passed; `--only
@@ -77,9 +77,11 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
 - **`return` is refused** (#526, the owner's ruling of 2026-12-28). `VLT0118`, with the
   replacement in its help (`ui/retired_return`, `migrate4/retired/retired_return`). The
   compiler's own crates no longer write it (239 sites before, doc 141 §7.2): `voltaic
-  migrate --only return` rewrote 8, and by hand 11 became ladder rows, 15 `break v` out of
-  the loop that ends the body, and 205 `break 'done v` out of the body labelled
-  `f x = 'done`.
+  migrate --only return` rewrote 8, 11 became ladder rows by hand, and by the owner's ruling
+  of 2027-01-01 the other 220 are ladders, guards, searches, folds and recursive helpers
+  rather than labelled breaks: no function keeps a `'done` label. Fixtures that said
+  `return` and are not migrator inputs are 4.0 too (the formatter's, and the `ui/` cases of
+  other retired spellings).
   The linear check (#144) reads a `break` out of a labelled block as it read a `return`: what
   the block bound and still holds is refused at the `break`, and what was held before it is
   merged at the block's end (`ui/linear_return`, `ui/linear_labelled`). The `return` rewrite

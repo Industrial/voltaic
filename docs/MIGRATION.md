@@ -1588,7 +1588,7 @@ too, by the owner's ruling of 2026-12-28: an early exit becomes the function's r
 | `P = e else return v` + rest | `\| e is P =` + rest indented, then `\| _ = v` | `migrate4/return` |
 | a ladder whose rows all exit with `return v` | each `return v` is `v`; rest under `\| _ =` | `migrate4/return` |
 | `return v` as the last statement | `v` | `migrate4/return` |
-| a value `return` out of a loop, inside a binding or a lambda, or nested | `break v` out of the loop that ends the body, `break 'done v` out of the body labelled `f x = 'done`, or restructured | **manual** |
+| a value `return` out of a loop, inside a binding or a lambda, or nested | a ladder row with the rest under `\| _ =`, a search (`find`, `find_map`, `position`, `any`), a fold (`try_fold`, `try_for_each`), or a recursive helper over the rest of a slice | **manual** |
 
 The examples are `crates/voltaic-cli/tests/migrate4/with/both.vlt.md` and
 `crates/voltaic-cli/tests/migrate4/continue/shapes.vlt.md`, each beside its
@@ -1601,12 +1601,26 @@ The `return` rewrite (`crates/voltaic-cli/tests/migrate4/return/shapes.vlt.md`, 
 one it cannot rewrite as `manual:`, with its line and its class, as `continue` does.
 
 `with`, `continue` and `return` are `VLT0118` (`retired/retired_with.vlt.md`,
-`retired/retired_continue.vlt.md`, `retired/retired_return.vlt.md`). For a `return` the
-rewrite leaves, the compiler's own crates show the two hand edits that always work: a value
-leaving the loop that ends the body is `break v`, and any other is `break 'done v` out of the
-body labelled `f x = 'done` (`crates/voltaic-cli/tests/run/early_exit.vlt.md`). A `break` out
-of a labelled block, like the `return` it replaces, drops nothing linear silently: the linear
-check refuses it (`ui/linear_return`, `ui/linear_labelled`).
+`retired/retired_continue.vlt.md`, `retired/retired_return.vlt.md`). A labelled `break 'done v`
+out of the body labelled `f x = 'done` still compiles (`crates/voltaic-cli/tests/run/early_exit.vlt.md`),
+and like the `return` it replaces it drops nothing linear silently: the linear check refuses
+it (`ui/linear_return`, `ui/linear_labelled`).
+
+**Owner's ruling of 2027-01-01 (#526 Q1).** A labelled break is not how a migrated early exit
+should read, and the compiler's crates write none. An exit is one of these:
+
+- a ladder row, with the rest of the body under `| _ =`;
+- a search over the iterator;
+- a fold into a `Result` or `Option`;
+- for an argument parser, a recursive helper over `[arg, rest @ ..]`.
+
+A mutable flag set before a plain `break` is the same early return spelled differently. Keep
+a plain `break` only in a loop whose every turn does I/O or carries state that a fold would
+reorder. [Doc 141 §7.2](<141 - Names, Records and Declarations.md#72-return-culled-by-the-owners-ruling-of-2026-12-28>)
+has the census and the five loops the crates keep.
+
+**Owner's ruling of 2027-01-01 (#526 Q2).** A test fixture moves to 4.0 unless it is a
+migrator's input, which stays 3.x because being 3.x is what it tests.
 
 #### Operator declarations, pattern synonyms, `over` and broadcasting are removed (#536)
 
