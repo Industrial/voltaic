@@ -28,7 +28,7 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 
 ## Totals
 
-44 templates, 196 lines of Voltaic, produce 50 copies: 234 lines and 7479 bytes of Rust (1.2×)
+46 templates, 206 lines of Voltaic, produce 54 copies: 252 lines and 8029 bytes of Rust (1.2×)
 
 ## Per template
 
@@ -58,6 +58,8 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 | `tests/run/future_instance.vlt.md` | `both` | 5 | 0 | 0 | 0 | — |
 | `tests/run/iterator_instance.vlt.md` | `flatten` | 4 | 1 | 3 | 143 | 0.8× |
 | `tests/run/parameter_reader_writer.vlt.md` | `unit` | 2 | 1 | 3 | 69 | 1.5× |
+| `tests/run/prelude_monad.vlt.md` | `both` | 5 | 2 | 10 | 270 | 2.0× |
+| `tests/run/prelude_own_instance.vlt.md` | `both` | 5 | 2 | 8 | 280 | 1.6× |
 | `tests/run/specialised_bifunctor.vlt.md` | `widened` | 2 | 2 | 6 | 283 | 3.0× |
 | `tests/run/specialised_bifunctor.vlt.md` | `twice` | 2 | 1 | 3 | 102 | 1.5× |
 | `tests/run/specialised_bifunctor.vlt.md` | `bimap` | 5 | 2 | 13 | 517 | 2.6× |
@@ -108,6 +110,10 @@ In the order the tables above list the templates.
 | `tests/run/erased_comments.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
 | `tests/run/iterator_instance.vlt.md` | `flatten` | `__vlt_flatten_iterator` | 3 | 143 |
 | `tests/run/parameter_reader_writer.vlt.md` | `unit` | `__vlt_unit_writer` | 3 | 69 |
+| `tests/run/prelude_monad.vlt.md` | `both` | `__vlt_both_option` | 5 | 130 |
+| `tests/run/prelude_monad.vlt.md` | `both` | `__vlt_both_result` | 5 | 140 |
+| `tests/run/prelude_own_instance.vlt.md` | `both` | `__vlt_both_option` | 3 | 140 |
+| `tests/run/prelude_own_instance.vlt.md` | `both` | `__vlt_both_result` | 5 | 140 |
 | `tests/run/specialised_bifunctor.vlt.md` | `widened` | `__vlt_widened_result` | 3 | 137 |
 | `tests/run/specialised_bifunctor.vlt.md` | `widened` | `__vlt_widened_tagged` | 3 | 146 |
 | `tests/run/specialised_bifunctor.vlt.md` | `twice` | `__vlt_twice_tagged` | 3 | 102 |
