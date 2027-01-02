@@ -147,8 +147,9 @@ a feature of the compiler rather than of the language.
 > ruling on #150, 2026-12-12). The row declines an interpreter *in Voltaic*, and
 > Voltaic still has none: a comprehension or fold in a `const`'s value is written
 > as index loops in a block, and **rustc's** const evaluator runs them. There is no
-> `comptime` word, because `const NAME : T = e` already is the construct. What the
-> evaluator cannot run is `VLT0145` before rustc starts: `io`, `async` or `fail`
+> `comptime` word, because `NAME : T = e` already is the construct (written
+> `const NAME : T = e` until #521). What the evaluator cannot run is `VLT0150`
+> before rustc starts (`VLT0145` until the owner's ruling of 2027-01-02): `io`, `async` or `fail`
 > in a callee's row, `mut` on anything but the const's own locals, a heap type, a
 > trait method or a closure. The limits are v1's: comprehensions over integer
 > ranges and arrays filling an array of a primitive type, folds whose step is a

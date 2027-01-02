@@ -14,9 +14,11 @@ retry attempts op =
       break got
     tried += 1
 
-fetch : async u32 -> Result u64 String
+@async
+fetch : u32 -> Result u64 String
 fetch n = Ok $ u64.from n
 
-fetched : async Result u64 String
+@async
+fetched : Result u64 String
 fetched = retry 3 fetch
 ```

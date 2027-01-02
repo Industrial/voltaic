@@ -277,6 +277,7 @@ voltaic-driver/vlt/compile_tree.vlt.md	prune	diverge
 voltaic-driver/vlt/compile_tree.vlt.md	vlt_tree	diverge
 voltaic-driver/vlt/const_eval.vlt.md	check_site	diverge
 voltaic-driver/vlt/const_eval.vlt.md	check_target	diverge
+voltaic-driver/vlt/const_eval.vlt.md	const_arm	diverge
 voltaic-driver/vlt/const_eval.vlt.md	const_block	diverge
 voltaic-driver/vlt/const_eval.vlt.md	const_body	diverge
 voltaic-driver/vlt/const_eval.vlt.md	const_clauses	diverge
@@ -284,6 +285,7 @@ voltaic-driver/vlt/const_eval.vlt.md	const_condition	diverge
 voltaic-driver/vlt/const_eval.vlt.md	const_expr	diverge
 voltaic-driver/vlt/const_eval.vlt.md	const_guard	diverge
 voltaic-driver/vlt/const_eval.vlt.md	const_operand	diverge
+voltaic-driver/vlt/const_eval.vlt.md	const_pattern	diverge
 voltaic-driver/vlt/const_eval.vlt.md	draw_loop	diverge
 voltaic-driver/vlt/const_eval.vlt.md	draws	diverge
 voltaic-driver/vlt/const_eval.vlt.md	gather	diverge
@@ -812,6 +814,7 @@ voltaic-driver/vlt/resumable_machine.vlt.md	held_in	diverge
 voltaic-driver/vlt/resumable_machine.vlt.md	prepare	diverge
 voltaic-driver/vlt/retired.vlt.md	retired	diverge
 voltaic-driver/vlt/retired.vlt.md	token_refusals	diverge
+voltaic-driver/vlt/retired.vlt.md	written_constants	diverge
 voltaic-driver/vlt/schema.vlt.md	column_of	diverge
 voltaic-driver/vlt/schema.vlt.md	parse_schema	diverge
 voltaic-driver/vlt/schema.vlt.md	skip_group	diverge

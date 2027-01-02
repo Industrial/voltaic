@@ -1,0 +1,14 @@
+error[VLT0118]: a written `const` on a function is retired: `const fn` is inferred
+  --> retired_const_marker.vlt.md:10:10
+   |
+10 | square : const u32 -> u32
+   |          ^^^^^
+  = help: delete it: a private function that is pure, total and over primitives is emitted `const fn`, and a published one never is, so write one that must be in a `rust` block. `voltaic migrate` deletes it where inference agrees
+
+error[VLT0118]: a written `const` on a function is retired: `const fn` is inferred
+  --> retired_const_marker.vlt.md:13:13
+   |
+13 | pub twice : const u32 -> u32
+   |             ^^^^^
+  = help: delete it: a private function that is pure, total and over primitives is emitted `const fn`, and a published one never is, so write one that must be in a `rust` block. `voltaic migrate` deletes it where inference agrees
+

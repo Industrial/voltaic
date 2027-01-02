@@ -962,7 +962,7 @@ follows lists its own with the 4.0 spelling to write by hand.
 | **The meaning would change** | `x := v` with `x` bound at the same depth (#511); a binding named `not` (#506) | in 4.0 the same text means something else (a new binding, an operator), so no spelling is byte-identical |
 | **The source does not say** | `p { x = 99 }` with `p`'s type unnamed (#515); a call whose type Lattice cannot see, used as a payload (#513); a `move` or `mut` a callee Voltaic cannot see needs (#518, #519) | the 4.0 spelling needs a fact the file does not state: a type name, a signature |
 | **Not mechanical** | `continue` nested in an arm or labelled (#526); an instance for a type another file declares (#523); a constructor renamed by `newtype` (#522) | the program has to be restructured, not respelled |
-| **Not yet in this release** | Rust's newline-less `print!` (#510); a type-directed `async move` block (#520) | the 4.0 spelling exists and the rewrite does not; the 3.x spelling is listed with the release that refuses it |
+| **Not yet in this release** | Rust's newline-less `print!` (#510) | the 4.0 spelling exists and the rewrite does not; the 3.x spelling is listed with the release that refuses it |
 
 A refusal leaves a file that builds. Fix the site by hand, as the reason says, and run the
 default pass again: the ledger resumes at the rewrite that refused.
@@ -1350,32 +1350,42 @@ A function that awaits (`<-`) a call to an async function of its file is `async`
 the marker, to a fixed point along a chain of them. Two shapes have nothing to infer from
 and take `@async`, an attribute that never reaches the `.vrs`: a function that must be async
 but awaits nothing, above its signature, and a block that is a future value, above its
-binding. The written marker and `async` blocks are still accepted after batch 10; #520
-retires them.
+binding. The written marker after a signature's `:` is `VLT0118` since 2027-01-01
+(`ui/retired_async_marker.vlt.md`). An `async` or `async move` block stays a block
+modifier, by the owner's ruling of the same day (doc 140 §9.8).
 
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
 | `quadruple : async i32 -> i32` (awaits `double`) | `quadruple : i32 -> i32` | `migrate4/async` |
 | `double : async i32 -> i32` (awaits nothing) | `@async` above `double : i32 -> i32` | `migrate4/async` |
 | `work = async` over a block | `@async` above `work =` | `migrate4/async` |
-| `owned_len s = async move …` under a written `impl Future` | unchanged | **manual / not yet**: the type-directed async block (doc 140 §9.1) is not implemented, and `async move` blocks are still accepted |
+| `owned_len s = async move …` under a written `impl Future` | unchanged | nothing: `async move` is the 4.0 block modifier (doc 140 §9.8) |
 | an async class member with no default body | unchanged | **not yet**: `@async` on a class signature is not implemented |
 
 Fixture: `crates/voltaic-cli/tests/migrate4/async/markers.vlt.md` and its `.migrated.vlt.md`.
 
 #### `const fn` is inferred (#521)
 
-A private function that is pure, total and built only from the const-safe list is emitted
-`const fn` with no marker (doc 140 §10.1); a published one never is. The written `const`
-is still accepted after batch 10; #521 retires it.
+A private function that is pure, total and built only from the const-safe list, pattern
+rows included, is emitted `const fn` with no marker (doc 140 §10.1, §10.8); a published
+one never is. The written marker after a signature's `:` is `VLT0118` since 2027-01-01
+(`ui/retired_const_marker.vlt.md`). A local `const` item and an associated `const` keep
+the keyword, which is their 4.0 spelling (doc 140 §10.8).
+
+By the owner's ruling of 2027-01-02 (doc 140 §10.9), a written `const` on a module-scope
+value is `VLT0118` too (`ui/retired_module_const.vlt.md`), and `VLT0150` replaces
+`VLT0145`: a module-scope value rustc cannot compute is `VLT0150`, whose help names
+`@lazy`. `VLT0145` is retired and its number is not reused.
 
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
 | a private pure function on primitives | unchanged source; its Rust gains `const` | nothing to rewrite (a reviewed golden diff) |
-| `const NAME : T = v` | `NAME : T = v` | `migrate4/const` (an interior-mutable one keeps `const`: `VLT0150`) |
+| `const NAME : T = v` | `NAME : T = v` | `migrate4/const`; an interior-mutable one, which is `VLT0150` without `const` and `VLT0118` with it, is **manual**: a `static` in a `rust` block, or a local passed where it is used |
 | `twice : const u32 -> u32` on a private function inference makes `const fn` | `twice : u32 -> u32` | `migrate4/const` |
 | a `const` marker on a published function | moved to a `rust` block | **manual** (none in the corpus) |
-| `pub(crate) const`, an associated `const` in a class | unchanged | **not yet**: the rewrite does not reach them (#521) |
+| `pub(crate) const LIMIT : u32 = 3` | `pub(crate) LIMIT : u32 = 3` | `migrate4/const` (#815) |
+| `const SIDES Square : u32 = 4`, filling a class's constant | `SIDES Square = 4`, its type the class's | `migrate4/const`, for every type filling it (`examples/class.vlt.md`'s `Square` and `Circle`) |
+| a class's requirement `const SIDES : u32`, an inherent `pub const CORNERS Square : u32 = 4`, a local `const LIMIT : i32 = 5` | unchanged | nothing: the keyword is their 4.0 spelling (doc 140 §10.8) |
 
 Fixture: `crates/voltaic-cli/tests/migrate4/const/markers.vlt.md` and its `.migrated.vlt.md`.
 
@@ -1670,9 +1680,9 @@ the target, and the last row says which of the retired words batch 10 already re
 | | |
 |---|---|
 | keywords | `data` `class` `type` `where` `pub` `import` `module` `test` `rust` `do` `loop` `break` `else` `is` `or` `and` `not` `Self` `true` `false` |
-| contextual words, never reserved | `as` `dyn` `fn` `impl` `mut` (in a type) `from` `raw` `in` `ref` `par` `via` `unit` `pattern` `over` `infix` `infixl` `infixr` `extern` (the export marker) |
-| retired, and `VLT0118` after batch 10 | `newtype` `errors` `union` `extern` (the block) `static` `unsafe` `continue` `with` `move`, and the operator `:=` |
-| retired, still accepted after batch 10 | `instance` and `given` (#523, #527), `return` (#526), `mut` on a binding (#518), `async` (#520), `const` (#521) |
+| contextual words, never reserved | `as` `dyn` `fn` `impl` `mut` (in a type) `from` `raw` `in` `ref` `par` `via` `unit` `pattern` `over` `infix` `infixl` `infixr` `extern` (the export marker) `async` (the block modifier) `const` (a local or associated constant) |
+| retired, and `VLT0118` after batch 10 | `newtype` `errors` `union` `extern` (the block) `static` `unsafe` `continue` `with` `move`, the operator `:=`, since 2027-01-01 a written `async` or `const` after a signature's `:` (#520, #521), and since 2027-01-02 a written `const` on a module-scope value (#521) |
+| retired, still accepted after batch 10 | `instance` and `given` (#523, #527), `return` (#526), `mut` on a binding (#518) |
 
 `and` and `not` are contextual words in the tree as batch 10 leaves it, not lexer keywords,
 so a binding named `not` is refused by the migrator (#506's entry) rather than by the lexer.

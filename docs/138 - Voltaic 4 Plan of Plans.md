@@ -471,8 +471,10 @@ used and retired (`code.vlt.md`: *a number is never reused*).
 | `VLT1007` | `ParallelEligible` (lint, `allow`) | #528 | 5 C | doc 141 §8.2 |
 | `VLT1008` | `TypoBinding` (lint) | #511 | 5 A | doc 140 §5.5 (proposed as `1010`) |
 
-Retired, never reused: **`VLT0113`** *UnitTail* (#508, batch 3 C) and, at refusal,
-**`VLT1003`** *ShadowedBinding* (#511, batch 10). Every retired spelling is **`VLT0118`**
+Retired, never reused: **`VLT0113`** *UnitTail* (#508, batch 3 C), at refusal
+**`VLT1003`** *ShadowedBinding* (#511, batch 10), and **`VLT0145`** *ConstIneligible*
+(#521, the owner's ruling of 2027-01-02: `VLT0150` replaces it at module scope, doc 140
+§10.9). Every retired spelling is **`VLT0118`**
 *RetiredSpelling* with the replacement in its help. Messages changed, codes kept:
 `VLT0120` (#523), `VLT0128`'s help (#508), `VLT0136` (#525), `VLT0140`'s help (#506),
 `VLT0705` extended to the kind mismatch (#513). The names are proposals for the

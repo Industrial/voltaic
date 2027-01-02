@@ -9,9 +9,9 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 | Construct | Grade | Evidence and note |
 |---|---|---|
 | Functions | `SUGARED` | `examples/hello.vlt.md`, `examples/inferred.vlt.md` — one or more equations, not `fn name(a: T)`. The signature line above them is **optional** since row 99 wave 1: without one, Lattice infers the signature and the emitter writes it into the Rust (`examples/inferred.vlt.md`); with one, it pins what is written. A `main` (or any function) whose body ends in a statement needs no signature and no closing `()` line: the block is `()` (#508, doc 139 §5; `crates/voltaic-cli/tests/run/statement_tail.vlt.md`) |
-| `const fn` | `SUGARED` | `examples/constants.vlt.md` — the written `const` marker after the signature's `:`. It still builds; #521 retires it where the inference writes it back (the row below), and `migrate4/const` deletes it there |
-| `const fn` inferred | `SUGARED` | `crates/voltaic-cli/tests/run/const_fn_inferred.vlt.md` — #521, doc 140 §10. A private free function whose row is empty, whose parameters and result are written primitive types and whose body is const-evaluable is emitted `const fn`; a published one is not (`crates/voltaic-cli/tests/run/const_fn_published.vlt.md`, doc 140 Q-F), nor one that fails the rule (`crates/voltaic-cli/tests/run/const_fn_ineligible.vlt.md`). The `migrate4/const` rewrite deletes a written `const` the inference restores |
-| `async fn` | `SUGARED` | `examples/async.vlt.md` — plan 39. The written `async` marker still builds; #520 retires it where the inference writes it back (the row below), and `@async` marks what it cannot infer |
+| `const fn` | `SUGARED` | **Batch 10 retires** the written `const` marker after the signature's `:` (#521), as `VLT0118` since 2027-01-01 (`crates/voltaic-cli/tests/ui/retired_const_marker.vlt.md`). The 4.0 spelling is no marker: the row below infers it, and `migrate4/const` deletes a marker it restores. A published `const fn` has no Voltaic spelling and is written in a `rust` block (doc 140 Q15, §10.8) |
+| `const fn` inferred | `SUGARED` | `crates/voltaic-cli/tests/run/const_fn_inferred.vlt.md` — #521, doc 140 §10. A private free function whose row is empty, whose parameters and result are written primitive types and whose body is const-evaluable is emitted `const fn`; a published one is not (`crates/voltaic-cli/tests/run/const_fn_published.vlt.md`, doc 140 Q-F), nor one that fails the rule (`crates/voltaic-cli/tests/run/const_fn_ineligible.vlt.md`). Pattern rows over primitives are const-evaluable since the owner's ruling of 2027-01-01 (`crates/voltaic-cli/tests/run/const_fn_pattern_rows.vlt.md`, `examples/const_eval.vlt.md`'s `parity`). The `migrate4/const` rewrite deletes a written `const` the inference restores |
+| `async fn` | `SUGARED` | **Batch 10 retires** the written `async` marker after the signature's `:` (#520), as `VLT0118` since 2027-01-01 (`crates/voltaic-cli/tests/ui/retired_async_marker.vlt.md`). `examples/async.vlt.md` — plan 39; the 4.0 spelling is the row below: inferred from what the function awaits, and `@async` where it awaits nothing |
 | `async` inferred, `@async` | `SUGARED` | `crates/voltaic-cli/tests/run/async_inferred.vlt.md`, `crates/voltaic-cli/tests/run/async_block_deferred.vlt.md` — #520, doc 140 §9. A free function that awaits a call to an async function of its file is emitted `async fn`; `@async` above a signature marks one that awaits nothing, and above a binding a block that is a future value. The `migrate4/async` rewrite deletes a written `async` the inference restores |
 | `extern "C" fn` (export) | `SUGARED` | `examples/extern_export.vlt.md` — issue #44, regraded from `UNREACHABLE`. **Kept in Voltaic 4** as a contextual marker, read only when a string literal follows it (doc 141 §13 Q8, ruled), so an exported function keeps its Voltaic body; `unsafe extern "C"` moves to a `rust` block with the other `unsafe` rows (#524, finished: refused with `VLT0118`, moved by `migrate4/hatch`). Anywhere else `extern` is a name, so `scaled extern unsafe` is a call (`crates/voltaic-cli/tests/run/keyword_freed.vlt.md`). `extern "C"` is a marker after the signature's `:`, in Rust's qualifier order: `callme : extern "C" i32 -> i32` emits `extern "C" fn callme(…)`. The ABI is any string and is copied through. `@unsafe no_mangle` above the signature keeps the symbol's name, as for any attribute. Plan 45 had shipped only the *import* direction, the `extern` block |
 | Structs (braced) | `SUGARED` | `examples/data.vlt.md` — one constructor named for the type is a `struct` (doc 18 §2.4) |
@@ -27,7 +27,7 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 | A bare nullary name is a call | `SUGARED` | `crates/voltaic-driver/tests/nullary_imported/vlt/caller.vlt.md` — #20 Q2, ruled by the owner (doc 93 §10.7): a mention of a function that takes no arguments is its call, `twice modules` is `twice(modules())`. In one file the emitter knows the arity; across files the driver reads it from the sibling `.vlt.sig` (or a workspace crate's) with the reader #558 added, so an imported nullary name is a call too. A name whose arity is not published stays a value, an `@lazy` binding keeps its own read, and an all-capitals name is a constant. An explicit `modules ()` is unchanged |
 | A list after a leading-dot method | `SUGARED` | `crates/voltaic-cli/tests/run/leading_dot_list_argument.vlt`, `tree-sitter-voltaic/test/corpus/leading_dot_list_argument.txt` — #15 Q2, ruled by the owner: after a head that begins with `.`, a spaced `[` opens a list argument, `.extend [1, 2, 3] v` is `v.extend([1, 2, 3])`. A spaced list of two or more items after `recv.method` is that method's argument too (#638, `crates/voltaic-cli/tests/run/method_list_argument.vlt.md`): `s.trim_start_matches ['&', '*']`, on one line or on a chain's continuation line, which was `VLT0101` at the comma. Every other head keeps indexing, and so does one bracketed expression after a field, so `v [0]` and `p.xs [0]` are `v[0]` and `p.xs[0]`. The test is syntactic and needs no types. **`voltaic fmt` writes one spelling for all of them: receiver first, the list in parentheses, `v.extend ([1, 2, 3])`** (#668, `crates/voltaic-fmt/tests/fmt/rewrites/list_argument.vlt`). The bare list is accepted on input; the parenthesised form is canonical because it is the only one that reads the same for a one-item list. After a leading-dot method the receiver is the last argument, so a spaced `()` there is refused as `VLT0115`: `.f [a, b] g ()` would make `()` the receiver (`crates/voltaic-cli/tests/ui/unit_receiver.vlt.md`). Tree-sitter reads a juxtaposition run flat, so the grammar needed no change |
 | Data over a type constructor | `SUGARED` | `examples/wrapped_data.vlt.md`, `crates/voltaic-cli/tests/run/wrapped_data_positions.vlt.md` — #136, doc 115 §5 and §9. **Rust has no higher-kinded type**, so `data User` with `name (f String)` fields, kind `(* -> *) -> *`, is never emitted: each use is one plain struct named by joining the names, `User Option` as `UserOption` with `name: Option<String>`, `User Vec` as `UserVec`, and `User Id` as `UserId` with plain `String` fields through a user's `type Id a = a`. Remaining parameters stay generics, `Row Vec u8` as `RowVec<u8>`. A record literal takes its struct from what Lattice expects of it. One-constructor records only. A joined name already taken, or spelled by two wrappers, is `VLT0166`; a record whose wrapper nothing fixes is `VLT0167`; a field using the parameter bare or at another arity, or a type given as the wrapper, is `VLT0129`. A pattern naming the type is not respelled and reaches rustc |
-| `const` items | `SUGARED` | `examples/constants.vlt.md`; `examples/const_eval.vlt.md` — #150: a comprehension or fold in the value lowers to index loops in a block, for rustc to evaluate; what a `const fn` cannot run is `VLT0145` |
+| `const` items | `SUGARED` | `examples/constants.vlt.md`; `examples/const_eval.vlt.md` — #150: a comprehension or fold in the value lowers to index loops in a block, for rustc to evaluate; what a `const fn` cannot run is `VLT0150` at module scope (`VLT0145` until the owner's ruling of 2027-01-02, which retired it). **Batch 10 retires** the written `const` on a module-scope value, as `VLT0118` since 2027-01-02 (`crates/voltaic-cli/tests/ui/retired_module_const.vlt.md`): the 4.0 spelling is `NAME : T = v`. A local `const` item and an associated `const` keep the keyword, by the owner's ruling of 2027-01-01 (doc 140 §10.8, §10.9) |
 | A module-scope value `NAME : T = v` | `SUGARED` | `crates/voltaic-cli/tests/run/const_value.vlt.md` — #521, doc 140 §10.1. Type and value on one line with no `const`, emitted `const` (`pub const` when published). A value whose row is not empty is `VLT0150` (`crates/voltaic-cli/tests/ui/module_value_not_const.vlt.md`), and an interior-mutable type is refused rather than made a fresh value per use (`crates/voltaic-cli/tests/ui/module_value_interior.vlt.md`) |
 | Traits | `SUGARED` | `examples/class.vlt.md` — `class`, with default bodies, associated types and consts, supertraits |
 | Generic traits | `SUGARED` | `examples/receiver.vlt.md` — `class Scale t` is `trait Scale<T>`, plan 67 leaf 2. Unreachable until then: the head's one slot named the *implementing* type, so a second lowercase name became a **method** generic and rustc answered `E0049` (plan 67 §1.4). `crates/voltaic-cli/tests/check/generic_class.vlt.md` is the program that used to |
@@ -64,31 +64,41 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 
 One program per construct, as cited by the rows above first.
 
-### `examples/constants.vlt.md`
+### `examples/const_eval.vlt.md`
 
 ```voltaic
-MAX : usize = 1024
+step : u32 -> u32
+step c =
+  | c & 1 == 1 = 0xEDB88320 ^ c >> 1
+  | _          = c >> 1
 
-rust """
-  static GREETING: &'static str = "hello";
-"""
+CRC_TABLE : [u32; 256] = [(0..8).fold (i as u32) (c _ -> step c) | i in 0..256]
+MESSAGE : &[u8; 9] = b"123456789"
 
-pub LIMIT : usize = 8
+CHECK : u32 = MESSAGE.fold 0xFFFFFFFF (c b -> CRC_TABLE[((c ^ b as u32) & 0xFF) as usize] ^ c >> 8) ^ 0xFFFFFFFF
+PRIMES : [u32; 5] = [2, 3, 5, 7, 11]
 
-pub(crate) SCALE : u32 = 3
+SQUARES : [u32; 5] = [p * p | p in PRIMES]
 
-square : u32 -> u32
-square n = n * n
+GRID : [u32; 6] = [r * 10 + c | r in 0..2, c in 0..3]
 
-scaled : u32 -> u32
-scaled n = n * SCALE
+TRIANGLE : u32 = (1..=10).fold 0 (total n -> total + n)
+
+parity : u32 -> u8
+parity n =
+  | n % 2 is 0 = 0
+  | _          = 1
+
+PARITIES : [u8; 5] = [parity p | p in PRIMES]
 
 main =
-  print "{MAX}"
-  print "{GREETING}"
-  print "{LIMIT}"
-  print "{(square 7)}"
-  print "{(scaled 4)}"
+  print "{(CRC_TABLE[1]) | 08x}"
+  print "{(CRC_TABLE[255]) | 08x}"
+  print "{CHECK | 08x}"
+  print "{SQUARES | ?}"
+  print "{GRID | ?}"
+  print "{TRIANGLE}"
+  print "{PARITIES | ?}"
 ```
 
 ### `examples/async.vlt.md`
@@ -369,6 +379,33 @@ main =
   print "{(entries many)}"
 ```
 
+### `examples/constants.vlt.md`
+
+```voltaic
+MAX : usize = 1024
+
+rust """
+  static GREETING: &'static str = "hello";
+"""
+
+pub LIMIT : usize = 8
+
+pub(crate) SCALE : u32 = 3
+
+square : u32 -> u32
+square n = n * n
+
+scaled : u32 -> u32
+scaled n = n * SCALE
+
+main =
+  print "{MAX}"
+  print "{GREETING}"
+  print "{LIMIT}"
+  print "{(square 7)}"
+  print "{(scaled 4)}"
+```
+
 ### `examples/class.vlt.md`
 
 ```voltaic
@@ -408,9 +445,9 @@ class Shape
   describe : &Self -> &'static str
   describe it = "a shape"
 
-const SIDES Square : u32 = 4
+SIDES Square = 4
 
-const SIDES Circle : u32 = 0
+SIDES Circle = 0
 
 class Container
   type Item

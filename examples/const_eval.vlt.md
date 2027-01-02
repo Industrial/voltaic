@@ -3,7 +3,7 @@
 A `const` is evaluated by rustc while it compiles, so a comprehension or a fold in a
 const's value runs at compile time: Voltaic writes it as index loops in a block, which is
 what a const may run. Voltaic evaluates nothing itself; it checks that the value stays
-inside what a `const fn` allows and refuses the rest with `VLT0145` before rustc runs.
+inside what a `const fn` allows and refuses the rest with `VLT0150` before rustc runs.
 
 `step` is one step of the reflected CRC-32 polynomial. A ladder is an `if`, which a
 `const fn` may run.
@@ -51,7 +51,7 @@ TRIANGLE : u32 = (1..=10).fold 0 (total n -> total + n)
 Pattern rows in a `const fn`, called from a comprehension.
 
 ```voltaic
-parity : const u32 -> u8
+parity : u32 -> u8
 parity n =
   | n % 2 is 0 = 0
   | _          = 1
