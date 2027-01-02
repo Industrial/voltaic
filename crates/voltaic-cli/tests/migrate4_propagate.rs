@@ -119,3 +119,37 @@ fn a_file_both_readings_build_gets_no_tilde() {
     outcome.manual
   );
 }
+
+/// Runs `propagate` over `case` and checks the file is left unchanged and reported
+/// for review with a reason naming `needle`, not refused.
+fn reviewed(case: &str, needle: &str) {
+  let path = fixture(case);
+  let page = read(&path);
+  let outcome = migrate_text(&path, &page, &[PROPAGATE], no_sidecar);
+  assert_eq!(outcome.stopped, None);
+  assert!(outcome.applied.is_empty(), "{}", outcome.text);
+  assert_eq!(outcome.text, page);
+  assert!(
+    outcome
+      .manual
+      .iter()
+      .any(|(_, site)| site.reason.contains(needle)),
+    "{:?}",
+    outcome.manual
+  );
+}
+
+/// #505: the survey finds no site to mark in `key_line emitted $ &item.kind`, yet
+/// armed the call propagates. rustc is asked as it is for a file with sites, and
+/// the file, which builds only armed, is read as relying on propagation.
+#[test]
+fn a_file_with_no_site_to_mark_whose_rust_changes_armed_is_asked_of_rustc() {
+  reviewed("unmarked.vlt.md", "#785");
+}
+
+/// #505: `load` has no signature and no type at all as 3.x read it, so the file
+/// does not build unarmed; armed it does, so it already relies on propagation.
+#[test]
+fn a_file_that_builds_only_armed_gets_no_tilde() {
+  reviewed("unbuilt.vlt.md", "does not build as 3.x read it");
+}

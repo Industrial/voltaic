@@ -6559,6 +6559,90 @@ impl Op {
 fn main() {
     println!("{} {}", Plus.shown(), Other.shown());
 }
+=== crates/voltaic-cli/tests/migrate4/borrow/unsettled.migrated.vlt.md
+//! # A `&` whose deletion would unsettle another argument
+//!
+//! The shape of `crates/voltaic-cli/vlt/cargo_check_command.vlt.md`'s `compiler_message` (#505).
+//! `file` is the payload of a call that propagates, settled only after the first solve, and
+//! `resolve $ &file` is written with its `&`. Deleting it, which the inference would write
+//! back, makes the call wait for `file`, so `generated` is a hole when `shown generated` is
+//! read and the borrow the inference wrote there is gone. So `found` keeps its `&`. `count`
+//! holds no such chain, and `size $ &ys` loses its `&` as any other.
+
+use std::path::{Path, PathBuf};
+
+fn resolve(name: &str) -> PathBuf {
+    PathBuf::from(name)
+}
+
+fn shown(p: &Path) -> String {
+    p.display().to_string()
+}
+
+fn named(key: &str) -> Option<String> {
+    Some(key.to_string())
+}
+
+fn found(key: &str) -> Option<String> {
+    let file = named(key)?;
+    let generated = resolve(&file);
+    Some(shown(&generated))
+}
+
+fn size(ys: &[i64]) -> usize {
+    ys.len()
+}
+
+fn count() -> usize {
+    let ys: Vec<i64> = Vec::new();
+    size(&ys)
+}
+
+fn main() {
+    println!("{} {}", found("a").unwrap_or_default(), count());
+}
+=== crates/voltaic-cli/tests/migrate4/borrow/unsettled.vlt.md
+//! # A `&` whose deletion would unsettle another argument
+//!
+//! The shape of `crates/voltaic-cli/vlt/cargo_check_command.vlt.md`'s `compiler_message` (#505).
+//! `file` is the payload of a call that propagates, settled only after the first solve, and
+//! `resolve $ &file` is written with its `&`. Deleting it, which the inference would write
+//! back, makes the call wait for `file`, so `generated` is a hole when `shown generated` is
+//! read and the borrow the inference wrote there is gone. So `found` keeps its `&`. `count`
+//! holds no such chain, and `size $ &ys` loses its `&` as any other.
+
+use std::path::{Path, PathBuf};
+
+fn resolve(name: &str) -> PathBuf {
+    PathBuf::from(name)
+}
+
+fn shown(p: &Path) -> String {
+    p.display().to_string()
+}
+
+fn named(key: &str) -> Option<String> {
+    Some(key.to_string())
+}
+
+fn found(key: &str) -> Option<String> {
+    let file = named(key)?;
+    let generated = resolve(&file);
+    Some(shown(&generated))
+}
+
+fn size(ys: &[i64]) -> usize {
+    ys.len()
+}
+
+fn count() -> usize {
+    let ys: Vec<i64> = Vec::new();
+    size(&ys)
+}
+
+fn main() {
+    println!("{} {}", found("a").unwrap_or_default(), count());
+}
 === crates/voltaic-cli/tests/migrate4/borrow/written.migrated.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # `&` the `borrow` rewrite deletes, and one it keeps
@@ -8549,6 +8633,49 @@ fn main() {
     let done = start.flat_map(|n| (Effect { value: Ok })(n + 2));
     println!("{:?}", done.value);
 }
+=== crates/voltaic-cli/tests/migrate4/given/quoted.migrated.vlt.md
+//! # A `given` inside a string is not a signature
+//!
+//! The shape of `crates/voltaic-driver/vlt/migrate4/given_retired.vlt.md` itself (#505): a
+//! line that searches for ` : given <` holds the words in a string literal, and the list they
+//! seem to open never closes on that line. What stands before them is not a name, so the line
+//! is not a signature and the rewrite leaves it, and the signature above it takes the clause
+//! as any other.
+
+fn labelled<T>(t: T) -> String
+where
+    T: Into<String>,
+{
+    t.into()
+}
+
+fn opens(line: &str) -> bool {
+    line.contains(" : given <")
+}
+
+fn main() {
+    println!("{} {}", labelled("a"), opens("f : given <T"));
+}
+=== crates/voltaic-cli/tests/migrate4/given/quoted.vlt.md
+//! # A `given` inside a string is not a signature
+//!
+//! The shape of `crates/voltaic-driver/vlt/migrate4/given_retired.vlt.md` itself (#505): a
+//! line that searches for ` : given <` holds the words in a string literal, and the list they
+//! seem to open never closes on that line. What stands before them is not a name, so the line
+//! is not a signature and the rewrite leaves it, and the signature above it takes the clause
+//! as any other.
+
+fn labelled<T: Into<String>>(t: T) -> String {
+    t.into()
+}
+
+fn opens(line: &str) -> bool {
+    line.contains(" : given <")
+}
+
+fn main() {
+    println!("{} {}", labelled("a"), opens("f : given <T"));
+}
 === crates/voltaic-cli/tests/migrate4/given/signatures.migrated.vlt.md
 !! retired VLT0118, read as `voltaic migrate` reads it
 //! # The `given` binders the `given` rewrite retires
@@ -10364,6 +10491,82 @@ fn widened() -> Result<usize, String> {
 fn main() {
     match widened() {
         Ok(n) => println!("{n}"),
+        _ => (),
+    };
+}
+=== crates/voltaic-cli/tests/migrate4/propagate/unbuilt.vlt.md
+//! # A file that builds only armed
+//!
+//! The shape of `examples/error_union.vlt.md` (#505): `load` writes no signature, and its
+//! error is inferred from the call it lets propagate. Read as 3.x read it, with no
+//! propagation, `n` is the `Result` and `load` has no type Voltaic can write, so the file does
+//! not build at all; armed it does. It is read as already relying on #513's propagation: no
+//! `~` is written and the file is reported for review, where the rewrite used to refuse it as a
+//! file that does not build.
+
+fn number(text: &str) -> Result<u16, std::num::ParseIntError> {
+    text.parse()
+}
+
+fn load(text: &str) -> Result<u16, std::num::ParseIntError> {
+    let n = number(text)?;
+    Ok(n * 2)
+}
+
+fn main() {
+    match load("21") {
+        Ok(n) => println!("{n}"),
+        _ => (),
+    };
+}
+=== crates/voltaic-cli/tests/migrate4/propagate/unmarked.vlt.md
+//! # A call the survey does not see, which propagates armed
+//!
+//! `key_line emitted $ &item.kind` is a call of two arguments with its last one after `$`, the
+//! shape of `crates/voltaic-driver/vlt/migrate4/hatch.vlt.md`'s `emitted_item` (#505). The
+//! survey [`propagation_edits`](../../../../voltaic-driver/vlt/discharge.vlt.md) finds no site
+//! to mark in it, yet armed the call propagates, and `key` is the payload the rest of the
+//! function reads. rustc rejects the file as 3.x read it and accepts it armed, so it is read
+//! as already relying on #513's propagation: no `~` is written and the file is reported for
+//! review, where the rewrite used to refuse it as manual.
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Kind {
+    Union(String),
+    Extern,
+}
+#[allow(unused_imports)]
+use Kind::*;
+
+struct Hatched {
+    kind: Kind,
+    first: usize,
+}
+
+fn emitted_item(emitted: &[&str], item: &Hatched) -> Option<(usize, usize)> {
+    let key = key_line(emitted, &item.kind)?;
+    let first = key;
+    Some((first, key))
+}
+
+fn key_line(emitted: &[&str], kind: &Kind) -> Option<usize> {
+    'done: {
+        for pair in emitted.iter().enumerate() {
+            if pair.1.is_empty() {
+                break 'done Some(pair.0);
+            }
+        }
+        None
+    }
+}
+
+fn main() {
+    let item = Hatched {
+        kind: Extern,
+        first: 0,
+    };
+    match emitted_item(&["a", ""], &item) {
+        Some(n) => println!("{}", n.0),
         _ => (),
     };
 }

@@ -34,7 +34,14 @@ for one such `&` each:
   (`judged_differently`): a deletion inside one whose judged type moved goes back, since the
   sidecar publishes that type (`parser/juxtapose` lost its `String` result to `_`), with the
   numbers of unsolved holes left out (`unnumbered`), since a second solve numbers them anew; when
-  a type moved with no deletion inside it, every `&` goes back.
+  a type moved with no deletion inside it, every `&` goes back. A deletion can also
+  unsettle an argument that was never written with a `&`: `generated = resolve $ &file`
+  loses its `&`, `file` is a value propagation settles only after the first solve, so the
+  call waits and `generated` is a hole when `shown generated` is read, and the borrow the
+  inference wrote there is gone (#505, `cli/cargo_check_command` and `migrate4/page`). So
+  every argument the inference lent before the deletions must be lent after them, at the
+  place it has moved to (`unlent`), or the deletions inside the definition that holds it go
+  back, as for a moved type.
 - **An unsigned definition keeps its `&`s**, because they are evidence for the signature
   Lattice infers (`in_signed`, on the inference's page).
 - **A `&` only the standard library's signatures prove stays written** (`without_std`).
@@ -46,10 +53,13 @@ for one such `&` each:
   both answers make (`shared_with`); the re-inference after the deletions is checked both
   ways too (`unborrowed_without_std`). Batch 7 A met 16 such sites (#703).
 
-`BORROW` is the registry's entry, gated `Identical`, and `borrow_rewrite` its run.
+`BORROW` is the registry's entry, gated `Identical`, and `borrow_rewrite` its run;
+`WithoutStd` is what the inference answers with `std` hidden.
 `bare_arguments` replaces each written borrow by its operand's text, from the last to the
 first, skipping one that lies inside another already replaced, and `placed` says where each
-replaced operand now sits. The result is reformatted as [`mutable`](mutable.vlt.md) does.
+replaced operand now sits; `removed_before` is how far the deletions moved a later argument,
+and `enclosing` the definition that holds one. The result is reformatted as
+[`mutable`](mutable.vlt.md) does.
 
 ```voltaic
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
@@ -69,14 +79,15 @@ borrow_rewrite path text = 'done
     reason: "the file does not parse, so no `&` can be held to an inference".to_string!)
   program = inferred.0
   calls   = crate.borrow.written_borrows (&mut program) path $ &inferred.1
+  lent    = crate.borrow.lent_spans (&mut program) path $ &inferred.1
   | without_std path text is Some plain =
-    found = consistent text $ (shared_with calls $ plain.0.as_slice!).as_slice!
+    found = consistent text $ (shared_with calls $ plain.sites.as_slice!).as_slice!
     loop
       | found.is_empty! =
         break 'done Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
       bare = bare_arguments text $ found.as_slice!
-      kept = unborrowed path text (&bare) (&inferred.1) $ found.as_slice!
-      kept.extend (unborrowed_without_std path text (&bare) (&plain.1) $ found.as_slice!)
+      kept = unborrowed path text (&bare) (&inferred.1) lent.as_slice! $ found.as_slice!
+      kept.extend (unborrowed_without_std path text (&bare) (&plain.query) plain.lent.as_slice! $ found.as_slice!)
       | kept.is_empty! =
         break 'done Ok (Rewritten
           text: crate.migrate4.mutable.formatted text bare
@@ -86,18 +97,24 @@ borrow_rewrite path text = 'done
       found.retain (site -> not kept.contains site)
   | _                                   = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
-without_std : &Path -> &str -> Option (Vec (voltaic_ast.Span, voltaic_ast.Span), voltaic_lattice.Query)
+data WithoutStd
+  sites (Vec (voltaic_ast.Span, voltaic_ast.Span))
+  query voltaic_lattice.Query
+  lent  (Vec (voltaic_ast.Span, bool))
+
+without_std : &Path -> &str -> Option WithoutStd
 without_std path text =
   _hidden  = crate.dependency.StdHidden.enter!
   inferred = crate.borrow.inferring path text
   program  = inferred.0
   calls    = crate.borrow.written_borrows (&mut program) path $ &inferred.1
+  lent     = crate.borrow.lent_spans (&mut program) path $ &inferred.1
   sites    = Vec.new!
   it = calls.into_iter!
   loop
     Some call = it.next! else break
     sites.extend call.1
-  Some (sites, inferred.1)
+  Some (WithoutStd sites: sites query: inferred.1 lent: lent)
 
 shared_with : Vec (voltaic_ast.Span, Vec (voltaic_ast.Span, voltaic_ast.Span)) -> &[(voltaic_ast.Span, voltaic_ast.Span)] -> Vec (voltaic_ast.Span, Vec (voltaic_ast.Span, voltaic_ast.Span))
 shared_with calls plain =
@@ -109,10 +126,10 @@ shared_with calls plain =
     out.push (call.0, sites)
   out
 
-unborrowed_without_std : &Path -> &str -> &str -> &voltaic_lattice.Query -> &[(voltaic_ast.Span, voltaic_ast.Span)] -> Vec (voltaic_ast.Span, voltaic_ast.Span)
-unborrowed_without_std path text bare before found =
+unborrowed_without_std : &Path -> &str -> &str -> &voltaic_lattice.Query -> &[(voltaic_ast.Span, bool)] -> &[(voltaic_ast.Span, voltaic_ast.Span)] -> Vec (voltaic_ast.Span, voltaic_ast.Span)
+unborrowed_without_std path text bare before was found =
   _hidden = crate.dependency.StdHidden.enter!
-  unborrowed path text bare before found
+  unborrowed path text bare before was found
 
 consistent : &str -> &[(voltaic_ast.Span, Vec (voltaic_ast.Span, voltaic_ast.Span))] -> Vec (voltaic_ast.Span, voltaic_ast.Span)
 consistent text calls =
@@ -146,13 +163,14 @@ relative call =
   out.sort!
   out
 
-unborrowed : &Path -> &str -> &str -> &voltaic_lattice.Query -> &[(voltaic_ast.Span, voltaic_ast.Span)] -> Vec (voltaic_ast.Span, voltaic_ast.Span)
-unborrowed path text bare before found =
+unborrowed : &Path -> &str -> &str -> &voltaic_lattice.Query -> &[(voltaic_ast.Span, bool)] -> &[(voltaic_ast.Span, voltaic_ast.Span)] -> Vec (voltaic_ast.Span, voltaic_ast.Span)
+unborrowed path text bare before was found =
   | crate.borrow.inferring path bare is Some inferred =
     program = inferred.0
     lent    = crate.borrow.lent_spans (&mut program) path $ &inferred.1
     moved   = judged_differently before $ &inferred.1
-    kept    = Vec.new!
+    moved.extend (unlent was lent.as_slice! before found)
+    kept = Vec.new!
     it = (placed found).into_iter!
     loop
       Some site = it.next! else break
@@ -162,6 +180,26 @@ unborrowed path text bare before found =
     | not moved.is_empty! and kept.is_empty! = found.to_vec!
     | _                                      = kept
   | _                                                 = found.to_vec!
+
+unlent : &[(voltaic_ast.Span, bool)] -> &[(voltaic_ast.Span, bool)] -> &voltaic_lattice.Query -> &[(voltaic_ast.Span, voltaic_ast.Span)] -> Vec voltaic_ast.Span
+unlent was now before found =
+  lost = Vec.new!
+  it = was.iter!
+  loop
+    Some held = it.next! else break
+    deleted = found.iter!.any (site -> site.1 == held.0)
+    shift   = removed_before found held.0.0
+    at      = (held.0.0 - shift, held.0.1 - shift)
+    | not deleted and not now.contains (&(at, held.1)) = lost.push (enclosing before held.0)
+  lost
+
+removed_before : &[(voltaic_ast.Span, voltaic_ast.Span)] -> usize -> usize
+removed_before found at = (((chosen found).iter!.filter (site -> site.0.1 <= at)).map (site -> site.0.1 - site.0.0 - (site.1.1 - site.1.0))).sum!
+
+enclosing : &voltaic_lattice.Query -> voltaic_ast.Span -> voltaic_ast.Span
+enclosing query span =
+  around = query.report.definitions.iter!.filter (d -> d.span.0 <= span.0 and span.1 <= d.span.1)
+  ((around.map (d -> d.span)).min_by_key (s -> s.1 - s.0)).unwrap_or (0, usize.MAX)
 
 judged_differently : &voltaic_lattice.Query -> &voltaic_lattice.Query -> Vec voltaic_ast.Span
 judged_differently before after =

@@ -27,7 +27,10 @@ an `instance` is [`headers`](headers.vlt.md)'s.
 
 `GIVEN` is the registry's entry and `given_rewrite` its run, a line at a time. `given_line`
 rewrites one signature, `split_given` reads its list, `clause_entry` writes one bound, and
-`body_names` looks for a parameter in the equations under the signature.
+`body_names` looks for a parameter in the equations under the signature. A line is a
+signature only when what stands before its ` : given <` is a name (`named_head`): this
+page's own `given_line` searches for the words in a string literal, and until #505 the
+rewrite refused the page for it.
 
 ```voltaic
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
@@ -60,7 +63,7 @@ manual at reason = Refusal
 given_line : &[&str] -> usize -> Result String Refusal
 given_line lines at = 'done
   line = lines[at]
-  | line.find " : given <" is Some split =
+  | line.find " : given <" is Some split and named_head (&line[0..split]) =
     | line.trim_start!.starts_with "instance" or line.trim_start!.starts_with "--" = Ok $ line.to_string!
     | _                                                                            =
       open  = split + " : given ".len!
@@ -115,7 +118,13 @@ given_line lines at = 'done
 
           | written.is_empty! = Ok $ format "{head} : {spine}"
           | _                 = Ok $ format "{head} : {(written.join ", ")} => {spine}"
-  | _                                    = Ok $ line.to_string!
+  | _                                                                     = Ok $ line.to_string!
+
+named_head : &str -> bool
+named_head head =
+  bare = head.trim!
+  name = ((bare.strip_prefix "pub(crate) ").or_else (-> bare.strip_prefix "pub ")).unwrap_or bare
+  not name.is_empty! and (name.chars!.all (c -> c.is_alphanumeric! or c == '_' or c == '.') or name.starts_with '(' and name.ends_with ')')
 
 angle_close : &str -> usize -> usize
 angle_close line open = 'done
