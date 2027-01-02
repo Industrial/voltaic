@@ -19645,7 +19645,7 @@ fn main() {
 === crates/voltaic-cli/tests/run/propagate_tail.vlt.md
 //! # propagate_tail
 //!
-//! A known-fallible call in tail position, inside a function that returns the same kind, is already the function's value and is returned as it is with no `?` added. `forward` and `either` return `Result`, `chosen` returns `Option` and also has an early `return`; `main` prints each combination.
+//! A known-fallible call in tail position, inside a function that returns the same kind, is already the function's value and is returned as it is with no `?` added. `forward` and `either` return `Result`, `chosen` returns `Option` and also has an early exit as a ladder row; `main` prints each combination.
 
 fn parse(text: &str) -> Result<i32, String> {
     if text == "1" {
@@ -26589,18 +26589,18 @@ fn describe(o: Option<u32>, n: u32) -> u32 {
             _ => n,
         },
     };
-    match n {
-        0 => seen = 1,
-        1 => {
-            return label;
-        }
-        _ => seen = 2,
-    };
     let apply = |k| match k {
         0 => 1,
         _ => k,
     };
-    label + seen + apply(n)
+    match n {
+        0 => label + 1 + apply(n),
+        1 => label,
+        _ => {
+            seen = 2;
+            label + seen + apply(n)
+        }
+    }
 }
 === crates/voltaic-fmt/tests/fmt/case_arms.vlt
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -26619,18 +26619,18 @@ fn describe(o: Option<u32>, n: u32) -> u32 {
             _ => n,
         },
     };
-    match n {
-        0 => seen = 1,
-        1 => {
-            return label;
-        }
-        _ => seen = 2,
-    };
     let apply = |k| match k {
         0 => 1,
         _ => k,
     };
-    label + seen + apply(n)
+    match n {
+        0 => label + 1 + apply(n),
+        1 => label,
+        _ => {
+            seen = 2;
+            label + seen + apply(n)
+        }
+    }
 }
 === crates/voltaic-fmt/tests/fmt/comment_markers.canonical.vlt
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -27005,27 +27005,31 @@ enum Shape {
 use Shape::*;
 
 fn area(shape: Shape) -> i32 {
-    let Shape::Circle { r, d } = shape else {
-        return 0;
-    };
-    let xs = {
-        let __vlt_t: Vec<&crate::Shape> = Vec::from([shape]);
-        __vlt_t
-    };
-    let y = 3 as std::primitive::i32;
-    r + d + y
+    'done: {
+        let Shape::Circle { r, d } = shape else {
+            break 'done 0;
+        };
+        let xs = {
+            let __vlt_t: Vec<&crate::Shape> = Vec::from([shape]);
+            __vlt_t
+        };
+        let y = 3 as std::primitive::i32;
+        r + d + y
+    }
 }
 
 fn kept(shape: Shape) -> i32 {
-    let Shape::Circle { r, d } = shape else {
-        return 0;
-    };
-    let xs = {
-        let __vlt_t: Vec<&crate::Shape> = Vec::from([shape]);
-        __vlt_t
-    };
-    let y = 3 as std::primitive::i32;
-    r + d + y
+    'done: {
+        let Shape::Circle { r, d } = shape else {
+            break 'done 0;
+        };
+        let xs = {
+            let __vlt_t: Vec<&crate::Shape> = Vec::from([shape]);
+            __vlt_t
+        };
+        let y = 3 as std::primitive::i32;
+        r + d + y
+    }
 }
 === crates/voltaic-fmt/tests/fmt/else_if.canonical.vlt
 // C1: an `else` holding only an `if` is nested, never folded to `else if`.
@@ -28229,19 +28233,21 @@ enum Shape {
 use Shape::*;
 
 fn lengths(s: Segment, shape: Shape) -> u32 {
-    let Segment { from, to } = s;
-    let mut Point { x, y } = from;
-    let Point { x: tx, .. }: Point = to;
-    let Point { y: ty, .. } = to;
-    let Segment { from: Point { x: fx, .. }, to: _ } = s;
-    let Point {  } = Point { x: 0, y: 0 };
-    let Point { .. } = from;
-    let Shape::Line { along, .. } = shape else {
-        return 0;
-    };
-    x += 1;
-    y += 1;
-    x + y + tx + ty + fx + along.to.x
+    'done: {
+        let Segment { from, to } = s;
+        let mut Point { x, y } = from;
+        let Point { x: tx, .. }: Point = to;
+        let Point { y: ty, .. } = to;
+        let Segment { from: Point { x: fx, .. }, to: _ } = s;
+        let Point {  } = Point { x: 0, y: 0 };
+        let Point { .. } = from;
+        let Shape::Line { along, .. } = shape else {
+            break 'done 0;
+        };
+        x += 1;
+        y += 1;
+        x + y + tx + ty + fx + along.to.x
+    }
 }
 === crates/voltaic-fmt/tests/fmt/record_bindings.vlt
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -28270,19 +28276,21 @@ enum Shape {
 use Shape::*;
 
 fn lengths(s: Segment, shape: Shape) -> u32 {
-    let Segment { from, to } = s;
-    let mut Point { x, y } = from;
-    let Point { x: tx, .. }: Point = to;
-    let Point { y: ty, .. } = to;
-    let Segment { from: Point { x: fx, .. }, to: _ } = s;
-    let Point {  } = Point { x: 0, y: 0 };
-    let Point { .. } = from;
-    let Shape::Line { along, .. } = shape else {
-        return 0;
-    };
-    x += 1;
-    y += 1;
-    x + y + tx + ty + fx + along.to.x
+    'done: {
+        let Segment { from, to } = s;
+        let mut Point { x, y } = from;
+        let Point { x: tx, .. }: Point = to;
+        let Point { y: ty, .. } = to;
+        let Segment { from: Point { x: fx, .. }, to: _ } = s;
+        let Point {  } = Point { x: 0, y: 0 };
+        let Point { .. } = from;
+        let Shape::Line { along, .. } = shape else {
+            break 'done 0;
+        };
+        x += 1;
+        y += 1;
+        x + y + tx + ty + fx + along.to.x
+    }
 }
 === crates/voltaic-fmt/tests/fmt/record_elements.vlt
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
@@ -28738,19 +28746,16 @@ fn halve(n: i32) -> Option<i32> {
 
 fn dollar_pattern_test(n: i32) -> i32 {
     if let Some(h) = halve(n + 1) {
-        return h;
+        h;
     }
 
     if let Some(h) = halve(n + 1)
         && let Some(k) = halve(h + 1)
     {
-        return k;
+        k;
     }
 
-    if Option::is_some(halve(n)) {
-        return 1;
-    }
-    0
+    if Option::is_some(halve(n)) { 1 } else { 0 }
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/dollar_pattern_test.vlt
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -28764,19 +28769,16 @@ fn halve(n: i32) -> Option<i32> {
 
 fn dollar_pattern_test(n: i32) -> i32 {
     if let Some(h) = halve(n + 1) {
-        return h;
+        h;
     }
 
     if let Some(h) = halve(n + 1)
         && let Some(k) = halve(h + 1)
     {
-        return k;
+        k;
     }
 
-    if Option::is_some(halve(n)) {
-        return 1;
-    }
-    0
+    if Option::is_some(halve(n)) { 1 } else { 0 }
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/dollar_several_arguments.canonical.vlt
 !! retired VLT0118, read as `voltaic migrate` reads it
@@ -29506,8 +29508,8 @@ fn apply(f: fn(u32) -> u32, xs: Vec<Option<u32>>) -> Vec<u32> {
 // `statements.canonical.vlt`.
 //
 // `with` comes **last**, and that is not a style choice: everything after a
-// `with` is inside the closure it generates, so a `return` below one is
-// `VLT`'s `ReturnInCallbackTail` — doc 03 §7.6, plan 30. The fixture hit it.
+// `with` is inside the closure it generates, so a `break` below one would
+// leave the closure rather than the loop — doc 03 §7.6, plan 30.
 
 fn everything(o: Option<i32>) -> i32 {
     // A leading comment, on its own line.
@@ -29550,7 +29552,7 @@ fn everything(o: Option<i32>) -> i32 {
         println!("{c}");
     }
     let Some(v) = o else {
-        return 0;
+        panic!("none");
     };
     for c in 1..5 {
         match c {
@@ -29560,9 +29562,7 @@ fn everything(o: Option<i32>) -> i32 {
             2 => {
                 break;
             }
-            3 => {
-                return c;
-            }
+            3 => total += c,
             _ => (),
         };
     }
@@ -30879,17 +30879,16 @@ fn nested(count: usize) -> String {
 === crates/voltaic-lattice/tests/query/positions.vlt.md
 !! rejected VLT0128
 === crates/voltaic-lattice/tests/query/receiver.vlt.md
-!! retired VLT0118, read as `voltaic migrate` reads it
 //! # Receiver
 //!
 //! A program for `query.rs`, which solves it with Lattice and checks the case its name gives:
 //! a borrowed receiver. A member whose signature writes `&Self` or `&mut Self` takes its
 //! receiver as `&self` or `&mut self`, and its body names that receiver `self`, so Lattice
 //! binds `self` to a reference to the owner rather than binding the spelling `&self`
-//! ([#743](https://github.com/Industrial/voltaic/issues/743)). The members are in an
-//! `instance` block, which is how Lattice sees them without the driver; the receiver
-//! equations the compiler's own crates write become the same members when the driver's
-//! `attach` places them.
+//! ([#743](https://github.com/Industrial/voltaic/issues/743)). The members are in a class
+//! block, `Walk Cursor`, with their signatures restated, which is how Lattice sees them
+//! without the driver; the receiver equations the compiler's own crates write become the
+//! same members when the driver's `attach` places them.
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Cursor {
@@ -30897,7 +30896,12 @@ struct Cursor {
     pos: usize,
 }
 
-impl Cursor {
+trait Walk {
+    fn rest(&self) -> usize;
+    fn bump(&mut self) -> usize;
+}
+
+impl Walk for Cursor {
     fn rest(&self) -> usize {
         1
     }
