@@ -50,8 +50,8 @@ entry per surface and keyword ticket; downstream projects also move their `volta
 and `voltaic-diag` build-dependency pins to `=4.0.0`.
 
 **Not yet refused.** These 3.x spellings still build after batch 10, because the migrator
-cannot yet rewrite every case alone: a record built with braces (#515), `instance` and
-`given` (#523, #527), a written `mut` (#518), `const` (#521) and `async` (#520). The
+cannot yet rewrite every case alone: a record built with braces (#515), `given` in a
+signature (#523, #527), a written `mut` (#518), `const` (#521) and `async` (#520). The
 keyword table is not cut yet (#527), so the words leaving it are still reserved.
 
 **Measured.** Over the compiler's own source, the crates that have crossed to the 4.0
@@ -79,7 +79,7 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   compiler's own crates no longer write it (239 sites before, doc 141 §7.2): `voltaic
   migrate --only return` rewrote 8, 11 became ladder rows by hand, and by the owner's ruling
   of 2027-01-01 the other 220 are ladders, guards, searches, folds and recursive helpers
-  rather than labelled breaks: no function keeps a `'done` label. Fixtures that said
+  rather than labelled breaks: the rewrite adds no `'done` label. Fixtures that said
   `return` and are not migrator inputs are 4.0 too (the formatter's, and the `ui/` cases of
   other retired spellings).
   The linear check (#144) reads a `break` out of a labelled block as it read a `return`: what
@@ -88,6 +88,13 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   now also reaches a member of a `pub(crate) data` or `pub(crate) class` block. `return`,
   `continue`, `with` and `deriving` are names wherever their construct cannot stand
   (`run/keyword_freed`, `run/early_exit`).
+- **The `instance` header is refused** (#523). `VLT0118` at the header's first word, with
+  the `given` list it may carry (`ui/retired_instance_header`, `ui/retired_instance_foreign`,
+  `ui/retired_instance_given`). An instance is a class block without the word, anywhere in
+  the file or under its type; a bounded inherent block, or one for a type with a lifetime,
+  has no Voltaic 4 spelling and is written in a `rust` block, which is what `voltaic lift`
+  now writes for one. The plan-98 `instance` refusal in `annotate` is gone, since this one
+  covers it. `instance` is a name wherever a header cannot stand (`run/keyword_freed`).
 - **The 4.0 documentation** (#542). `docs/MIGRATION.md` §3.12 states which spellings batch
   10 refuses and which still build, and each surface and keyword entry names its refusal
   fixture. The book under `www/` describes the 4.0 surface as batch 10 leaves it; its

@@ -19,7 +19,7 @@ declares : &syn::Item -> &str -> bool @ __vlt_a0 shared, name shared
 homed : &[ClassBlock] -> &str -> Vec<usize> @ classes shared, name shared
 class_lines : &[ClassBlock] -> &[usize] -> Vec<String> @ classes shared, homes shared
 class_hatches : &Option<(String, Vec<String>, Vec<Hatch>)> -> Vec<Hatch> @ __vlt_a0 shared
-lift_item : &str -> &Forced -> &syn::Item -> &[String] -> &mut Vec<Hatch> -> Result<Vec<String>, String> ! fail String @ source owned, stmts owned, item shared, types owned, hatches owned
+lift_item : &str -> &Forced -> &syn::Item -> &mut Vec<Hatch> -> Result<Vec<String>, String> ! fail String @ source owned, stmts owned, item shared, hatches owned
 impl_hatches : &Option<(Members, Vec<Hatch>)> -> Vec<Hatch> @ __vlt_a0 shared
 gap_text : &str -> Result<String, String> ! fail String @ gap shared
 Lifted.text field
@@ -36,6 +36,6 @@ Rendered.marks field
 Rendered.kept field
 hash vh1:249fad62c48a3d446d086df7d499478ad1112d89184f076dd569753f91acaaa2 Lifted
 hash vh1:2eaf1ff6a10281d7da49b5ad82658911fc278af91f25d1fc0dba2ad35ed5562b Rendered
-hash vh1:3515a44e7c0935be70675b0f5d1df663e2fa5740fe1ac622aae104613fa7047c lift
-hash vh1:75744688483b20c5beaf0a50430a504ae3e37990d6dd11c1f06aa9596e0473a3 lift_with
-hash vh1:227d17e9cd48af66b371ac7bcaee8ecbee56381494bb72ddb36eb883a8ee45fa lift_as
+hash vh1:fac54ef8136a023402a2b1aa4aa12a8d8fe5aff23d548d492292ddc20acb4aa1 lift
+hash vh1:917059ee8d858f1f7165cf88f5cbdf8f9d8f995f55e00751a70ed0b44bdd7057 lift_with
+hash vh1:7fe0feac1c26676c8bd5a6f28b54ed8d6b4412c06c0676cd813de26bcb05ac99 lift_as

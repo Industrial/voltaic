@@ -1483,14 +1483,18 @@ top-level block as the `instance` it was. A `given` header or an attributed inhe
 moves under its type, which writes its `impl` after the type; a move that would reorder the
 Rust's items is refused as manual, `keeps the impl order` (#698).
 
-`instance` is still accepted after batch 10: #527 retires it last, by doc 138's batch row,
-once the manual shapes above have a rewrite. The crossing of 2027-01-01 deleted 31 headers
+A written `instance` header is `VLT0118` (`ui/retired_instance_header`,
+`ui/retired_instance_foreign`, `ui/retired_instance_given`), refused at its first word
+with the `given` list it carries. The crossing of 2027-01-01 deleted 31 headers
 in the compiler's crates (27 in lattice, emit, diag and fmt; 4 in driver and mcp), moved
 `watch_command`'s `@cfg test` inherent block under `data Dir` by hand, wrote
 `examples/binder.vlt.md`'s blanket instance as `Display t => Describe t` (#782), and deleted
-70 headers from 60 test fixtures. No code `instance` is left in the compiler's sources
-outside #845's files, which hold three `instance Drop` headers; what the corpora keep is a
-migrator input, a `ui/` case, or a shape `headers` refuses.
+70 headers from 60 test fixtures; PR #845 deleted the last three, `instance Drop` in
+`cli/session`, `lsp/checks` and `lsp/evaluations`. A shape the table marks manual that has
+no 4.0 spelling, a bounded inherent block or one for a type with a lifetime, is written in
+a `rust` block, and that is what `voltaic lift` writes for one. What the corpora keep is a
+migrator input, a record of a removed construct under `tests/unreachable/`, or one of the
+`attach` fixtures that compare a 3.x inherent block with its receiver equations.
 
 Until the owner's ruling of 2027-01-01 a
 top-level class block for a type this file declares was `VLT0148`; the code now names an
@@ -1688,8 +1692,8 @@ the target, and the last row says which of the retired words batch 10 already re
 |---|---|
 | keywords | `data` `class` `type` `where` `pub` `import` `module` `test` `rust` `do` `loop` `break` `else` `is` `or` `and` `not` `Self` `true` `false` |
 | contextual words, never reserved | `as` `dyn` `fn` `impl` `mut` (in a type) `from` `raw` `in` `ref` `par` `via` `unit` `pattern` `over` `infix` `infixl` `infixr` `extern` (the export marker) |
-| retired, and `VLT0118` after batch 10 | `newtype` `errors` `union` `extern` (the block) `static` `unsafe` `continue` `with` `return` (#526) `move`, and the operator `:=` |
-| retired, still accepted after batch 10 | `instance` and `given` (#523, #527), `mut` on a binding (#518), `async` (#520), `const` (#521) |
+| retired, and `VLT0118` after batch 10 | `newtype` `errors` `union` `extern` (the block) `static` `unsafe` `continue` `with` `return` (#526) `instance` (#523) `move`, and the operator `:=` |
+| retired, still accepted after batch 10 | `given` in a signature (#523, #527), `mut` on a binding (#518), `async` (#520), `const` (#521) |
 
 `and` and `not` are contextual words in the tree as batch 10 leaves it, not lexer keywords,
 so a binding named `not` is refused by the migrator (#506's entry) rather than by the lexer.

@@ -6,6 +6,12 @@ A program for `records.rs`, which solves it with Lattice and checks the case its
 data Named
   label String
 
+  Self
+    fresh : String -> Self
+    fresh label = Named {
+      label,
+    }
+
 data Pair
   first  a
   second a
@@ -85,10 +91,4 @@ updated base = base {
 foreign x = Elsewhere {
   value = x,
 }
-
-instance Named
-  fresh : String -> Self
-  fresh label = Named {
-    label,
-  }
 ```

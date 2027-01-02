@@ -1,7 +1,8 @@
-# The retired `instance` header
+# The removed `instance` header
 
-The `instance` header is deleted for a class declared in the program: each member names
-its type itself. `VLT0118`, and `voltaic migrate --headers` removes it.
+The `instance` header is removed in Voltaic 4 (#523): an instance is a class block without
+the word, here `Shape Square`, anywhere in the file, or `Shape` under `data Square`.
+`VLT0118`, and `voltaic migrate --only headers` removes it.
 
 ```voltaic
 data Square

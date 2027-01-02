@@ -1,0 +1,7 @@
+error[VLT0118]: the `instance` header is removed in Voltaic 4
+  --> retired_instance_given.vlt.md:13:1
+   |
+13 | instance given <T: Clone, U> (Pair T U)
+   | ^^^^^^^^
+  = help: an instance is a class block without the word: `Display Square` anywhere in a file, or `Display` under `data Square`, with a constraint as `Display a => Display`; an inherent block is receiver equations, or `Self` under its type. A bounded inherent block, or one for a type with a lifetime, is written in a `rust` block. `voltaic migrate --only headers` respells it
+

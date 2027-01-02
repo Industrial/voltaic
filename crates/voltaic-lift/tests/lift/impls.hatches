@@ -1,2 +1,4 @@
+46:1: impl Pair < T , U >: an impl with a `given` list, or an inherent impl outside its type, would need the removed `instance` header
 93:1: fn first_byte: an `unsafe` function is written in a `rust` block in Voltaic 4
 102:1: struct Named: a type with a lifetime or a const parameter has no lifted form yet
+107:1: impl Named < 'a >: an impl with a `given` list, or an inherent impl outside its type, would need the removed `instance` header

@@ -200,7 +200,6 @@ render source file forced stmts =
         lifted_impls[pair.0] = Some (held, local)
       | outcome is Err why =
         impl_reasons[pair.0] = Some why
-  types : Vec String       = (file.items.iter!.filter_map type_name).collect!
   classes : Vec ClassBlock = ((0..count).map (_ -> None)).collect!
   pass = file.items.iter!.enumerate!
   loop
@@ -289,7 +288,7 @@ render source file forced stmts =
         | &data_reasons[index] is Some why = Err $ why.clone!
         | &impl_reasons[index] is Some why = Err $ why.clone!
         | lifted_impls[index].is_some!     = Err $ String.from "its type is kept in a `rust` block"
-        | _                                = ~lift_item source stmts item types.as_slice! $ &mut local
+        | _                                = ~lift_item source stmts item $ &mut local
       | outcome is Ok lines =
         clean = unmark (&lines) out.len!
         out.push_str (&clean.0)
@@ -381,10 +380,10 @@ class_hatches : &ClassBlock -> Vec Hatch
 class_hatches (Some found) = found.2.clone!
 class_hatches _            = Vec.new!
 
-lift_item : &str -> &Forced -> &syn.Item -> &[String] -> &mut Vec Hatch -> Result (Vec String) String
-lift_item source stmts item types hatches =
+lift_item : &str -> &Forced -> &syn.Item -> &mut Vec Hatch -> Result (Vec String) String
+lift_item source stmts item hatches =
   | item is Item.Fn f and f.modifiers.defaultness.is_none! = lift_fn source stmts f f.sig.ident.to_string! 0 false hatches
-  | item is Item.Impl i                                    = crate.impls.lift_instance source stmts i types hatches
+  | item is Item.Impl i                                    = crate.impls.lift_instance source stmts i hatches
   | item is Item.Use u                                     = lift_use u
   | item is Item.Const c                                   = lift_const source c
   | item is Item.Type t                                    = lift_alias source t

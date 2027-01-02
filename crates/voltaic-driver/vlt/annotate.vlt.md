@@ -398,8 +398,7 @@ settle_members_at program from =
 settle : &mut Program -> &Path -> Vec Unresolved
 settle program from =
   known   = crate.resolve.upstream_requirements program from
-  retired = retired_headers program $ known.as_slice!
-  retired.extend (crate.culled.culled program)
+  retired = crate.culled.culled program
   retired.extend (crate.names.resolve_names program from)
   issues = (crate.attach.class_block_problems program.items.as_slice! (crate.attach.published $ known.as_slice!)).into_iter!
   loop
@@ -697,8 +696,7 @@ refusal_help one =
   | one.code is Code.KaniParameter                                                                                                                                                                                                                                     = "`--kani` writes a harness per exported function that calls it with `kani::any()` for every parameter, so each parameter needs a value Kani can make up: an integer, `bool`, `char`, a tuple, `Option`, array or plain `data` of those, a `Vec` or slice of them (bounded by `--kani-bound`), or a reference to one. Leave the function private to keep it out of the export (doc 123 §3).".to_string!
   | one.code is Code.KaniShape                                                                                                                                                                                                                                         = "`--kani` exports each `pub` function with a refinement as one Kani contract, `requires` from its refined parameters and `ensures` from `where result`, so it must be a top-level function with one clause whose parameters are names (doc 123 §2).".to_string!
   | one.code is Code.HoleUnsolved                                                                                                                                                                                                                                      = "a `_` in a written signature is a hole Lattice fills from the body, and rustc refuses a `_` in a function signature (E0121), so every hole must be solved. Write the type in place of the `_` (Industrial/voltaic#46)".to_string!
-  | one.code is Code.RetiredSpelling and one.name != RETIRED_HEADER                                                                                                                                                                                                    = one.name.clone!
-  | one.code is Code.RetiredSpelling                                                                                                                                                                                                                                   = "write each member with its receiver, `area (self Square) = …`, a member that takes no `self` as `Square::unit = …`, and a constant or a type with its owner, `const SIDES Square : u32 = 4`. `voltaic migrate --headers` rewrites a whole tree. A foreign trait, a `* -> *` class, `unsafe`, a constrained instance and a block with an attribute keep the header (doc 96 §10).".to_string!
+  | one.code is Code.RetiredSpelling                                                                                                                                                                                                                                   = one.name.clone!
   | one.code is Code.InstanceUnresolved and one.shown.starts_with "more than one instance"                                                                                                                                                                             = "outside a template, a plain `do`, `pure` or `bind` finds its instance by its constructor alone, and this constructor has an instance of more than one higher-kinded class, so which one answers would be declaration order. Name the bind method instead, as in `do .and_then`, or move the code into a template whose class fixes it (doc 103 §5).".to_string!
   | one.code is Code.InstanceUnresolved and one.name == "do"                                                                                                                                                                                                           = "a plain `do` takes its bind from a specialised class instance, and none is resolved here. Name the bind method instead, as in `do .and_then` (doc 103 §5).".to_string!
   | one.code is Code.InstanceUnresolved                                                                                                                                                                                                                                = "a template is copied once per constructor it is called at, so each use must be a call whose arguments or expected type fix that constructor. Passing a template as a value would need a `forall` Voltaic does not have (doc 103 §2.4).".to_string!
@@ -827,25 +825,4 @@ test "annotating twice is the same as annotating once"
   _      = annotate $ &mut twice
   _      = annotate $ &mut twice
   assert_eq once twice "a second pass sees signed definitions and must not re-decide"
-```
-
-`retired_headers` reports an `instance` header that [`unheader`](unheader.vlt.md) says
-has to go, since each member names its type itself.
-
-```voltaic
-pub(crate) retired_headers : &Program -> &[Requirement] -> Vec Unresolved
-retired_headers program known =
-  found = Vec.new!
-  it = (crate.unheader.headers program known).into_iter!
-  loop
-    Some pair = it.next! else break
-    | pair.1 == crate.unheader.Header.Goes = found.push (Unresolved
-      name: RETIRED_HEADER.to_string!
-      shown: "the `instance` header was deleted by plan 98: each member names its type itself".to_string!
-      span: pair.0
-      code: Code.RetiredSpelling
-      related: Vec.new!)
-  found
-
-pub(crate) RETIRED_HEADER : &str = "instance"
 ```

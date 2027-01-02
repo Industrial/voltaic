@@ -131,11 +131,11 @@ impl_header i =
 `lift_instance` writes a top-level instance and its members, which `instance_members`
 lifts: `member_fn` a method, `member_type` an associated type and `member_const` an
 associated constant. `with_it` names the receiver `it` in a method's equation. A top-level
-instance of a class for a type this file does not declare, with no `given`, is written with
-no `instance` word, as Voltaic 4 spells it
-([#530](<../../../docs/MIGRATION.md#instance-and-given-retired-523-and-where-an-instance-goes-530>));
-the word stays where the window still needs it, on a `given` instance and on one for a type
-the file declares that was not lifted as a `data`.
+instance of a class with no `given` is written with no `instance` word, as Voltaic 4 spells
+it anywhere in a file
+([#530](<../../../docs/MIGRATION.md#instance-and-given-retired-523-and-where-an-instance-goes-530>)).
+The `instance` header is removed (#523), so an impl that would still need it, one with a
+`given` list or an inherent one outside its type, has no lifted form and is kept as Rust.
 
 `lift_class` writes an `impl` as a class block under the `data` it belongs to, which is how
 Voltaic 4 writes an instance for a type the file declares: the class and its arguments,
@@ -143,12 +143,11 @@ less the type, with `Self` for an inherent block, and the `given` bounds as a cl
 `Display a => Display` for `impl<T: Display> Display for Maybe<T>` (`constraints`). Its type
 variables are written in the `data`'s lowercase. An `impl` whose type arguments are not its
 type's parameters in order has no such block, and nor has one with no members or an inherent
-one with bounds, which the parser does not read under a type: each stays a top-level
-instance.
+one with bounds, which the parser does not read under a type: each goes to `lift_instance`.
 
 ```voltaic
-pub lift_instance : &str -> &Forced -> &syn.ItemImpl -> &[String] -> &mut Vec Hatch -> Result (Vec String) String
-lift_instance source forced i types hatches =
+pub lift_instance : &str -> &Forced -> &syn.ItemImpl -> &mut Vec Hatch -> Result (Vec String) String
+lift_instance source forced i hatches =
   | i.modifiers.defaultness.is_some! or i.modifiers.polarity.is_some! = Err $ String.from "a `default` or negative impl has no lifted form yet"
   | i.unsafety.is_some!                                               = Err $ String.from "an `unsafe impl` is written in a `rust` block in Voltaic 4"
   | i.generics.where_clause.is_some!                                  = Err $ String.from "an impl with a `where` clause has no lifted form yet"
@@ -164,6 +163,7 @@ lift_instance source forced i types hatches =
           | found.1.is_empty!                              = format "({found.0})"
           | _                                              = format "({found.0} {joined})"
         | i.trait_.is_none! and bound.is_empty! and i.attrs.is_empty! = Err $ String.from "an inherent impl of this shape has no lifted form yet"
+        | i.trait_.is_none! or not bound.is_empty!                    = Err $ String.from "an impl with a `given` list, or an inherent impl outside its type, would need the removed `instance` header"
         | _                                                           =
           named =
             | &i.trait_ is Some pair =
@@ -172,11 +172,8 @@ lift_instance source forced i types hatches =
               | held.1.is_empty! = format "{held.0} "
               | _                = format "{held.0} {words} "
             | _                      = String.new!
-          word =
-            | i.trait_.is_some! and bound.is_empty! and not types.contains (&found.0) = ""
-            | _                                                                       = "instance "
           out = lift_attrs source (&i.attrs) 0
-          out.push (format "{word}{bound}{named}{shown_target}")
+          out.push (format "{named}{shown_target}")
           members = instance_members source forced i true hatches
           out.extend members
           Ok out

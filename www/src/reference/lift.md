@@ -80,9 +80,12 @@ pub data Pair
   pub first  t
   pub second u
 
-instance given <T: Clone, U> (Pair T U)
-  pub left : &Self -> T
-  left it = it.first.clone!
+rust
+  impl<T: Clone, U> Pair<T, U> {
+    pub fn left(&self) -> T {
+      self.first.clone()
+    }
+  }
 
 @derive Debug
 pub data Holder
@@ -103,8 +106,11 @@ largest xs = &xs[0]
 - Structs and enums that derive something, as `data`. A plain type parameter
   becomes a lowercase name.
 - Inherent impls, as members under their `data`. A trait impl for a type of the
-  file, as a class block under its `data`. A trait impl for any other type, an
-  impl with no members, and an inherent impl with bounds, as `instance` blocks.
+  file, as a class block under its `data`. A trait impl for any other type, or
+  one with no members, as a top-level class block with no keyword. An impl with
+  bounds outside a `data`, or an inherent impl for a type with a lifetime, has
+  no Voltaic 4 spelling, since the `instance` header is removed, and is kept as
+  Rust.
 - Generic functions. The parameter list goes into `given <…>` and the predicates
   into a trailing `where`, both as you wrote them; a bound that names a path
   with `::` keeps its item as Rust.
