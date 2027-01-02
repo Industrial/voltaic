@@ -18,7 +18,7 @@ class Bifunctor p
   bimap : (a -> b) -> (c -> d) -> p a c -> p b d
 
 @voltaic::lowering statement
-instance Monad Option
+Monad Option
   pure a = Some a
 
   bind m f = f m?

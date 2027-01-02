@@ -10,7 +10,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering resumable derives "Clone Debug"
-instance Monad Countdown
+Monad Countdown
   pure a = a
 
   bind m f = f m

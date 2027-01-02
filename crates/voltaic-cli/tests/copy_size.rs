@@ -128,6 +128,8 @@ fn two_argument_classes(text: &str) -> Vec<String> {
 /// Doc 115 §3: each member of an instance of a two-argument class is copied
 /// once per constructor it is called at, as `__vlt_<member>_<constructor>`,
 /// so it counts as a template here, with its clauses across every instance.
+/// An instance is a top-level class block, `Bifunctor Result`, whose first
+/// word names the class (#523).
 fn copied_members(text: &str) -> Vec<Template> {
   let classes = two_argument_classes(text);
   let mut out: Vec<Template> = Vec::new();
@@ -135,8 +137,8 @@ fn copied_members(text: &str) -> Vec<Template> {
   for line in text.lines() {
     if !line.starts_with(char::is_whitespace) && !line.is_empty() {
       inside = line
-        .strip_prefix("instance ")
-        .and_then(|rest| rest.split_whitespace().next())
+        .split_whitespace()
+        .next()
         .is_some_and(|class| classes.iter().any(|c| c == class));
       continue;
     }

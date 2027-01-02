@@ -13,12 +13,12 @@ class Shape
   area : &Self -> f64
   sides : &Self -> u32
 
-instance Shape Square
+Shape Square
   area it = it.side * it.side
 
   sides it = 4
 
-instance Shape Circle
+Shape Circle
   area it = 3.0 * it.radius * it.radius
 
   sides it = 0
@@ -26,7 +26,7 @@ instance Shape Circle
 class Describe
   describe : &Self -> String
 
-instance Describe u8
+Describe u8
   describe it = format "byte {it}"
 
 main =

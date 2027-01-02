@@ -17,13 +17,13 @@ class Hint
   hint : &Self -> &str -> u64
 
 @voltaic::lowering resumable
-instance Monad Held
+Monad Held
   pure a = a
 
   bind m f = f m
 
 @voltaic::lowering resumable
-instance Monad Lent
+Monad Lent
   pure a = a
 
   bind m f = f m

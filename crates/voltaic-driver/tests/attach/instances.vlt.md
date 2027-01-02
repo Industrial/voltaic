@@ -1,6 +1,6 @@
 # Written instances
 
-`Shape` instances for `Square` and `Circle`, written out. `attach.rs` compares the Rust generated from it with [`receivers`](receivers.vlt.md), which spells the same program as receiver equations.
+`Shape` instances for `Square` and `Circle`, written out as class blocks. `attach.rs` compares the Rust generated from it with [`receivers`](receivers.vlt.md), which spells the same program as receiver equations. An inherent block has no header in 4.0, so `Square`'s own members are equations in both.
 
 ```voltaic
 data Square
@@ -17,7 +17,7 @@ class Shape
 
   scaled : &Self -> f64 -> f64
 
-instance Shape Square
+Shape Square
   -- The square's area.
   area it = it.side * it.side
 
@@ -25,18 +25,17 @@ instance Shape Square
 
   scaled it k = k * it.side
 
-instance Shape Circle
+Shape Circle
   area it = 3.0 * it.radius * it.radius
 
   scaled it k = k * it.radius
 
-instance Square
-  pub perimeter it = 4.0 * it.side
+pub perimeter (it Square) = 4.0 * it.side
 
-  shadowed it k =
-    w = it.side + k
-    s = w
-    s * 2.0
+shadowed (it Square) k =
+  w = it.side + k
+  s = w
+  s * 2.0
 
 main =
   s = Square side: 2.0

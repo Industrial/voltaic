@@ -10,7 +10,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering parameter mut
-instance Monad (State s)
+Monad (State s)
   pure a = a
   bind m f = f m
 

@@ -9,7 +9,7 @@ class Monad m
   fmap : (a -> b) -> m a -> m b
 
 @voltaic::lowering statement
-instance Monad Option
+Monad Option
   pure a = Some a
 
   bind m f = f m?
